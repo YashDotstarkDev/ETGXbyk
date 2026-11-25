@@ -1,6 +1,6 @@
 namespace ETG.Core.Models;
 
-public record HeroGalleryImageItem(string ImageUrl, string? AltText = "", string? Caption = "",string? HeroImageAccreditation="");
+public record HeroGalleryImageItem(string ImageUrl, string? AltText = "", string? Caption = "", string? HeroImageAccreditation = "");
 
 public class HeroViewModel
 {
@@ -19,4 +19,5 @@ public class HeroViewModel
     public string? HeroImageAccreditation { get; init; }
     public bool? DisableOverlay { get; init; }
     public string? HeroIconSvg { get; init; }
+    public string JsonSchema { get; set; } = string.Empty;
 }

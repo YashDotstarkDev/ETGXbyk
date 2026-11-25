@@ -216,11 +216,12 @@ public sealed class EnquireFormPageTemplateController : Controller
             return string.Empty;
         }
 
+        var cleanValue = value.Trim().Trim('/');
+
         var selected = options.FirstOrDefault(x =>
-            string.Equals(
-                x.Value,
-                value,
-                StringComparison.OrdinalIgnoreCase));
+            string.Equals(x.Value?.Trim().Trim('/'), cleanValue, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(x.Text?.Trim().Replace(" ", "-"), cleanValue.Replace(" ", "-"), StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(x.Text?.Trim(), cleanValue, StringComparison.OrdinalIgnoreCase));
 
         return selected?.Value ?? string.Empty;
     }

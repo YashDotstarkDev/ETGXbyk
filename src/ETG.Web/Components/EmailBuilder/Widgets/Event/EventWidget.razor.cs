@@ -7,7 +7,7 @@ using Kentico.EmailBuilder.Web.Mvc;
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 using Kentico.Xperience.Admin.Base.Forms;
 using Microsoft.AspNetCore.Components;
-using System.Linq; // Ensure System.Linq is present
+using System.Linq;
 
 [assembly: RegisterEmailWidget(
     identifier: EventWidget.IDENTIFIER,
@@ -37,7 +37,6 @@ public partial class EventWidget : ComponentBase
 
     protected override async Task OnInitializedAsync()
     {
-        // FIX: Change 'Properties.FirstOrDefault()' to 'Properties.Image.FirstOrDefault()'
         var ImageGuid = Properties.Image.FirstOrDefault()?.Identifier ?? Guid.Empty;
 
         var guids = new[] { ImageGuid }.Where(g => g != Guid.Empty).Distinct().ToList();
@@ -45,13 +44,13 @@ public partial class EventWidget : ComponentBase
 
         if (guids.Count > 0)
         {
-            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(guids);
+            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(guids, EmailContentRetrieval.Content);
             mediaDict = files.ToDictionary(f => f.SystemFields.ContentItemGUID);
         }
 
         string ImageUrl = string.Empty;
         if (ImageGuid != Guid.Empty && mediaDict.TryGetValue(ImageGuid, out var mf_Image))
-            ImageUrl = mf_Image.LegacyMediaFileAsset?.Url ?? string.Empty;
+            ImageUrl = EmailContentRetrieval.MediaUrl(mf_Image.LegacyMediaFileAsset?.Url);
 
         Model = new EventWidgetModel
         {

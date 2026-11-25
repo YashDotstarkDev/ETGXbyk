@@ -1,9 +1,12 @@
 using ETG.Web.Features.Enquire;
+using ETG.Web.Infrastructure;
 using Kentico.Membership;
 using Kentico.Web.Mvc;
 using Kentico.Xperience.Zapier;
 using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.AspNetCore.Rewrite;
 using System.IO.Compression;
+using XperienceCommunity.Redirects;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,14 +20,20 @@ builder.Services
     .AddAuthentication();
 
 // Multi-Factor Authentication (2FA / TOTP) & Security Options for Xperience administration
-builder.Services.Configure<AdminIdentityOptions>(options =>
-{
-    options.AuthenticationOptions.MultiFactorAuthenticationOptions.Enabled = true;
-    options.AuthenticationOptions.MultiFactorAuthenticationOptions.ApplicationName = "Entire Travel Group";
-    options.EmailOptions.LinkExpiration = TimeSpan.FromHours(24);
-});
+//builder.Services.Configure<AdminIdentityOptions>(options =>
+//{
+//    options.AuthenticationOptions.MultiFactorAuthenticationOptions.Enabled = true;
+//    options.AuthenticationOptions.MultiFactorAuthenticationOptions.ApplicationName = "Entire Travel Group";
+//    options.EmailOptions.LinkExpiration = TimeSpan.FromHours(24);
+//});
 
 builder.Services.AddKenticoZapier();
+
+builder.Services.Configure<RouteOptions>(options =>
+{
+    options.LowercaseUrls = true;
+    options.LowercaseQueryStrings = false;
+});
 
 builder.Services
     .AddControllersWithViews();
@@ -46,6 +55,7 @@ builder.Services.AddResponseCompression(o =>
 });
 
 builder.Services.AddContactsImport();
+builder.Services.AddXperienceCommunityRedirects();
 
 var app = builder.Build();
 
@@ -56,10 +66,12 @@ app
     .IfNotDevelopment(env, b => b.UseExceptionHandler("/error/500"))
     .UseResponseCompression()
     .UseStaticFiles()
+    .UseRewriter(new RewriteOptions().Add(new RedirectToLowercaseRule()))
     .UseCors()
     .UseCookiePolicy()
     .UseAuthentication()
     .UseKentico()
+    .UseXperienceCommunityRedirects()
     //.UseMiddleware<EnquireUrlRewriteMiddleware>()
     .UseRateLimiter()
     .UseRequestLocalization()

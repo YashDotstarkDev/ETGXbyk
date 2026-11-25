@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -174,7 +174,7 @@ public sealed class DestinationPostPageTemplateController : Controller
             {
                 CTAUrl = string.IsNullOrWhiteSpace(destinationAlias)
                     ? string.Empty
-                    : $"{pathBase}/destinations/enquire/{destinationAlias}",
+                    : $"{pathBase}/enquire?destination={destinationAlias}",
                 CTABackgroundImage = destination.DestinationHeroImage?.OfType<MediaFile>()
                     .FirstOrDefault()?.LegacyMediaFileAsset?.Url ?? string.Empty
             };

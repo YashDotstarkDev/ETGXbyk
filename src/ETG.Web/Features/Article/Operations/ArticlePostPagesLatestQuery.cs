@@ -15,7 +15,10 @@ namespace ETG.Web.Features.Article;
 
 public record ArticlePostPagesLatestQuery(
     ETG.Core.Content.Article CurrentArticle,
-    string ChannelName) : IRequest<ArticlePostPagesLatestResult>;
+    string ChannelName) : IQuery<ArticlePostPagesLatestResult>, ICacheByValueQuery
+{
+    public string CacheValueKey => $"articles_latest_{CurrentArticle?.SystemFields?.WebPageItemGUID}_{ChannelName}";
+}
 
 public record ArticlePostPagesLatestResult(
     IReadOnlyList<ETG.Core.Content.Article> Items);

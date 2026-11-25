@@ -1,11 +1,119 @@
 ﻿@model ETG.Core.Models.HeroViewModel
 
+@using System.Linq
+@using System.Text
+@using System.Text.Json
+@using System.Text.RegularExpressions
 @using Kentico.Content.Web.Mvc.PageBuilder
 @using Kentico.PageBuilder.Web.Mvc
+
+@functions {
+    private static string EscapeJsonStringLineBreaks(string value)
+    {
+        var result = new StringBuilder();
+        var insideString = false;
+        var escaped = false;
+
+        foreach (var character in value)
+        {
+            if (!insideString)
+            {
+                result.Append(character);
+
+                if (character == '"')
+                {
+                    insideString = true;
+                }
+
+                continue;
+            }
+
+            if (character == '\r' || character == '\n')
+            {
+                if (escaped)
+                {
+                    result.Append(character == '\r' ? "r" : "n");
+                }
+                else
+                {
+                    result.Append(character == '\r' ? "\\r" : "\\n");
+                }
+
+                escaped = false;
+                continue;
+            }
+
+            result.Append(character);
+
+            if (escaped)
+            {
+                escaped = false;
+            }
+            else if (character == '\\')
+            {
+                escaped = true;
+            }
+            else if (character == '"')
+            {
+                insideString = false;
+            }
+        }
+
+        return result.ToString();
+    }
+}
 
 @{
     var sticky = ViewData["CampaignStickyBar"]
         as ETG.Core.Models.CampaignStickyBarViewModel;
+
+    var schema = Model?.JsonSchema ?? string.Empty;
+    var pattern = @"<script\b[^>]*>([\s\S]*?)</script\s*>";
+    var options = RegexOptions.IgnoreCase;
+
+    var blocks = Regex
+        .Matches(schema, pattern, options)
+        .Cast<Match>()
+        .Select(match => match.Groups[1].Value)
+        .Append(Regex.Replace(schema, pattern, "", options));
+}
+
+@section Scripts
+{
+    @foreach (var block in blocks.Where(
+        value => !string.IsNullOrWhiteSpace(value)))
+    {
+        string? json = null;
+
+        try
+        {
+            var normalizedBlock = EscapeJsonStringLineBreaks(block);
+
+            using var document = JsonDocument.Parse(normalizedBlock);
+
+            if (document.RootElement.ValueKind is
+                JsonValueKind.Object or JsonValueKind.Array)
+            {
+                json = JsonSerializer.Serialize(
+                    document.RootElement,
+                    new JsonSerializerOptions
+                    {
+                        WriteIndented = true
+                    });
+            }
+        }
+        catch (JsonException)
+        {
+            // Invalid JSON: render nothing.
+        }
+
+        if (json is not null)
+        {
+            @Html.Raw("\n<script type=\"application/ld+json\">\n")
+            @Html.Raw(json)
+            @Html.Raw("\n</script>\n")
+        }
+    }
 }
 
 <vc:bread-crumb />

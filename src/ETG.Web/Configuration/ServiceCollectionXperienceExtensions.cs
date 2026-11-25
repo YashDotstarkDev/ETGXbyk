@@ -16,6 +16,7 @@ using Kentico.Xperience.Algolia;
 using Microsoft.Extensions.Options;
 using System.Net.Mime;
 using System.Text;
+using Kentico.Activities.Web.Mvc;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -52,14 +53,15 @@ public static class ServiceCollectionXperienceExtensions
                     ]
                 });
 
-                // Enable Email Builder, Marketing routes, and Statistics logging
                 features.UseEmailBuilder();
                 features.UseEmailMarketing();
                 features.UseEmailStatisticsLogging();
 
+                features.UseActivityTracking();
+
                 features.UseWebPageRouting();
             })
-            // Configure Email Builder options and register your email content type
+
             .Configure<EmailBuilderOptions>(options =>
             {
                 options.AllowedEmailContentTypeNames =
@@ -67,7 +69,6 @@ public static class ServiceCollectionXperienceExtensions
                     EmailTemplate.CONTENT_TYPE_NAME
                 ];
 
-                // Keep the built-in default section enabled for HTML table layouts
                 options.RegisterDefaultSection = true;
             })
             .AddKenticoAlgolia(b =>

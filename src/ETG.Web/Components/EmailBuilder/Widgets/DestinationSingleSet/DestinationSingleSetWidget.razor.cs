@@ -40,8 +40,8 @@ public partial class DestinationSingleSetWidget : ComponentBase
         var imageGuid = Properties?.Image?.FirstOrDefault()?.Identifier ?? Guid.Empty;
         if (imageGuid != Guid.Empty)
         {
-            var mediaFiles = await ContentRetriever.RetrieveContentByGuids<MediaFile>([imageGuid]);
-            imageUrl = mediaFiles?.FirstOrDefault()?.LegacyMediaFileAsset?.Url ?? string.Empty;
+            var mediaFiles = await ContentRetriever.RetrieveContentByGuids<MediaFile>([imageGuid], EmailContentRetrieval.Content);
+            imageUrl = EmailContentRetrieval.MediaUrl(mediaFiles?.FirstOrDefault()?.LegacyMediaFileAsset?.Url);
         }
 
         Model = new DestinationSingleSetWidgetModel

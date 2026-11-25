@@ -7,6 +7,7 @@
     var faqItems = Model.FAQItems ?? [];
     var faqCtaText = Model.FaqCtaText ?? "";
     var faqCtaLink = Model.FaqCtaLink ?? "#";
+    var validFaqItems = faqItems.Where(i => i != null && !string.IsNullOrWhiteSpace(i.Question)).ToList();
 
     <section class="section-pad" aria-labelledby="faq-title-@Model.WidgetInstanceID">
         <div class="container">
@@ -65,6 +66,39 @@ var answer = item.AnswerHtml ?? "" ;
                         </div>
                     }
                 </div>
+
+                if (validFaqItems.Any())
+                {
+                    <script type="application/ld+json">
+                    {
+                        "@@context": "https://schema.org",
+                        "@@type": "FAQPage",
+                        "mainEntity": [
+                        @{
+                            var faqSchemaIndex = 0;
+                        }
+                        @foreach (var item in validFaqItems)
+                        {
+                            if (faqSchemaIndex > 0)
+                            {
+                                @:,
+                            }
+                            <text>
+                            {
+                                "@@type": "Question",
+                                "name": @Html.Raw(System.Text.Json.JsonSerializer.Serialize(item.Question ?? "")),
+                                "acceptedAnswer": {
+                                    "@@type": "Answer",
+                                    "text": @Html.Raw(System.Text.Json.JsonSerializer.Serialize(item.AnswerHtml ?? ""))
+                                }
+                            }
+                            </text>
+                            faqSchemaIndex++;
+                        }
+                        ]
+                    }
+                    </script>
+                }
             }
         </div>
     </section>

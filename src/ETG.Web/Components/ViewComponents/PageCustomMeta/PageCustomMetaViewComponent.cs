@@ -18,9 +18,14 @@ public class PageCustomMetaViewComponent(
 
         var request = HttpContext.Request;
 
+        var path = request.Path.Value ?? string.Empty;
+        var canonicalPath = path.StartsWith("/enquire", StringComparison.OrdinalIgnoreCase)
+            ? "/enquire"
+            : path;
+
         var canonicalUrl =
             $"{request.Scheme}://{request.Host}" +
-            $"{request.PathBase}{request.Path}";
+            $"{request.PathBase}{canonicalPath}";
 
         var vm = new PageCustomMetaViewModel(meta)
         {
@@ -39,15 +44,19 @@ public class PageCustomMetaViewModel
     public PageCustomMetaViewModel(WebPageMeta meta)
     {
         Title = meta.Title;
+        OgTitle = meta.OgTitle ?? "";
         Description = meta.Description;
         Keywords = meta.Keywords;
         ShareImage = meta.ShareImage;
+        OgType = string.IsNullOrWhiteSpace(meta.OgType) ? "website" : meta.OgType;
     }
 
     public string Title { get; init; } = "";
+    public string OgTitle { get; init; } = "";
     public string Description { get; init; } = "";
     public string Keywords { get; init; } = "";
     public string ShareImage { get; init; } = "";
+    public string OgType { get; init; } = "website";
     public string GoogleVerificationCode { get; init; } = "";
     public string site_name { get; init; } = "";
     public string CanonicalUrl { get; init; } = "";

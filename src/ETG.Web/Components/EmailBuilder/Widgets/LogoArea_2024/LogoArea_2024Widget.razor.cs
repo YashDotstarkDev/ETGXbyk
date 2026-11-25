@@ -7,7 +7,7 @@ using Kentico.EmailBuilder.Web.Mvc;
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 using Kentico.Xperience.Admin.Base.Forms;
 using Microsoft.AspNetCore.Components;
-using System.Linq; // Ensure System.Linq is present
+using System.Linq;
 
 [assembly: RegisterEmailWidget(
     identifier: LogoArea_2024Widget.IDENTIFIER,
@@ -47,7 +47,7 @@ public partial class LogoArea_2024Widget : ComponentBase
         var mediaDict = new Dictionary<Guid, MediaFile>();
         if (guids.Count > 0)
         {
-            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(guids);
+            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(guids, EmailContentRetrieval.Content);
             if (files is not null)
             {
                 foreach (var file in files)
@@ -63,7 +63,7 @@ public partial class LogoArea_2024Widget : ComponentBase
 
         string ImageUrl = string.Empty;
         if (ImageGuid != Guid.Empty && mediaDict.TryGetValue(ImageGuid, out var mf_Image))
-            ImageUrl = mf_Image.LegacyMediaFileAsset?.Url ?? string.Empty;
+            ImageUrl = EmailContentRetrieval.MediaUrl(mf_Image.LegacyMediaFileAsset?.Url);
 
         Model = new LogoArea_2024WidgetModel
         {

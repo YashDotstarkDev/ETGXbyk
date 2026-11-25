@@ -13,6 +13,14 @@
     var headingHighlight = headingParts.LastOrDefault() ?? "";
 }
 
+<!-- PERFORMANCE: Preconnect resource hints for Algolia & jsDelivr CDNs -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
+@if (!string.IsNullOrWhiteSpace(vm.ApplicationId))
+{
+    <link rel="preconnect" href="https://@(vm.ApplicationId)-dsn.algolia.net" crossorigin />
+    <link rel="dns-prefetch" href="https://@(vm.ApplicationId)-dsn.algolia.net" />
+}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/instantsearch.css@7/themes/reset-min.css" />
 <style>
     .show-more-btn:disabled,

@@ -405,7 +405,7 @@ IMediator mediator,
         var ctaurl = new ContactUsViewModel
         {
             CTAUrl = !string.IsNullOrWhiteSpace(tour?.TourCode)
-                ? $"/enquire/{tour.TourCode}"
+                ? $"/enquire?tour={tour.TourCode}"
                 : string.Empty,
 
             CTABackgroundImage = ctaimage?.LegacyMediaFileAsset?.Url

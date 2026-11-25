@@ -1,12 +1,7 @@
 ﻿@namespace ETG.Web.Components.EmailBuilder.Widgets.Event
 @using Microsoft.AspNetCore.Components
 @using Microsoft.AspNetCore.Mvc.Rendering
-@* Suppress Razor HTML validation for email templates *@
-@* Email HTML has different rules than web HTML *@
 
-
-<!-- ===== Event Section START HERE ===== -->
-        <!-- ===== Event_Section START HERE ===== -->
         <tr>
           <td align="center" valign="top"><table align="center" width="800" border="0" cellspacing="0" cellpadding="0" style="width: 800px;" class="em_wrapper">
               <tbody>
@@ -23,31 +18,41 @@
                                   <td align="left" valign="top" style="padding-bottom:20px;"><table align="left" border="0" cellspacing="0" cellpadding="0">
                                       <tbody>
                                         <tr>
-                                          <td align="center" valign="middle" style="line-height: 0px; font-size: 0px; padding-right: 7px;"><img src="@* TODO: Convert macro: {%  CurrentSite.SitePresentationURL  %} *@/edm/images2024/img11.png" width="17" alt="" style="display: block; max-width:17px;"/></td>
+                                          <td align="center" valign="middle" style="line-height: 0px; font-size: 0px; padding-right: 7px;"><img src="https://www.entiretravel.com.au/edm/images2024/img11.png" width="17" alt="" style="display: block; max-width:17px;"/></td>
                                           <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 23px; line-height:25px; font-weight: 800; color: #ffffff; text-transform: uppercase;">@Model.Title</td>
                                         </tr>
                                       </tbody>
                                     </table></td>
                                 </tr>
+                                @if (!string.IsNullOrWhiteSpace(Model.Image))
+                                {
                                 <tr>
                                   <td align="center" valign="top" class="em_full_img"><img src="@Model.Image" width="540" alt="@Model.Title" border="0" style="display: block; max-width: 540px; font-family: Arial,sans-serif; font-size: 15px; line-height: 17px; color: #ffffff;"/></td>
                                 </tr>
                                 <tr>
                                   <td height="46" style="height:46px; line-height: 0px; font-size: 0px;">&nbsp;</td>
                                 </tr>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(Model.Description))
+                                {
                                 <tr>
                                                     <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 18px; line-height: 26px; color: #ffffff; padding-bottom: 17px;">@((MarkupString)(Model.Description ?? string.Empty)) </td>
                                 </tr>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(Model.Copy))
+                                {
                                 <tr>
                                   <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 14px; line-height: 24px; color: #ffffff;">@Model.Copy</td>
                                 </tr>
+                                }
                                 <tr>
                                   <td height="44" style="height:44px; line-height: 0px; font-size: 0px;">&nbsp;</td>
                                 </tr>
                                 <tr>
                                   <td height="1" style="height: 1px; line-height: 0px; font-size: 0px;" bgcolor="#686868"></td>
                                 </tr>
-                                @* TODO: Convert macro: {%  if (!string.IsNullOrWhiteSpace(Location1)) {    %} *@
+                                @if (!string.IsNullOrWhiteSpace(Model.Location1))
+                                {
                                 <tr>
                                   <td height="17" style="height:17px; line-height: 0px; font-size: 0px;">&nbsp;</td>
                                 </tr>
@@ -96,7 +101,9 @@
                                 <tr>
                                   <td height="1" style="height: 1px; line-height: 0px; font-size: 0px;" bgcolor="#686868"></td>
                                 </tr>
-                                @* TODO: Convert macro: {%  if (!string.IsNullOrWhiteSpace(Location2)) {    %} *@
+                                }
+                                @if (!string.IsNullOrWhiteSpace(Model.Location2))
+                                {
                                 <tr>
                                   <td height="17" style="height:17px; line-height: 0px; font-size: 0px;">&nbsp;</td>
                                 </tr>
@@ -145,7 +152,9 @@
                                 <tr>
                                   <td height="1" style="height: 1px; line-height: 0px; font-size: 0px;" bgcolor="#686868"></td>
                                 </tr>
-                                @* TODO: Convert macro: {%  if (!string.IsNullOrWhiteSpace(Location3)) {    %} *@
+                                }
+                                @if (!string.IsNullOrWhiteSpace(Model.Location3))
+                                {
                                 <tr>
                                   <td height="17" style="height:17px; line-height: 0px; font-size: 0px;">&nbsp;</td>
                                 </tr>
@@ -194,12 +203,13 @@
                                 <tr>
                                   <td height="1" style="height: 1px; line-height: 0px; font-size: 0px;" bgcolor="#686868"></td>
                                 </tr>
+                                }
                                 <tr>
                                   <td height="18" style="height:18px; line-height: 0px; font-size: 0px;">&nbsp;</td>
                                 </tr>
                                 <tr>
                                   <td align="left" valign="top">
-                                    @if (!string.IsNullOrWhiteSpace(@Model.CTALabel))
+                                    @if (!string.IsNullOrWhiteSpace(Model.CTALabel) && !string.IsNullOrWhiteSpace(Model.CTAUrl))
                                                                                   {
                                   <table align="left" bgcolor="#CA568E" border="0" cellspacing="0" cellpadding="0" style="background-color:#CA568E; border-radius:30px;">
                                     <tr>
@@ -224,5 +234,3 @@
               </tbody>
             </table></td>
         </tr>
-        <!-- ===== // Event_Section END HERE ===== --> 
-<!-- ===== // Event Section END HERE ===== -->

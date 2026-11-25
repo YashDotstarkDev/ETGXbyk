@@ -1,4 +1,4 @@
-﻿@using System.Collections.Generic
+@using System.Collections.Generic
 @using System.Text.Json
 
 @model ETG.Web.Components.ViewComponents.BreadCrumb.BreadCrumbViewModel
@@ -21,11 +21,8 @@
         {
             ["@type"] = "ListItem",
             ["position"] = 1,
-            ["item"] = new Dictionary<string, string>
-            {
-                ["name"] = "Home",
-                ["@id"] = $"{siteUrl}/"
-            }
+            ["name"] = "Home",
+            ["item"] = $"{siteUrl}/"
         }
     };
 
@@ -45,11 +42,8 @@
         {
             ["@type"] = "ListItem",
             ["position"] = position,
-            ["item"] = new Dictionary<string, string>
-            {
-                ["name"] = item.Label,
-                ["@id"] = itemUrl
-            }
+            ["name"] = item.Label,
+            ["item"] = itemUrl
         });
     }
 

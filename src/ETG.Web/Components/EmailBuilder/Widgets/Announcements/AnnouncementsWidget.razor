@@ -1,11 +1,6 @@
 ﻿@namespace ETG.Web.Components.EmailBuilder.Widgets.Announcements
 @using Microsoft.AspNetCore.Components
 
-@* Suppress Razor HTML validation for email templates *@
-@* Email HTML has different rules than web HTML *@
-
-
-<!-- ===== Announcements_Section START HERE ===== -->
 <table align="center" width="800" border="0" cellspacing="0" cellpadding="0" style="width: 800px;" class="em_wrapper">
     <tbody>
         <tr>
@@ -19,13 +14,15 @@
                                         <tr>
                                             <td height="83" style="height:83px; line-height: 0px; font-size: 0px;" class="em_h70">&nbsp;</td>
                                         </tr>
+                                        @if (!string.IsNullOrWhiteSpace(Model.Heading))
+                                        {
                                         <tr>
                                             <td align="left" valign="top" style="padding-bottom:35px;">
                                                 <table align="left" border="0" cellspacing="0" cellpadding="0">
                                                     <tbody>
                                                         <tr>
                                                             <td align="center" valign="middle" style="line-height: 0px; font-size: 0px; padding-right: 7px;">
-                                                                <img src="/edm/images2024/img12.png" width="19" alt="" style="display: block; max-width:19px;" />
+                                                                <img src="https://www.entiretravel.com.au/edm/images2024/img12.png" width="19" alt="" style="display: block; max-width:19px;" />
                                                             </td>
                                                             <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 23px; line-height:25px; font-weight: 800; color: #ffffff; text-transform: uppercase;">
                                                                 @Model.Heading
@@ -35,6 +32,7 @@
                                                 </table>
                                             </td>
                                         </tr>
+                                        }
                                         @if (!string.IsNullOrWhiteSpace(Model.Image1Url))
                                         {
                                             <tr>
@@ -44,22 +42,28 @@
                                             </tr>
                                         }
                                         <tr>
-                                            <td align="center" valign="top" bgcolor="#ededed" style="border-radius: 8px; padding: 0px 20px;">
+                                            <td align="center" valign="top" bgcolor="#ededed" style="@(string.IsNullOrWhiteSpace(Model.Image1Url) ? "border-radius: 8px;" : "border-bottom-left-radius: 8px; border-bottom-right-radius: 8px;") padding: 0px 20px;">
                                                 <table align="center" width="100%" border="0" cellspacing="0" cellpadding="0">
                                                     <tbody>
                                                         <tr>
                                                             <td height="20" style="height:20px; line-height: 0px; font-size: 0px;">&nbsp;</td>
                                                         </tr>
+                                                        @if (!string.IsNullOrWhiteSpace(Model.Title1))
+                                                        {
                                                         <tr>
                                                             <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 18px; line-height: 26px; font-weight: bold; color: #CA568E; padding-bottom:20px;">
                                                                 @Model.Title1
                                                             </td>
                                                         </tr>
+                                                        }
+                                                        @if (!string.IsNullOrWhiteSpace(Model.Description1))
+                                                        {
                                                         <tr>
                                                             <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 14px; line-height: 24px; color: #333333; padding-bottom: 19px;">
                                                                 @((MarkupString)Model.Description1)
                                                             </td>
                                                         </tr>
+                                                        }
                                                         @if (!string.IsNullOrWhiteSpace(Model.CTALabel1) && !string.IsNullOrWhiteSpace(Model.CTAUrl1))
                                                         {
                                                             <tr>
@@ -105,7 +109,7 @@
                                                 </tr>
                                             }
                                             <tr>
-                                                <td align="center" valign="top" bgcolor="#ededed" style="border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; padding: 0px 20px;">
+                                                <td align="center" valign="top" bgcolor="#ededed" style="@(string.IsNullOrWhiteSpace(Model.Image2Url) ? "border-radius: 8px;" : "border-bottom-left-radius: 8px; border-bottom-right-radius: 8px;") padding: 0px 20px;">
                                                     <table align="center" width="100%" border="0" cellspacing="0" cellpadding="0">
                                                         <tbody>
                                                             <tr>
@@ -116,11 +120,14 @@
                                                                     @Model.Title2
                                                                 </td>
                                                             </tr>
+                                                            @if (!string.IsNullOrWhiteSpace(Model.Description2))
+                                                            {
                                                             <tr>
                                                                 <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 14px; line-height: 24px; color: #333333; padding-bottom: 19px;">
                                                                     @((MarkupString)Model.Description2)
                                                                 </td>
                                                             </tr>
+                                                            }
                                                             @if (!string.IsNullOrWhiteSpace(Model.CTALabel2) && !string.IsNullOrWhiteSpace(Model.CTAUrl2))
                                                             {
                                                                 <tr>
@@ -166,4 +173,3 @@
         </tr>
     </tbody>
 </table>
-<!-- ===== // Announcements_Section END HERE ===== -->

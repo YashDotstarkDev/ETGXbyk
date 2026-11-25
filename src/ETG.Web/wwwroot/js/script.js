@@ -886,9 +886,6 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     });
 })();
-
-
-
 /* ============================================================
    DYNAMIC TEXT EXPANSION FOR BARGE JOURNEYS SECTION
    Efficiently handles image visibility without infinite loops
@@ -1361,7 +1358,7 @@ document.querySelectorAll('.review-card').forEach(function (card) {
     let shortText = textEl.dataset.short || fullText;
 
     if (shortText === fullText && fullText.length > 120) {
-        shortText = fullText.substring(0, 120).trim() + '...';
+        shortText = fullText.substring(0, 160).trim() + '...';
         textEl.dataset.short = shortText;
     }
 
@@ -1559,7 +1556,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var getOffset = function () {
         var tabsBar = document.querySelector(".pkgd-tabs-bar");
         var tabsH = tabsBar ? tabsBar.offsetHeight : 0;
-        var navH = window.innerWidth >= 768 ? 117 : 70;
+        var navH = window.innerWidth >= 768 ? 117 : 117;
         return navH + tabsH + 12;
     };
 

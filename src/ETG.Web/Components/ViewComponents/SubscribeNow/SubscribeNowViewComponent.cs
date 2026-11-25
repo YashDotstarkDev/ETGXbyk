@@ -36,7 +36,6 @@ public class SubscribeNowViewModel
         ErrorMessage = "Please select Yes or No.")]
     public string IsTravelAgent { get; set; } = string.Empty;
 
-    // Optional: supplied by the page, omitted by the footer.
     public string? FirstName { get; set; }
 
     public string? LastName { get; set; }
@@ -49,7 +48,7 @@ public static class GetSubscribeNowQuery
         return new SubscribeNowViewModel();
     }
 
-    public static async Task<bool> SaveAsync(SubscribeNowViewModel model, IFormEmailService formEmailService, ILogger logger, ContactTagService contactTagService)
+    public static async Task<bool> SaveAsync(SubscribeNowViewModel model, IFormEmailService formEmailService, ILogger logger, ContactTagService contactTagService, ETG.Web.Automation.FormAutomationService? formAutomationService = null)
     {
         if (model == null)
         {
@@ -83,13 +82,11 @@ public static class GetSubscribeNowQuery
                 email)
             .ToList();
 
-        // Check existing records across both forms.
         var previouslySubscribed =
             consumers.Count > 0 || agents.Count > 0;
 
         if (model.IsTravelAgent == "Yes")
         {
-            // Preserve existing duplicate-selection behaviour.
             var agent = agents
                 .OrderBy(x => x.ItemID)
                 .FirstOrDefault();
@@ -106,7 +103,6 @@ public static class GetSubscribeNowQuery
             agent.EmailAddress = email;
             agent.HasPreviouslySubscribed = previouslySubscribed;
 
-            // Preserve existing names when the footer omits them.
             if (!string.IsNullOrWhiteSpace(model.FirstName))
             {
                 agent.FirstName = model.FirstName.Trim();
@@ -117,8 +113,6 @@ public static class GetSubscribeNowQuery
                 agent.LastName = model.LastName.Trim();
             }
 
-            // Update the system modification timestamp.
-            // Do not overwrite the original FormInserted value.
             agent.FormUpdated = DateTime.Now;
 
             BizFormItemProvider.SetItem(agent);
@@ -147,7 +141,6 @@ public static class GetSubscribeNowQuery
                 }
             }
 
-            // Tag agent contact as Website Trade
             try
             {
                 await contactTagService.TagCompetitionContactAsync(
@@ -161,10 +154,14 @@ public static class GetSubscribeNowQuery
                 logger.LogError(ex, "CompetitionAgents contact tagging failed. ItemID: {ItemID}", agent.ItemID);
             }
 
+            if (formAutomationService is not null)
+            {
+                await formAutomationService.FireFormSubmittedAsync(agent, CompetitionAgentsItem.CLASS_NAME, email: agent.EmailAddress);
+            }
+
             return agent.ItemID > 0;
         }
 
-        // Preserve existing duplicate-selection behaviour.
         var consumer = consumers
             .OrderBy(x => x.ItemID)
             .FirstOrDefault();
@@ -188,7 +185,6 @@ public static class GetSubscribeNowQuery
             nameof(CompetitionItem.HasPreviouslySubscribed),
             previouslySubscribed);
 
-        // Preserve existing names when the footer omits them.
         if (!string.IsNullOrWhiteSpace(model.FirstName))
         {
             consumer.FirstName = model.FirstName.Trim();
@@ -199,8 +195,6 @@ public static class GetSubscribeNowQuery
             consumer.LastName = model.LastName.Trim();
         }
 
-        // Update the system modification timestamp.
-        // Do not overwrite the original FormInserted value.
         consumer.FormUpdated = DateTime.Now;
 
         BizFormItemProvider.SetItem(consumer);
@@ -229,7 +223,6 @@ public static class GetSubscribeNowQuery
             }
         }
 
-        // Tag consumer contact as Website Consumer
         try
         {
             await contactTagService.TagCompetitionContactAsync(
@@ -241,6 +234,11 @@ public static class GetSubscribeNowQuery
         catch (Exception ex)
         {
             logger.LogError(ex, "Competition contact tagging failed. ItemID: {ItemID}", consumer.ItemID);
+        }
+
+        if (formAutomationService is not null)
+        {
+            await formAutomationService.FireFormSubmittedAsync(consumer, CompetitionItem.CLASS_NAME, email: consumer.EmailAddress);
         }
 
         return consumer.ItemID > 0;

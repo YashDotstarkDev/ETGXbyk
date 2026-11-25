@@ -23,6 +23,9 @@ public partial class TwoColumnSectionWidget : ComponentBase
     public const string IDENTIFIER = "ETG.Web.EmailWidget.TwoColumnSection";
     public const string NAME = "Two Column Section";
 
+    public const int ImageWidth = 260;
+    public const int ImageHeight = 175;
+
     [Inject]
     private IContentRetriever ContentRetriever { get; set; } = default!;
 
@@ -44,16 +47,16 @@ public partial class TwoColumnSectionWidget : ComponentBase
         var mediaDict = new Dictionary<Guid, MediaFile>();
         if (guids.Count > 0)
         {
-            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(guids);
+            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(guids, EmailContentRetrieval.Content);
             mediaDict = files.GroupBy(f => f.SystemFields.ContentItemGUID).ToDictionary(g => g.Key, g => g.First());
         }
 
         string imageUrl1 = image1Guid != Guid.Empty && mediaDict.TryGetValue(image1Guid, out var mf1)
-            ? mf1.LegacyMediaFileAsset?.Url ?? string.Empty
+            ? EmailContentRetrieval.MediaUrl(mf1.LegacyMediaFileAsset?.Url, ImageWidth, ImageHeight)
             : string.Empty;
 
         string imageUrl2 = image2Guid != Guid.Empty && mediaDict.TryGetValue(image2Guid, out var mf2)
-            ? mf2.LegacyMediaFileAsset?.Url ?? string.Empty
+            ? EmailContentRetrieval.MediaUrl(mf2.LegacyMediaFileAsset?.Url, ImageWidth, ImageHeight)
             : string.Empty;
 
         Model = new TwoColumnSectionWidgetModel
@@ -75,7 +78,6 @@ public partial class TwoColumnSectionWidget : ComponentBase
 
 public class TwoColumnSectionWidgetProperties : IEmailWidgetProperties
 {
-    // Section 1
     [ContentItemSelectorComponent(
         MediaFile.CONTENT_TYPE_NAME,
         Label = "Section 1 - Image",
@@ -97,7 +99,6 @@ public class TwoColumnSectionWidgetProperties : IEmailWidgetProperties
     [TextInputComponent(Label = "Section 1 - CTA Url", Order = 5)]
     public string CTAUrl { get; set; } = string.Empty;
 
-    // Section 2
     [ContentItemSelectorComponent(
         MediaFile.CONTENT_TYPE_NAME,
         Label = "Section 2 - Image",

@@ -43,9 +43,9 @@ public partial class FeaturedTourWidget : ComponentBase
         string imageUrl = string.Empty;
         if (imageGuid != Guid.Empty)
         {
-            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(new[] { imageGuid });
+            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(new[] { imageGuid }, EmailContentRetrieval.Content);
             var mediaFile = files.FirstOrDefault();
-            imageUrl = mediaFile?.LegacyMediaFileAsset?.Url ?? string.Empty;
+            imageUrl = EmailContentRetrieval.MediaUrl(mediaFile?.LegacyMediaFileAsset?.Url);
         }
 
         Model = new FeaturedTourWidgetModel
@@ -98,7 +98,7 @@ public class FeaturedTourWidgetProperties : IEmailWidgetProperties
     public string price { get; set; } = string.Empty;
 
     [DateTimeInputComponent(Label = "Departure dates", Order = 8)]
-    public DateTime? departure { get; set; } 
+    public DateTime? departure { get; set; }
 
     [CheckBoxComponent(Label = "Has Peace Of Mind", Order = 9)]
     public bool hasPeaceOfMind { get; set; }
@@ -128,7 +128,7 @@ public class FeaturedTourWidgetModel
     public string nights { get; set; } = string.Empty;
     public string inclusions { get; set; } = string.Empty;
     public string price { get; set; } = string.Empty;
-    public DateTime? departure { get; set; } 
+    public DateTime? departure { get; set; }
     public bool hasPeaceOfMind { get; set; }
     public string experiences { get; set; } = string.Empty;
     public string tourstyles { get; set; } = string.Empty;

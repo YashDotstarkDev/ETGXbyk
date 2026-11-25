@@ -33,7 +33,7 @@
                 @if (!string.IsNullOrWhiteSpace(detail.Summary))
                 {
                     var desc = detail.Summary.Trim();
-                    var limit = 90; // characters that roughly fill 2 lines; tweak to taste
+                    var limit = 300; // characters that roughly fill 2 lines; tweak to taste
                     var isLong = desc.Length > limit;
                     var shortText = desc;
                     if (isLong)
@@ -49,11 +49,13 @@
                         <p class="dest-zigzag-text description-collapse mb-3" id="@descId">
                             @if (isLong)
                             {
-                                <span class="desc-short">@shortText&hellip;</span>
-                                <span class="desc-full">@desc</span>
+                                <span class="desc-short">@shortText</span>
+                               @if(!(shortText==desc)){ 
+                                   <span class="desc-full">@desc</span>
                                 <a href="javascript:void(0)"
                                    class="link-pink read-more-link"
                                    data-target="@descId">READ MORE</a>
+                               }
                             }
                             else
                             {

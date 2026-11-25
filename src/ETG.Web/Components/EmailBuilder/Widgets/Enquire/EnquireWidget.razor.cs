@@ -43,13 +43,13 @@ public partial class EnquireWidget : ComponentBase
         var mediaDict = new Dictionary<Guid, MediaFile>();
         if (guids.Count > 0)
         {
-            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(guids);
+            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(guids, EmailContentRetrieval.Content);
             mediaDict = files.ToDictionary(f => f.SystemFields.ContentItemGUID);
         }
 
         string imageUrl = string.Empty;
         if (imageGuid != Guid.Empty && mediaDict.TryGetValue(imageGuid, out var mf_image))
-            imageUrl = mf_image?.LegacyMediaFileAsset?.Url ?? string.Empty;
+            imageUrl = EmailContentRetrieval.MediaUrl(mf_image?.LegacyMediaFileAsset?.Url);
 
         Model = new EnquireWidgetModel
         {

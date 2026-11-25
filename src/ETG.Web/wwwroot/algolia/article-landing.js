@@ -498,9 +498,9 @@
                                     '<h3 class="blog-list-title mb-2 fs-5 fw-bold">' + (hit.title || '') + '</h3>' +
                                     (hit.summary ? '<p class="text-muted small mb-3 flex-grow-1" style="display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">' + hit.summary + '</p>' : '') +
                                 '</a>' +
-                                '<span class="text-pink fw-bold mt-auto" style="font-size:12px; letter-spacing:0.5px;">' +
+                                '<a href="' + articleUrl + '" class="text-pink fw-bold mt-auto" style="font-size:12px; letter-spacing:0.5px;">' +
                                     'Related: ' + relatedText + 'Holidays' +
-                                '</span>' +
+                                '</a>' +
                             '</div>' +
                         '</div>';
                 },

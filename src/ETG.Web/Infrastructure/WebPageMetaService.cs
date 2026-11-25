@@ -48,11 +48,15 @@ public class WebPageMetaService(
     // Optional explicit image for content types with other field names.
     public void SetMeta(
         IMetaDataSchema metaFields,
-        string? shareImageUrl)
+        string? shareImageUrl,
+        string ogType = "website",
+        string? ogTitle = null)
     {
         meta = new WebPageMeta(metaFields)
         {
-            ShareImage = ToAbsoluteUrl(shareImageUrl)
+            ShareImage = ToAbsoluteUrl(shareImageUrl),
+            OgType = ogType,
+            OgTitle = ogTitle
         };
     }
 

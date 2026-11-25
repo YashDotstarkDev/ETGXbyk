@@ -12,7 +12,12 @@ using System.Threading.Tasks;
 
 namespace ETG.Web.Features.Article;
 
-public record ArticlePostPageToursQuery(List<string> Destinations, string ChannelName = "") : IRequest<ArticlePostPageToursResult>;
+public record ArticlePostPageToursQuery(List<string> Destinations, string ChannelName = "")
+    : IQuery<ArticlePostPageToursResult>, ICacheByValueQuery
+{
+    public string CacheValueKey => $"article_tours_{string.Join(",", (Destinations ?? []).OrderBy(x => x))}_{ChannelName}";
+}
+
 public record ArticlePostPageToursResult(IReadOnlyList<ETG.Core.Content.Tour> Items);
 
 public class ArticlePostPageToursQueryHandler(WebPageQueryTools tools)
@@ -40,12 +45,12 @@ public class ArticlePostPageToursQueryHandler(WebPageQueryTools tools)
         }
 
         // 2. Fetch tours with linked items matching any article destination in a single combined query
-        // Exactly like ExperiencePageTemplates: query.ForWebsite(channelName) with IncludeWebPageData()
+        // OPTIMIZATION: Reduce linked items depth from 4 to 3 (card only renders hero/folder images, title, price, inclusions)
         var tourBuilder = new ContentItemQueryBuilder()
             .ForContentType(ETG.Core.Content.Tour.CONTENT_TYPE_NAME, q =>
             {
                 q.ForWebsite(request.ChannelName);
-                q.WithLinkedItems(4, options => options.IncludeWebPageData());
+                q.WithLinkedItems(3, options => options.IncludeWebPageData());
                 q.Where(w =>
                 {
                     w.WhereLike(nameof(ETG.Core.Content.Tour.TourPrimaryCountry), $"%{validDestinationGuids[0]}%");

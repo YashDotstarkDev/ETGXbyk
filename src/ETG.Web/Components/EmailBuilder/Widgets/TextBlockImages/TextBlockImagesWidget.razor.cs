@@ -45,20 +45,20 @@ public partial class TextBlockImagesWidget : ComponentBase
         var mediaDict = new Dictionary<Guid, MediaFile>();
         if (guids.Count > 0)
         {
-            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(guids);
+            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(guids, EmailContentRetrieval.Content);
             mediaDict = files.GroupBy(f => f.SystemFields.ContentItemGUID).ToDictionary(g => g.Key, g => g.First());
         }
 
         string image1Url = image1Guid != Guid.Empty && mediaDict.TryGetValue(image1Guid, out var mf1)
-            ? mf1.LegacyMediaFileAsset?.Url ?? string.Empty
+            ? EmailContentRetrieval.MediaUrl(mf1.LegacyMediaFileAsset?.Url)
             : string.Empty;
 
         string image2Url = image2Guid != Guid.Empty && mediaDict.TryGetValue(image2Guid, out var mf2)
-            ? mf2.LegacyMediaFileAsset?.Url ?? string.Empty
+            ? EmailContentRetrieval.MediaUrl(mf2.LegacyMediaFileAsset?.Url)
             : string.Empty;
 
         string image3Url = image3Guid != Guid.Empty && mediaDict.TryGetValue(image3Guid, out var mf3)
-            ? mf3.LegacyMediaFileAsset?.Url ?? string.Empty
+            ? EmailContentRetrieval.MediaUrl(mf3.LegacyMediaFileAsset?.Url)
             : string.Empty;
 
         Model = new TextBlockImagesWidgetModel

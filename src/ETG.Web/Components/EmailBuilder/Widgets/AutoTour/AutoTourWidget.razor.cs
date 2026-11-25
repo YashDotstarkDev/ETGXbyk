@@ -60,9 +60,14 @@ public partial class AutoTourWidget : ComponentBase
     {
         get
         {
+            if (EmailContentRetrieval.SiteBaseUri is { } siteUri)
+            {
+                return siteUri;
+            }
+
             var request = HttpContextAccessor.HttpContext?.Request
                 ?? throw new InvalidOperationException(
-                    "Cannot determine the website URL without an active HTTP request.");
+                    "Cannot determine the website URL: no website channel domain and no active HTTP request.");
 
             return new Uri(
                 $"{request.Scheme}://{request.Host}{request.PathBase}/");
@@ -130,7 +135,6 @@ public partial class AutoTourWidget : ComponentBase
             return;
         }
 
-        // Keep the original URL; transform it with Imgixify in Razor.
         model.ImageUrl = summary.HeroImageUrl ?? string.Empty;
 
         model.ImageAlt = !string.IsNullOrWhiteSpace(summary.HeroImageAlt)
@@ -249,8 +253,6 @@ public partial class AutoTourWidget : ComponentBase
                 continue;
             }
 
-            // Read the collection declared in your final TourTypeInfo class.
-            // It must already contain mapped MediaFile objects.
             var icon = type.TourTypeBlackIconImage?
                 .OfType<MediaFile>()
                 .FirstOrDefault(file =>

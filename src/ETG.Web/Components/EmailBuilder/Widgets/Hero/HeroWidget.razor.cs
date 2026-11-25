@@ -46,8 +46,8 @@ public partial class HeroWidget : ComponentBase
         string imageUrl = string.Empty;
         if (imageGuid != Guid.Empty)
         {
-            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(new[] { imageGuid });
-            imageUrl = files?.FirstOrDefault()?.LegacyMediaFileAsset?.Url ?? string.Empty;
+            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(new[] { imageGuid }, EmailContentRetrieval.Content);
+            imageUrl = EmailContentRetrieval.MediaUrl(files?.FirstOrDefault()?.LegacyMediaFileAsset?.Url);
         }
 
         Model = new HeroWidgetModel

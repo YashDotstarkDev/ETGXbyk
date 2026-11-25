@@ -45,18 +45,27 @@ public class ArticleLandingPageTemplateController(
         if (!contextRetriever.TryRetrieve(out var data))
             return NotFound();
 
-        // 1. Safely fetch the typed Page to get dynamic Hero content
-        ETG.Core.Content.Page currentPage = null;
+        // 1. Prepare Hero Query Task
+        var heroBuilder = new ContentItemQueryBuilder()
+            .ForContentType(ETG.Core.Content.Page.CONTENT_TYPE_NAME, config => config
+                .ForWebsite(channelContext.WebsiteChannelName)
+                .WithLinkedItems(1)
+                .Where(w => w.WhereEquals("WebPageItemID", data.WebPage.WebPageItemID)));
+        var heroTask = queryExecutor.GetMappedWebPageResult<ETG.Core.Content.Page>(heroBuilder);
+
+        // 2. Prepare Articles Task (Top 3 only - pushed to SQL)
+        var articlesTask = mediator.Send(new ArticleLandingPageQuery(channelContext.WebsiteChannelName, TopN: 3));
+
+        // 3. Prepare Popular Destinations Task
+        var destinationsTask = mediator.Send(new PopularDestinationsQuery(channelContext.WebsiteChannelName, 7));
+
+        // 4. Execute all 3 database queries in parallel!
+        await Task.WhenAll(heroTask, articlesTask, destinationsTask);
+
+        ETG.Core.Content.Page? currentPage = null;
         try
         {
-            var builder = new ContentItemQueryBuilder()
-                .ForContentType(ETG.Core.Content.Page.CONTENT_TYPE_NAME, config => config
-                    .ForWebsite(channelContext.WebsiteChannelName)
-                    .WithLinkedItems(1)
-                    .Where(w => w.WhereEquals("WebPageItemID", data.WebPage.WebPageItemID)));
-
-            var result = await queryExecutor.GetMappedWebPageResult<ETG.Core.Content.Page>(builder);
-            currentPage = result.FirstOrDefault();
+            currentPage = (await heroTask).FirstOrDefault();
         }
         catch
         {
@@ -79,31 +88,27 @@ public class ArticleLandingPageTemplateController(
         }
 
         // Only fetch top 3 featured articles (grid is fully Algolia-powered)
-        var articlesResult = await mediator.Send(new ArticleLandingPageQuery(channelContext.WebsiteChannelName));
-        var featuredArticles = articlesResult.Items.Take(3).ToList();
+        var articlesResult = await articlesTask;
+        var featuredArticles = articlesResult.Items;
         var excludedObjectIds = featuredArticles
             .Select(a => a.SystemFields?.WebPageItemGUID.ToString() ?? string.Empty)
             .Where(id => !string.IsNullOrEmpty(id))
             .ToList();
 
-        var articleViewModels = new List<ArticleViewModel>();
-        foreach (var article in featuredArticles)
-        {
-            var vmArticle = await ArticleViewModel.CreateAsync(article, urlRetriever, taxonomyRetriever);
-            articleViewModels.Add(vmArticle);
-        }
+        // 5. Parallelize ViewModel mapping
+        var articleViewModels = (await Task.WhenAll(
+            featuredArticles.Select(article => ArticleViewModel.CreateAsync(article, urlRetriever, taxonomyRetriever))
+        )).ToList();
 
-        // Fetch popular destinations
-        var destinationsResult = await mediator.Send(new PopularDestinationsQuery(channelContext.WebsiteChannelName, 7));
-        var popularDestinations = new List<NavigationLinkViewModel>();
-        foreach (var dest in destinationsResult.Items)
-        {
-            popularDestinations.Add(new NavigationLinkViewModel
+        // 6. Map popular destinations
+        var destinationsResult = await destinationsTask;
+        var popularDestinations = destinationsResult.Items
+            .Select(dest => new NavigationLinkViewModel
             {
                 Title = dest.DestinationName ?? "Destination",
                 Url = dest.SystemFields?.WebPageUrlPath ?? "#"
-            });
-        }
+            })
+            .ToList();
 
         var vm = new ArticleLandingPageViewModel
         {

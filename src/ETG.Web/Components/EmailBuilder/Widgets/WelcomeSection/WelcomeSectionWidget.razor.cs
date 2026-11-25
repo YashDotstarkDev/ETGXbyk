@@ -1,4 +1,3 @@
-
 using CMS.Base;
 using CMS.ContentEngine;
 using CMS.EmailMarketing;
@@ -74,7 +73,7 @@ public partial class WelcomeSectionWidget : ComponentBase
 
         if (guids.Count > 0)
         {
-            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(guids);
+            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(guids, EmailContentRetrieval.Content);
 
             mediaDict = files.ToDictionary(
                 f => f.SystemFields.ContentItemGUID);
@@ -85,7 +84,7 @@ public partial class WelcomeSectionWidget : ComponentBase
         if (imageGuid != Guid.Empty &&
             mediaDict.TryGetValue(imageGuid, out var mediaFile))
         {
-            imageUrl = mediaFile.LegacyMediaFileAsset?.Url ?? string.Empty;
+            imageUrl = EmailContentRetrieval.MediaUrl(mediaFile.LegacyMediaFileAsset?.Url);
         }
 
         Model = new WelcomeSectionWidgetModel
@@ -93,7 +92,6 @@ public partial class WelcomeSectionWidget : ComponentBase
             Heading = Properties.Heading ?? string.Empty,
             Image = imageUrl,
 
-            // Personalize Rich Text content
             Intro = PersonalizeContent(Properties.Intro),
             Copy = PersonalizeContent(Properties.Copy),
 

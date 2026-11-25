@@ -1,17 +1,41 @@
 @using ETG.Core.Models.Tour
 @using ETG.Core.Content
+@using CMS.ContentEngine
 @using static ETG.Web.Features.TourPackage.TourPageTemplateController
 @model ETG.Core.Content.Tour
 
 @{
     var tour = Model;
     var heroimages = tour.SelectedImageFolders?
-        .Where(folder => folder?.SelectedImages != null)
-        .SelectMany(folder => folder.SelectedImages)
-        .OfType<ETG.Image>()
-        .Where(image => image != null)
-        .ToList()
-        ?? new List<ETG.Image>();
+    .Where(folder => folder?.SelectedImages != null)
+    .SelectMany(folder => folder.SelectedImages)
+    .OfType<ETG.Image>()
+    .Where(image => image != null)
+    .ToList()
+    ?? new List<ETG.Image>();
+
+    // First slide = TourHeroImage (if set), then the folder images
+    var heroItem = tour.TourHeroImage?.FirstOrDefault();
+    ETG.Image primaryHero = heroItem switch
+    {
+        // TourHeroImage points to an ETG.Image content item
+        ETG.Image img => img,
+
+        // TourHeroImage is a media file, so use the tour's own alt/caption fields
+        MediaFile file => new ETG.Image
+        {
+            ImageFilePath = new List<IContentItemFieldsSource> { file },
+            ImageAltText = tour.TourHeroImageAltTag,
+            ImageCaption = tour.TourHeroImageCaption
+        },
+
+        _ => null
+    };
+
+    if (primaryHero != null)
+    {
+        heroimages.Insert(0, primaryHero);
+    }
 
     var total = heroimages.Count;
     var tourName = tour?.TourName?.Trim();

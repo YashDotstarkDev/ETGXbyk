@@ -103,7 +103,6 @@ public partial class AutoFeatureTourWithGalleryWidget : ComponentBase
             $"enquire/{Uri.EscapeDataString(tour.TourCode ?? model.TourCode)}")
             .AbsoluteUri;
 
-        // Resolve Destination / Country Name
         var countryName = tour.TourPrimaryCountryOverride ?? string.Empty;
 
         if (string.IsNullOrWhiteSpace(countryName))
@@ -117,7 +116,7 @@ public partial class AutoFeatureTourWithGalleryWidget : ComponentBase
             if (countryGuid != Guid.Empty)
             {
                 var destinations = await ContentRetriever
-                    .RetrievePagesByGuids<Destination>([countryGuid]);
+                    .RetrievePagesByGuids<Destination>([countryGuid], EmailContentRetrieval.Pages);
 
                 countryName = destinations?
                     .FirstOrDefault()?
@@ -125,7 +124,6 @@ public partial class AutoFeatureTourWithGalleryWidget : ComponentBase
             }
         }
 
-        // Reuses the tour listing's image and pricing mapping.
         var summary = await TourSummaryService.MapToViewModelAsync(
             tour,
             enquiryUrl,
@@ -137,8 +135,6 @@ public partial class AutoFeatureTourWithGalleryWidget : ComponentBase
             return;
         }
 
-        // 1. Hero / Main Image Logic:
-        // Priority 1: User-selected Primary Image override
         var primaryImageGuid = Properties.PrimaryImage?
             .FirstOrDefault()?.Identifier ?? Guid.Empty;
 
@@ -146,11 +142,10 @@ public partial class AutoFeatureTourWithGalleryWidget : ComponentBase
         if (primaryImageGuid != Guid.Empty)
         {
             var mediaFiles = await ContentRetriever
-                .RetrieveContentByGuids<MediaFile>([primaryImageGuid]);
+                .RetrieveContentByGuids<MediaFile>([primaryImageGuid], EmailContentRetrieval.Content);
             primaryImageUrl = NormalizeMediaUrl(mediaFiles?.FirstOrDefault()?.LegacyMediaFileAsset?.Url);
         }
 
-        // Priority 2: Tour's Hero Image (TourHeroImage)
         string heroImageUrl = string.Empty;
         var heroMedia = tour.TourHeroImage?.OfType<MediaFile>().FirstOrDefault();
         if (heroMedia == null && tour.TourHeroImage != null)
@@ -162,7 +157,7 @@ public partial class AutoFeatureTourWithGalleryWidget : ComponentBase
 
             if (heroGuids.Count > 0)
             {
-                var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(heroGuids);
+                var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(heroGuids, EmailContentRetrieval.Content);
                 heroMedia = files?.FirstOrDefault();
             }
         }
@@ -182,12 +177,10 @@ public partial class AutoFeatureTourWithGalleryWidget : ComponentBase
             ? summary.HeroImageAlt
             : (tour.TourName ?? string.Empty);
 
-        // 2. Title (Country/Destination or Tour Name)
         model.Title = !string.IsNullOrWhiteSpace(countryName)
             ? countryName
             : (tour.TourName ?? string.Empty);
 
-        // 3. Duration Label & Pricing & Inclusions
         model.DurationLabel = tour.TourNights > 0
             ? $"{tour.TourNights + 1} days"
             : string.Empty;
@@ -197,7 +190,6 @@ public partial class AutoFeatureTourWithGalleryWidget : ComponentBase
         model.Description = tour.TourSummary ?? string.Empty;
         model.EnquiryUrl = enquiryUrl;
 
-        // Currency: "AUD" instead of "$"
         model.Currency = !string.IsNullOrWhiteSpace(tour.TourPriceCurrency)
             ? tour.TourPriceCurrency
             : (!string.IsNullOrWhiteSpace(summary.Currency) ? summary.Currency : "AUD");
@@ -205,7 +197,6 @@ public partial class AutoFeatureTourWithGalleryWidget : ComponentBase
         model.CurrentPrice = summary.CurrentPrice ?? string.Empty;
         model.PriceTypeLabel = summary.PriceTypeLabel ?? string.Empty;
 
-        // 4. Tags: Primary Experience + Travel Style
         var tags = await LoadTagsAsync(tour);
         if (currentLoadVersion != loadVersion)
         {
@@ -213,7 +204,6 @@ public partial class AutoFeatureTourWithGalleryWidget : ComponentBase
         }
         model.Tags = tags;
 
-        // 5. Gallery Images (Top 3 thumbnail images from Selected Image Folder)
         var galleryImages = await LoadGalleryImagesAsync(tour);
         if (currentLoadVersion != loadVersion)
         {
@@ -221,7 +211,6 @@ public partial class AutoFeatureTourWithGalleryWidget : ComponentBase
         }
         model.GalleryImages = galleryImages;
 
-        // 6. Inclusions Bullet List
         var inclusions = await LoadInclusionsAsync(tour);
         if (currentLoadVersion != loadVersion)
         {
@@ -279,7 +268,6 @@ public partial class AutoFeatureTourWithGalleryWidget : ComponentBase
                     IconUrl = NormalizeMediaUrl(icon?.LegacyMediaFileAsset?.Url)
                 });
 
-                // Primary experience only on the summary bar
                 break;
             }
         }
@@ -307,7 +295,6 @@ public partial class AutoFeatureTourWithGalleryWidget : ComponentBase
     {
         var galleryImages = new List<string>();
 
-        // 1. First attempt: Read from already hydrated SelectedImageFolders
         if (tour.SelectedImageFolders != null)
         {
             foreach (var folder in tour.SelectedImageFolders)
@@ -328,7 +315,7 @@ public partial class AutoFeatureTourWithGalleryWidget : ComponentBase
 
                             if (mediaGuids.Count > 0)
                             {
-                                var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(mediaGuids);
+                                var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(mediaGuids, EmailContentRetrieval.Content);
                                 url = NormalizeMediaUrl(files?.FirstOrDefault()?.LegacyMediaFileAsset?.Url);
                             }
                         }
@@ -350,7 +337,6 @@ public partial class AutoFeatureTourWithGalleryWidget : ComponentBase
             }
         }
 
-        // 2. Second attempt: Explicitly query ImageFolder items by GUID with linked items
         if (galleryImages.Count < 3 && tour.SelectedImageFolders != null)
         {
             var folderGuids = tour.SelectedImageFolders
@@ -383,7 +369,7 @@ public partial class AutoFeatureTourWithGalleryWidget : ComponentBase
 
                             if (mediaGuids.Count > 0)
                             {
-                                var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(mediaGuids);
+                                var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(mediaGuids, EmailContentRetrieval.Content);
                                 url = NormalizeMediaUrl(files?.FirstOrDefault()?.LegacyMediaFileAsset?.Url);
                             }
                         }
@@ -461,22 +447,8 @@ public partial class AutoFeatureTourWithGalleryWidget : ComponentBase
         return inclusions;
     }
 
-    private static string NormalizeMediaUrl(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return string.Empty;
-        }
-
-        var path = value.Trim();
-
-        if (path.StartsWith("~/", StringComparison.Ordinal))
-        {
-            path = path[1..];
-        }
-
-        return path;
-    }
+    private static string NormalizeMediaUrl(string? value) =>
+        EmailContentRetrieval.MediaUrl(value);
 }
 
 public class AutoFeatureTourWithGalleryWidgetProperties : IEmailWidgetProperties

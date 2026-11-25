@@ -45,7 +45,7 @@
                                 @if (!string.IsNullOrWhiteSpace(Model.Callout1Description))
                                 {
                                     var desc = Model.Callout1Description.Trim();
-                                    var limit = 90; // characters that roughly fill 2 lines; tweak to taste
+                                    var limit = 300; // characters that roughly fill 2 lines; tweak to taste
                                     var isLong = desc.Length > limit;
                                     var shortText = desc;
                                     if (isLong)
@@ -58,11 +58,13 @@
 
                                     <div class="desc-block">
                                         <p class="dest-zigzag-text description-collapse mb-3" id="@($"{uid}-callout1-description")">
-                                            <span class="desc-short">@shortText&hellip;</span>
-                                            <span class="desc-full">@desc</span>
+                                            <span class="desc-short">@shortText</span>
+                                            @if(!(shortText==desc)){
+                                                <span class="desc-full">@desc</span>
                                             <a href="javascript:void(0)"
                                                class="link-pink read-more-link"
-                                               data-target="@($"{uid}-callout1-description")">@Model.Callout1CtaButtonText</a>
+                                                data-target="@($"{uid}-callout1-description")">@Model.Callout1CtaButtonText</a>                            
+                                            }
                                         </p>
                                     </div>
                                 }
@@ -133,7 +135,7 @@
                                 @if (!string.IsNullOrWhiteSpace(Model.Callout2Description))
                                 {
                                     var desc = Model.Callout2Description.Trim();
-                                    var limit = 90; // characters that roughly fill 2 lines; tweak to taste
+                                    var limit = 300; // characters that roughly fill 2 lines; tweak to taste
                                     var isLong = desc.Length > limit;
                                     var shortText = desc;
                                     if (isLong)
@@ -145,12 +147,16 @@
                                     }
                                                 <div class="desc-block">
                                                     <p class="dest-zigzag-text description-collapse mb-3" id="@($"{uid}-callout2-description")">
-                                                        <span class="desc-short">@shortText&hellip;</span>
-                                                        <span class="desc-full">@desc</span>
-                                                        <a href="javascript:void(0)"
-                                                           class="link-pink read-more-link"
-                                                           data-target="@($"{uid}-callout2-description")">@Model.Callout2CtaButtonText</a>
-                                                    </p>
+                                                        <span class="desc-short">@shortText</span>
+                                            @if (!(shortText == desc))
+                                            {
+                                                <span class="desc-full">@desc
+                                                </span>
+                                                <a href="javascript:void(0)"
+                                                class="link-pink read-more-link"
+                                                data-target="@($"{uid}-callout2-description")">@Model.Callout2CtaButtonText</a>                            
+                                            }
+                                        </p>
                                                 </div>
                                 }
                             </div>
@@ -220,7 +226,7 @@
                                 @if (!string.IsNullOrWhiteSpace(Model.Callout3Description))
                                 {
                                     var desc = Model.Callout3Description.Trim();
-                                    var limit = 90; // characters that roughly fill 2 lines; tweak to taste
+                                    var limit = 300; // characters that roughly fill 2 lines; tweak to taste
                                     var isLong = desc.Length > limit;
                                     var shortText = desc;
                                     if (isLong)
@@ -234,11 +240,13 @@
 
                                                 <div class="desc-block">
                                                     <p class="dest-zigzag-text description-collapse mb-3" id="@($"{uid}-callout3-description")">
-                                                        <span class="desc-short">@shortText&hellip;</span>
-                                                        <span class="desc-full">@desc</span>
+                                                        <span class="desc-short">@shortText</span>
+                                                         @if(!(shortText==desc)){
+                                                         <span class="desc-full">@desc</span>
                                                         <a href="javascript:void(0)"
                                                            class="link-pink read-more-link"
                                                            data-target="@($"{uid}-callout3-description")">@Model.Callout3CtaButtonText</a>
+                                                         }
                                                     </p>
                                                 </div>
                                 }

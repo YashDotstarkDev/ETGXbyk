@@ -6,7 +6,6 @@
     <title>PDF generation template for Package Detail</title>
     <link rel="stylesheet" href="~/vendor/bootstrap/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/vendor/bootstrap-icons.min.css" />
-    <link rel="stylesheet" href="https://cdn.icomoon.io/39161/ETGP0001EntireTravelGroup/style.css?c3unwu" />
     <link href="~/minified/css/pdf-generation.min.css" rel="stylesheet" asp-append-version="true" />
     <link href="~/minified/css/style.min.css" rel="stylesheet" asp-append-version="true" />
     <style>
@@ -209,6 +208,40 @@
         /* Background */
         .pkg-details-bg { background: #fff !important; }
         .section-pad { padding: 20px 0 !important; }
+
+        /* Neutralise accordion/transition behaviour for every section */
+        .accordion-panel .title,
+        .accordion-panel .content,
+        .accordion-panel .inner-content,
+        .ui.accordion .title,
+        .ui.accordion .content,
+        .transition {
+            position: static !important;
+            display: block !important;
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            transform: none !important;
+            transition: none !important;
+            animation: none !important;
+        }
+
+        /* Additional Information boxes */
+        .additional-info-box {
+            position: static !important;
+            height: auto !important;
+            min-height: 0 !important;
+            background-image: none !important;
+            padding: 10px 14px;
+            margin-bottom: 8px;
+        }
+
+        #pkg-additional .pkg-section-title {
+            position: relative;
+            z-index: 2;
+        }
     </style>
 </head>
 <body>

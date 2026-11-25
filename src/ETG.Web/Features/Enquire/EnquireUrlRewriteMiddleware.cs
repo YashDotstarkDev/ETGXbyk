@@ -3,13 +3,12 @@ using CMS.Websites;
 using CMS.Websites.Routing;
 using ETG.Core.Content;
 using Kentico.Content.Web.Mvc;
+using Microsoft.AspNetCore.Http;
 
 namespace ETG.Web.Features.Enquire;
 
 public class EnquireUrlRewriteMiddleware
 {
-    private const string WebsiteChannelName = "ETG";
-
     private readonly RequestDelegate next;
 
     public EnquireUrlRewriteMiddleware(RequestDelegate next)
@@ -29,186 +28,106 @@ public class EnquireUrlRewriteMiddleware
             return;
         }
 
-        if (path.StartsWith(
-                "/destinations/enquire/",
-                StringComparison.OrdinalIgnoreCase))
+        // 1. Destinations 301 Redirect: /destinations/enquire/{alias} -> /enquire?destination={alias}
+        if (path.StartsWith("/destinations/enquire/", StringComparison.OrdinalIgnoreCase))
         {
-            var alias = path[
-                "/destinations/enquire/".Length..]
-                .Trim('/');
+            var alias = path["/destinations/enquire/".Length..].Trim('/');
+            var targetUrl = string.IsNullOrWhiteSpace(alias)
+                ? $"{context.Request.PathBase}/enquire"
+                : $"{context.Request.PathBase}/enquire?destination={Uri.EscapeDataString(alias)}";
 
-            if (!string.IsNullOrWhiteSpace(alias))
+            context.Response.StatusCode = StatusCodes.Status301MovedPermanently;
+            context.Response.Headers.Location = targetUrl;
+            return;
+        }
+
+        if (string.Equals(path, "/destinations/enquire", StringComparison.OrdinalIgnoreCase))
+        {
+            context.Response.StatusCode = StatusCodes.Status301MovedPermanently;
+            context.Response.Headers.Location = $"{context.Request.PathBase}/enquire";
+            return;
+        }
+
+        // 2. Experiences 301 Redirect: /experiences/enquire/{alias} -> /enquire?experience={alias}
+        if (path.StartsWith("/experiences/enquire/", StringComparison.OrdinalIgnoreCase))
+        {
+            var alias = path["/experiences/enquire/".Length..].Trim('/');
+            var targetUrl = string.IsNullOrWhiteSpace(alias)
+                ? $"{context.Request.PathBase}/enquire"
+                : $"{context.Request.PathBase}/enquire?experience={Uri.EscapeDataString(alias)}";
+
+            context.Response.StatusCode = StatusCodes.Status301MovedPermanently;
+            context.Response.Headers.Location = targetUrl;
+            return;
+        }
+
+        if (string.Equals(path, "/experiences/enquire", StringComparison.OrdinalIgnoreCase))
+        {
+            context.Response.StatusCode = StatusCodes.Status301MovedPermanently;
+            context.Response.Headers.Location = $"{context.Request.PathBase}/enquire";
+            return;
+        }
+
+        // 3. Tour Types 301 Redirect: /tour-types/enquire/{alias} -> /enquire?tourType={alias}
+        if (path.StartsWith("/tour-types/enquire/", StringComparison.OrdinalIgnoreCase))
+        {
+            var alias = path["/tour-types/enquire/".Length..].Trim('/');
+            var targetUrl = string.IsNullOrWhiteSpace(alias)
+                ? $"{context.Request.PathBase}/enquire"
+                : $"{context.Request.PathBase}/enquire?tourType={Uri.EscapeDataString(alias)}";
+
+            context.Response.StatusCode = StatusCodes.Status301MovedPermanently;
+            context.Response.Headers.Location = targetUrl;
+            return;
+        }
+
+        if (string.Equals(path, "/tour-types/enquire", StringComparison.OrdinalIgnoreCase))
+        {
+            context.Response.StatusCode = StatusCodes.Status301MovedPermanently;
+            context.Response.Headers.Location = $"{context.Request.PathBase}/enquire";
+            return;
+        }
+
+        // 4. Legacy Tour 301 Redirect: /enquire/{tourCode} -> /enquire?tour={tourCode}
+        if (path.StartsWith("/enquire/", StringComparison.OrdinalIgnoreCase))
+        {
+            var segment = path["/enquire/".Length..].Trim('/');
+
+            if (string.IsNullOrWhiteSpace(segment))
             {
-                var destination = await GetDestinationByAlias(
-                    alias,
-                    contentQueryExecutor,
-                    context.RequestAborted);
+                context.Response.StatusCode = StatusCodes.Status301MovedPermanently;
+                context.Response.Headers.Location = $"{context.Request.PathBase}/enquire";
+                return;
+            }
 
-                if (destination is not null)
-                {
-                    context.Request.Path = "/enquire";
-                    context.Request.QueryString = new QueryString(
-                        "?destination=" + Uri.EscapeDataString(destination.DestinationName));
-                }
+            // Exclude non-tour subroutes like /enquire/submit and /enquire/thank-you
+            if (!string.Equals(segment, "submit", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(segment, "thank-you", StringComparison.OrdinalIgnoreCase))
+            {
+                var qs = context.Request.QueryString.HasValue ? context.Request.QueryString.Value : string.Empty;
+                var targetUrl = $"{context.Request.PathBase}/enquire?tour={Uri.EscapeDataString(segment)}" +
+                    (string.IsNullOrEmpty(qs) ? "" : $"&{qs.TrimStart('?')}");
+
+                context.Response.StatusCode = StatusCodes.Status301MovedPermanently;
+                context.Response.Headers.Location = targetUrl;
+                return;
             }
         }
-        else if (path.StartsWith(
-                     "/experiences/enquire/",
-                     StringComparison.OrdinalIgnoreCase))
+
+        // 5. Internal route mapping: /enquire?tour={tourCode} -> /enquire/{tourCode}
+        // This ensures TourPostPageTemplatesController.Enquire renders TourEnquire.cshtml with hero banner
+        // while the browser address bar keeps the parameter URL /enquire?tour={tourCode}
+        if (string.Equals(path, "/enquire", StringComparison.OrdinalIgnoreCase))
         {
-            var alias = path[
-                "/experiences/enquire/".Length..]
-                .Trim('/');
+            var tourCode = context.Request.Query.TryGetValue("tour", out var tVal) ? tVal.ToString().Trim() :
+                           context.Request.Query.TryGetValue("tourCode", out var tcVal) ? tcVal.ToString().Trim() : null;
 
-            if (!string.IsNullOrWhiteSpace(alias))
+            if (!string.IsNullOrWhiteSpace(tourCode))
             {
-                var experience = await GetExperienceByAlias(
-                    alias,
-                    contentQueryExecutor,
-                    context.RequestAborted);
-
-                if (experience is not null)
-                {                   
-                    var experiencePageSlug = GetLastTreePathSegment(
-                        experience.SystemFields.WebPageItemTreePath);
-
-                    if (!string.IsNullOrWhiteSpace(experiencePageSlug))
-                    {
-                        context.Request.Path = "/enquire";
-                        context.Request.QueryString = new QueryString(
-                            "?experience=" + Uri.EscapeDataString("/" + experiencePageSlug));
-                    }
-                }
-            }
-        }
-        else if (path.StartsWith(
-                     "/tour-types/enquire/",
-                     StringComparison.OrdinalIgnoreCase))
-        {
-            var alias = path[
-                "/tour-types/enquire/".Length..]
-                .Trim('/');
-
-            if (!string.IsNullOrWhiteSpace(alias))
-            {
-                var tourType = GetTourTypeByAlias(alias);
-
-                if (!string.IsNullOrWhiteSpace(tourType))
-                {
-                    context.Request.Path = "/enquire";
-                    context.Request.QueryString = new QueryString(
-                        "?tourType=" + Uri.EscapeDataString(tourType));
-                }
+                context.Request.Path = $"/enquire/{tourCode}";
             }
         }
 
         await next(context);
-    }
-
-    private static async Task<Destination?> GetDestinationByAlias(
-        string alias,
-        IContentQueryExecutor contentQueryExecutor,
-        CancellationToken cancellationToken)
-    {
-        var query = new ContentItemQueryBuilder()
-            .ForContentType(
-                Destination.CONTENT_TYPE_NAME,
-                config => config.ForWebsite(WebsiteChannelName));
-
-        var destinations = await contentQueryExecutor.GetMappedWebPageResult<Destination>(
-            query,
-            new ContentQueryExecutionOptions { ForPreview = false },
-            cancellationToken: cancellationToken);
-
-        var requestedAlias = NormalizeAlias(alias);  
-
-        return destinations.FirstOrDefault(destination =>
-            string.Equals(
-                NormalizeAlias(GetLastTreePathSegment(destination.SystemFields.WebPageItemTreePath)),
-                requestedAlias,
-                StringComparison.OrdinalIgnoreCase)
-            || string.Equals(
-                NormalizeAlias(destination.DestinationName),
-                requestedAlias,
-                StringComparison.OrdinalIgnoreCase));
-    }
-
-    private static async Task<ETG.Core.Content.Experience?> GetExperienceByAlias(
-        string alias,
-        IContentQueryExecutor contentQueryExecutor,
-        CancellationToken cancellationToken)
-    {
-        var query = new ContentItemQueryBuilder()
-            .ForContentType(
-                ETG.Core.Content.Experience.CONTENT_TYPE_NAME,
-                config => config.ForWebsite(WebsiteChannelName));
-
-        var experiences = await contentQueryExecutor.GetMappedWebPageResult<ETG.Core.Content.Experience>(
-            query,
-            new ContentQueryExecutionOptions { ForPreview = false },
-            cancellationToken: cancellationToken);
-
-        var requestedAlias = NormalizeAlias(alias);
-
-        return experiences.FirstOrDefault(experience =>
-            string.Equals(
-                NormalizeAlias(GetLastTreePathSegment(experience.SystemFields.WebPageItemTreePath)),
-                requestedAlias,
-                StringComparison.OrdinalIgnoreCase)
-            || string.Equals(
-                NormalizeAlias(experience.ExperienceName),
-                requestedAlias,
-                StringComparison.OrdinalIgnoreCase));
-    }
-
-    private static string GetLastTreePathSegment(string? treePath)
-    {
-        if (string.IsNullOrWhiteSpace(treePath))
-        {
-            return string.Empty;
-        }
-
-        return treePath
-            .Trim('/')
-            .Split('/', StringSplitOptions.RemoveEmptyEntries)
-            .LastOrDefault() ?? string.Empty;
-    }
-
-    private static string GetTourTypeByAlias(string alias)
-    {
-        var tourTypes = new[]
-        {
-            "Small group tours",
-            "Escorted group tours",
-            "Private tours",
-            "Independent tours",
-            "Packaged tours",
-            "Day tours",
-            "Rail Journeys",
-            "Cruise Journeys",
-            "Group Journeys"
-        };
-
-        var requestedAlias = NormalizeAlias(alias);
-
-        return tourTypes.FirstOrDefault(tourType =>
-            string.Equals(
-                NormalizeAlias(tourType),
-                requestedAlias,
-                StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
-    }
-
-    private static string NormalizeAlias(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return string.Empty;
-        }
-
-        return value
-            .Trim()
-            .Trim('/')
-            .Replace(" ", "-")
-            .ToLowerInvariant();
     }
 }

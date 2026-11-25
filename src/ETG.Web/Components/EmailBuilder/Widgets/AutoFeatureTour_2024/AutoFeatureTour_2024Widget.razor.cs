@@ -122,7 +122,7 @@ public partial class AutoFeatureTour_2024Widget : ComponentBase
             if (countryGuid != Guid.Empty)
             {
                 var destinations = await ContentRetriever
-                    .RetrievePagesByGuids<Destination>([countryGuid]);
+                    .RetrievePagesByGuids<Destination>([countryGuid], EmailContentRetrieval.Pages);
 
                 countryName = destinations?
                     .FirstOrDefault()?
@@ -143,7 +143,6 @@ public partial class AutoFeatureTour_2024Widget : ComponentBase
             return;
         }
 
-        // Preserve the original asset URL for Imgixify in the Razor view.
         model.ImageUrl = summary.HeroImageUrl ?? string.Empty;
 
         model.CountryName = countryName.Trim().ToUpperInvariant();
@@ -174,7 +173,6 @@ public partial class AutoFeatureTour_2024Widget : ComponentBase
                     .ToString("N0", CultureInfo.InvariantCulture);
         }
 
-        // Reuse the same promotion eligibility query as the tour page.
         var promotion = await Mediator.Send(
             new GetActiveTourPromotionQuery(tour.TourCode));
 

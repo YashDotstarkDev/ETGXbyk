@@ -1,12 +1,6 @@
 ﻿@namespace ETG.Web.Components.EmailBuilder.Widgets.Enquire_2024
 @using Microsoft.AspNetCore.Components
 
-@* Suppress Razor HTML validation for email templates *@
-@* Email HTML has different rules than web HTML *@
-
-
-<!-- ===== Enquire (2024) Section START HERE ===== -->
-        <!-- ===== Enquire_Section START HERE ===== -->
         <tr>
           <td align="center" valign="top"><table align="center" width="800" border="0" cellspacing="0" cellpadding="0" style="width: 800px;" class="em_wrapper">
               <tbody>
@@ -23,7 +17,7 @@
                                   <td align="left" valign="top" style="padding-bottom: 17px;"><table align="left" border="0" cellspacing="0" cellpadding="0">
                                       <tbody>
                                         <tr>
-                                          <td align="center" valign="middle" style="line-height: 0px; font-size: 0px; padding-right: 7px;"><img src="@* TODO: Convert macro: {%  CurrentSite.SitePresentationURL  %} *@/edm/images2024/white_phone_icon.png" width="22" alt="Call" style="display: block; max-width:22px;"/></td>
+                                          <td align="center" valign="middle" style="line-height: 0px; font-size: 0px; padding-right: 7px;"><img src="https://www.entiretravel.com.au/edm/images2024/white_phone_icon.png" width="22" alt="Call" style="display: block; max-width:22px;"/></td>
                                           <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 23px; line-height:25px; font-weight: 800; color: #ffffff; text-transform: uppercase;">@Model.Heading</td>
                                         </tr>
                                       </tbody>
@@ -60,7 +54,7 @@
                                           </th>
                                           <th align="left" valign="top" class="em_clear em_ptopa"><table align="left" width="132" border="0" cellspacing="0" cellpadding="0" style="width: 132px;">
                                               <tr>
-                                                @if(!string.IsNullOrWhiteSpace(Model.CtaLabel)){
+                                                @if (!string.IsNullOrWhiteSpace(Model.CtaLabel) && !string.IsNullOrWhiteSpace(Model.CTAUrl)){
                                                     <td align="center" valign="top" style="border: 2px solid #ffffff; border-radius: 30px;"><table  border="0" cellspacing="0" cellpadding="0" align="center" >
                                                     <tbody>
                                                       <tr>
@@ -90,5 +84,3 @@
               </tbody>
             </table></td>
         </tr>
-        <!-- ===== // Enquire_Section END HERE ===== --> 
-<!-- ===== // Enquire (2024) Section END HERE ===== -->

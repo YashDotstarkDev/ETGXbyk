@@ -14,7 +14,7 @@
         }
         else
         {
-            <a href="@(string.IsNullOrWhiteSpace(item.LinkTo) ? "#" : item.LinkTo)" class="mob-nav-link" target="@item.Target">@item.Name</a>
+            <a href="@(string.IsNullOrWhiteSpace(item.LinkTo) ? "#" : string.IsNullOrWhiteSpace(item.QueryParameter) ? item.LinkTo : $"{item.LinkTo.TrimEnd('/')}{item.QueryParameter}")" class="mob-nav-link" target="@item.Target">@item.Name</a>
         }
     }
 
@@ -36,7 +36,7 @@
             <ul id="@(categories.Any() ? "" : $"lvl-{leaves.First().Id}-group")" class="mob-sub-list show" style="@listStyle">
                 @foreach (var leaf in leaves)
                 {
-                    <li><a href="@(string.IsNullOrWhiteSpace(leaf.LinkTo) ? "#" : leaf.LinkTo)" target="@leaf.Target" style="padding-left: @(linkPadding)px;">@leaf.Name</a></li>
+                    <li><a href="@(string.IsNullOrWhiteSpace(leaf.LinkTo) ? "#" : string.IsNullOrWhiteSpace(leaf.QueryParameter) ? leaf.LinkTo: $"{leaf.LinkTo.TrimEnd('/')}{leaf.QueryParameter}")" target="@leaf.Target" style="padding-left: @(linkPadding)px;">@leaf.Name</a></li>
                 }
             </ul>
         }
@@ -63,7 +63,7 @@
             <ul id="lvl-@category.Id" class="mob-sub-list" style="@listStyle">
                 @foreach (var link in category.Children)
                 {
-                    <li><a href="@(string.IsNullOrWhiteSpace(link.LinkTo) ? "#" : link.LinkTo)" target="@link.Target" style="padding-left: @(linkPadding)px;">@link.Name</a></li>
+                    <li><a href="@(string.IsNullOrWhiteSpace(link.LinkTo) ? "#" : string.IsNullOrWhiteSpace(link.QueryParameter) ? link.LinkTo: $"{link.LinkTo.TrimEnd('/')}{link.QueryParameter}")" target="@link.Target" style="padding-left: @(linkPadding)px;">@link.Name</a></li>
                 }
             </ul>
         }

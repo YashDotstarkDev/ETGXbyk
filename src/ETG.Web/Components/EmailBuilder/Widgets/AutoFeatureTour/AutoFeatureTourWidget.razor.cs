@@ -29,10 +29,6 @@ public partial class AutoFeatureTourWidget : ComponentBase
     public const string IDENTIFIER = "ETG.Web.EmailWidget.AutoFeatureTour";
     public const string NAME = "Auto Feature Tour";
 
-    // Existing enquiry-link domain; not used for image URLs.
-    //private static readonly Uri PublicSiteUri =
-    //    new("https://entiretravel.com.au/");
-
     private int loadVersion;
     [Inject]
     private IHttpContextAccessor HttpContextAccessor { get; set; } = default!;
@@ -62,9 +58,14 @@ public partial class AutoFeatureTourWidget : ComponentBase
     {
         get
         {
+            if (EmailContentRetrieval.SiteBaseUri is { } siteUri)
+            {
+                return siteUri;
+            }
+
             var request = HttpContextAccessor.HttpContext?.Request
                 ?? throw new InvalidOperationException(
-                    "Cannot determine the website URL without an active HTTP request.");
+                    "Cannot determine the website URL: no website channel domain and no active HTTP request.");
 
             return new Uri(
                 $"{request.Scheme}://{request.Host}{request.PathBase}/");
@@ -141,7 +142,6 @@ public partial class AutoFeatureTourWidget : ComponentBase
             return;
         }
 
-        // Keep the original asset URL for Imgixify in the Razor view.
         model.ImageUrl = summary.HeroImageUrl ?? string.Empty;
 
         model.ImageAlt = !string.IsNullOrWhiteSpace(summary.HeroImageAlt)
@@ -264,7 +264,6 @@ public partial class AutoFeatureTourWidget : ComponentBase
                 continue;
             }
 
-            // Prefer the white icon for the dark background.
             var icon = type.TourTypeWhiteIconImage?
                 .OfType<MediaFile>()
                 .FirstOrDefault(file =>

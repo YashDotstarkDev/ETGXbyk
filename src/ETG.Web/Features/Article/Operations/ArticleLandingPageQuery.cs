@@ -1,6 +1,3 @@
-﻿using CMS.ContentEngine;
-using ETG.Core.Operations;
-using MediatR;
 using CMS.ContentEngine;
 using CMS.DataEngine;
 using CMS.Websites;
@@ -15,8 +12,13 @@ using System.Threading.Tasks;
 
 namespace ETG.Web.Features.Article;
 
-// 1. Article Query
-public record ArticleLandingPageQuery(string WebsiteChannelName) : IRequest<ArticleLandingPageResult>;
+// 1. Article Query (Defaults to 3 for featured cards)
+public record ArticleLandingPageQuery(string WebsiteChannelName, int TopN = 3)
+    : IQuery<ArticleLandingPageResult>, ICacheByValueQuery
+{
+    public string CacheValueKey => $"articles_landing_{WebsiteChannelName}_{TopN}";
+}
+
 public record ArticleLandingPageResult(IReadOnlyList<ETG.Core.Content.Article> Items);
 
 public class ArticleLandingPageQueryHandler(WebPageQueryTools tools)
@@ -28,9 +30,9 @@ public class ArticleLandingPageQueryHandler(WebPageQueryTools tools)
     {
         var builder = new ContentItemQueryBuilder()
             .ForContentType(ETG.Core.Content.Article.CONTENT_TYPE_NAME, q => q
-                // FIX: Place .ForWebsite() INSIDE the ContentType configuration
                 .ForWebsite(request.WebsiteChannelName)
                 .WithLinkedItems(1)
+                .TopN(request.TopN) // <-- PUSH LIMIT TO SQL: Prevents full table scan
                 .OrderBy(new OrderByColumn(nameof(ETG.Core.Content.Article.ArticleDate), OrderDirection.Descending))
             );
 
@@ -43,7 +45,12 @@ public class ArticleLandingPageQueryHandler(WebPageQueryTools tools)
 }
 
 // 2. Popular Destinations Query
-public record PopularDestinationsQuery(string WebsiteChannelName, int TopN = 7) : IRequest<PopularDestinationsResult>;
+public record PopularDestinationsQuery(string WebsiteChannelName, int TopN = 7)
+    : IQuery<PopularDestinationsResult>, ICacheByValueQuery
+{
+    public string CacheValueKey => $"destinations_popular_{WebsiteChannelName}_{TopN}";
+}
+
 public record PopularDestinationsResult(IReadOnlyList<ETG.Core.Content.Destination> Items);
 
 public class PopularDestinationsQueryHandler(WebPageQueryTools tools)
@@ -55,7 +62,6 @@ public class PopularDestinationsQueryHandler(WebPageQueryTools tools)
     {
         var builder = new ContentItemQueryBuilder()
             .ForContentType(ETG.Core.Content.Destination.CONTENT_TYPE_NAME, q => q
-                // FIX: Place .ForWebsite() INSIDE the ContentType configuration
                 .ForWebsite(request.WebsiteChannelName)
                 .TopN(request.TopN)
             );

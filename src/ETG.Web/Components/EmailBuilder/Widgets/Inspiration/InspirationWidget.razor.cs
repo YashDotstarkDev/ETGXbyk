@@ -48,7 +48,7 @@ public partial class InspirationWidget : ComponentBase
         var mediaDict = new Dictionary<Guid, MediaFile>();
         if (guids.Count > 0)
         {
-            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(guids);
+            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(guids, EmailContentRetrieval.Content);
             if (files is not null)
             {
                 foreach (var file in files)
@@ -63,15 +63,15 @@ public partial class InspirationWidget : ComponentBase
         }
 
         string leftImageUrl = leftImageGuid != Guid.Empty && mediaDict.TryGetValue(leftImageGuid, out var mfLeft)
-            ? mfLeft.LegacyMediaFileAsset?.Url ?? string.Empty
+            ? EmailContentRetrieval.MediaUrl(mfLeft.LegacyMediaFileAsset?.Url)
             : string.Empty;
 
         string rightImageUrl = rightImageGuid != Guid.Empty && mediaDict.TryGetValue(rightImageGuid, out var mfRight)
-            ? mfRight.LegacyMediaFileAsset?.Url ?? string.Empty
+            ? EmailContentRetrieval.MediaUrl(mfRight.LegacyMediaFileAsset?.Url)
             : string.Empty;
 
         string bottomImageUrl = bottomImageGuid != Guid.Empty && mediaDict.TryGetValue(bottomImageGuid, out var mfBottom)
-            ? mfBottom.LegacyMediaFileAsset?.Url ?? string.Empty
+            ? EmailContentRetrieval.MediaUrl(mfBottom.LegacyMediaFileAsset?.Url)
             : string.Empty;
 
         Model = new InspirationWidgetModel
@@ -107,7 +107,6 @@ public class InspirationWidgetProperties : IEmailWidgetProperties
     [TextInputComponent(Label = "Main heading", Order = 1)]
     public string MainHeading { get; set; } = string.Empty;
 
-    // Left Card
     [TextInputComponent(Label = "Left Title", Order = 2)]
     public string LeftTitle { get; set; } = string.Empty;
 
@@ -132,7 +131,6 @@ public class InspirationWidgetProperties : IEmailWidgetProperties
     [TextInputComponent(Label = "Left CTA URL", Order = 7)]
     public string LeftCtaUrl { get; set; } = string.Empty;
 
-    // Right Card
     [TextInputComponent(Label = "Right Title", Order = 8)]
     public string RightTitle { get; set; } = string.Empty;
 
@@ -157,7 +155,6 @@ public class InspirationWidgetProperties : IEmailWidgetProperties
     [TextInputComponent(Label = "Right CTA URL", Order = 13)]
     public string RightCtaUrl { get; set; } = string.Empty;
 
-    // Bottom Card
     [TextInputComponent(Label = "Bottom Title", Order = 14)]
     public string BottomTitle { get; set; } = string.Empty;
 

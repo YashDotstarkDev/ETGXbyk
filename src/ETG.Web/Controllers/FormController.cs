@@ -9,6 +9,7 @@ using ETG.Core.Content;
 using ETG.Core.Content.Forms;
 using ETG.Core.Models;
 using ETG.Core.Models.Tour;
+using ETG.Web.Automation;
 using ETG.Web.Components.ViewComponents.SubscribeNow;
 using ETG.Web.Infrastructure;
 using ETG.Web.Services;
@@ -36,6 +37,8 @@ public class FormController : Controller
     private readonly IBlobStorageService _blobStorageService;
     private readonly IFormEmailService _formEmailService;
     private readonly ContactTagService _contactTagService;
+    private readonly EnquiryAutomationService _enquiryAutomationService;
+    private readonly FormAutomationService _formAutomationService;
 
     public FormController(
         IContentQueryExecutor executor,
@@ -48,7 +51,9 @@ public class FormController : Controller
         IOptions<ReCaptchaSettings> captchaOptions,
         IFormEmailService formEmailService,
         CaptchaValidator captchaValidator,
-        ContactTagService contactTagService)
+        ContactTagService contactTagService,
+        EnquiryAutomationService enquiryAutomationService,
+        FormAutomationService formAutomationService)
     {
         _executor = executor;
         _utmService = utmService;
@@ -60,6 +65,8 @@ public class FormController : Controller
         _formEmailService = formEmailService;
         _captchaValidator = captchaValidator;
         _contactTagService = contactTagService;
+        _enquiryAutomationService = enquiryAutomationService;
+        _formAutomationService = formAutomationService;
         this.logger = logger;
     }
 
@@ -99,7 +106,7 @@ public class FormController : Controller
             model.EmailAddress = model.EmailAddress.Trim();
             model.IsTravelAgent = agentSelection;
 
-            var saved = await GetSubscribeNowQuery.SaveAsync(model, _formEmailService, logger, _contactTagService);
+            var saved = await GetSubscribeNowQuery.SaveAsync(model, _formEmailService, logger, _contactTagService, _formAutomationService);
 
             if (!saved)
             {
@@ -110,7 +117,6 @@ public class FormController : Controller
                 });
             }
 
-            // ADDED: Set the cookie only after a successful save.
             Response.Cookies.Append(
                 "ETGSubscriptionCompleted",
                 "true",
@@ -158,7 +164,6 @@ public class FormController : Controller
             return BadRequest();
         }
 
-        // 1. Validate reCAPTCHA
         var (isCaptchaValid, captchaError) = await ValidateRecaptcha("tour_enquire_submit");
         if (!isCaptchaValid)
         {
@@ -167,7 +172,6 @@ public class FormController : Controller
             return await ReturnEnquireView(model);
         }
 
-        // 2. Validate First Name
         if (string.IsNullOrWhiteSpace(model.Form.FirstName))
         {
             model.Form.ErrorMessage = "Please enter your first name.";
@@ -180,7 +184,6 @@ public class FormController : Controller
             return await ReturnEnquireView(model);
         }
 
-        // 3. Validate Last Name
         if (string.IsNullOrWhiteSpace(model.Form.LastName))
         {
             model.Form.ErrorMessage = "Please enter your last name.";
@@ -193,7 +196,6 @@ public class FormController : Controller
             return await ReturnEnquireView(model);
         }
 
-        // 4. Anti-Spam checks on Names
         if (string.Equals(model.Form.FirstName.Trim(), model.Form.LastName.Trim(), StringComparison.OrdinalIgnoreCase))
         {
             model.Form.ErrorMessage = "First and last name cannot be the same.";
@@ -207,7 +209,6 @@ public class FormController : Controller
             return await ReturnEnquireView(model);
         }
 
-        // 5. Validate Preferred Contact Method & Field formats
         var isEmailPreferred = string.Equals(model.Form.PreferredContactMethod, "Email", StringComparison.OrdinalIgnoreCase);
         var isPhonePreferred = string.Equals(model.Form.PreferredContactMethod, "Phone", StringComparison.OrdinalIgnoreCase);
 
@@ -229,7 +230,6 @@ public class FormController : Controller
         }
         else
         {
-            // Default fallback: email is mandatory
             if (string.IsNullOrWhiteSpace(model.Form.Email) || !new EmailAddressAttribute().IsValid(model.Form.Email))
             {
                 model.Form.ErrorMessage = "Please enter a valid email address.";
@@ -237,7 +237,6 @@ public class FormController : Controller
             }
         }
 
-        // 6. Validate Message
         if (string.IsNullOrWhiteSpace(model.Form.Message))
         {
             model.Form.ErrorMessage = "Please enter your questions or comments.";
@@ -290,9 +289,10 @@ public class FormController : Controller
 
         BizFormItemProvider.SetItem(enquireItem);
 
+        CMS.ContactManagement.ContactInfo? enquiryContact = null;
         try
         {
-            await _contactTagService.TagEnquireContactAsync(
+            enquiryContact = await _contactTagService.TagEnquireContactAsync(
                 enquireItem.Email,
                 enquireItem.Firstname,
                 enquireItem.Lastname,
@@ -304,6 +304,9 @@ public class FormController : Controller
         {
             logger.LogError(ex, "Tour enquiry contact tagging failed. ItemID: {ItemID}", enquireItem.ItemID);
         }
+
+        await _enquiryAutomationService.FireEnquirySubmittedAsync(
+            enquiryContact, enquireItem, EnquirySources.TourEnquiry, HttpContext.RequestAborted);
 
         var formData = new Dictionary<string, string?>
         {
@@ -448,7 +451,6 @@ enquireItem.SubscribeToNewsletter.ToString(),
             });
         }
 
-        // reCAPTCHA
         var (isCaptchaValid, captchaError) = await ValidateRecaptcha("generic_enquire_submit");
         if (!isCaptchaValid)
         {
@@ -495,7 +497,6 @@ enquireItem.SubscribeToNewsletter.ToString(),
             });
         }
 
-
         var enquireItem = new EnquireItem
         {
             Firstname = model.Form.FirstName.Trim(),
@@ -506,7 +507,6 @@ enquireItem.SubscribeToNewsletter.ToString(),
 
             DepartureDate = null,
             ReturnDate = null,
-
 
             PreferredContactMethod =
                 model.Form.PreferredContactType,
@@ -548,9 +548,10 @@ enquireItem.SubscribeToNewsletter.ToString(),
 
         BizFormItemProvider.SetItem(enquireItem);
 
+        CMS.ContactManagement.ContactInfo? enquiryContact = null;
         try
         {
-            await _contactTagService.TagEnquireContactAsync(
+            enquiryContact = await _contactTagService.TagEnquireContactAsync(
                 enquireItem.Email,
                 enquireItem.Firstname,
                 enquireItem.Lastname,
@@ -563,44 +564,9 @@ enquireItem.SubscribeToNewsletter.ToString(),
             logger.LogError(ex, "Generic enquiry contact tagging failed. ItemID: {ItemID}", enquireItem.ItemID);
         }
 
-    //    var formData = new Dictionary<string, string?>
-    //    {
-    //        ["Firstname"] = enquireItem.Firstname,
-    //        ["Lastname"] = enquireItem.Lastname,
-    //        ["Email"] = enquireItem.Email,
-    //        ["Phone"] = enquireItem.Phone,
-    //        ["PreferredContactMethod"] = enquireItem.PreferredContactMethod,
-    //        ["TourCode"] = enquireItem.TourCode,
-    //        ["TourName"] = enquireItem.TourName,
-    //        ["TourClass"] = enquireItem.TourClass,
-    //        ["TourDepartureCity"] = enquireItem.TourDepartureCity,
-    //        ["TourQuotedPrice"] = enquireItem.TourQuotedPrice.ToString(),
-    //        ["PriceCurrency"] = enquireItem.PriceCurrency,
-    //        ["PreferredDestination"] = enquireItem.PreferredDestination,
-    //        ["TourDiscountText"] = enquireItem.TourDiscountText,
-    //        ["TourDate"] = enquireItem.TourDate?.ToString(),
-    //        ["SubscribeToNewsletter"] =
-    //    enquireItem.SubscribeToNewsletter.ToString(),
-    //        ["Message"] = enquireItem.Message
-    //    };
-    //    try
-    //    {
-    //        await _formEmailService.SendCustomerConfirmationAsync(
-    //FormEmailNames.Enquire,
-    //enquireItem.Email,
-    //formData);
-    //    }
-    //    catch (Exception ex)
-    //    {
-    //        logger.LogError(
-    //            ex,
-    //            "Enquire confirmation email failed. ItemID: {ItemID}",
-    //            enquireItem.ItemID);
-    //    }
-    //    if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
-    //    {
-    //        return Json(new { success = true, redirectUrl = "/enquire/thank-you" });
-    //    }
+        await _enquiryAutomationService.FireEnquirySubmittedAsync(
+            enquiryContact, enquireItem, EnquirySources.EnquirePage, HttpContext.RequestAborted);
+
         return Redirect("/enquire/thank-you");
     }
     #endregion
@@ -746,9 +712,10 @@ enquireItem.SubscribeToNewsletter.ToString(),
 
             BizFormItemProvider.SetItem(enquireItem);
 
+            CMS.ContactManagement.ContactInfo? enquiryContact = null;
             try
             {
-                await _contactTagService.TagEnquireContactAsync(
+                enquiryContact = await _contactTagService.TagEnquireContactAsync(
                     enquireItem.Email,
                     enquireItem.Firstname,
                     enquireItem.Lastname,
@@ -760,6 +727,9 @@ enquireItem.SubscribeToNewsletter.ToString(),
             {
                 logger.LogError(ex, "Contact Us enquiry contact tagging failed. ItemID: {ItemID}", enquireItem.ItemID);
             }
+
+            await _enquiryAutomationService.FireEnquirySubmittedAsync(
+                enquiryContact, enquireItem, EnquirySources.ContactUs, HttpContext.RequestAborted);
 
             if (enquireItem.ItemID <= 0)
             {
@@ -874,7 +844,6 @@ enquireItem.SubscribeToNewsletter.ToString(),
             }
             else
             {
-                // SECURITY FIX: File size limit (10 MB)
                 const long MaxFileSizeBytes = 10 * 1024 * 1024;
                 if (form.CVFile.Length > MaxFileSizeBytes)
                 {
@@ -882,7 +851,6 @@ enquireItem.SubscribeToNewsletter.ToString(),
                 }
                 else
                 {
-                    // SECURITY FIX: Enhanced file validation
                     var allowedExtensions = new[] { ".pdf", ".doc", ".docx" };
                     var extension = Path.GetExtension(form.CVFile.FileName).ToLowerInvariant();
                     if (!allowedExtensions.Contains(extension))
@@ -897,7 +865,6 @@ enquireItem.SubscribeToNewsletter.ToString(),
                 }
             }
 
-            // Honeypot check
             if (!string.IsNullOrWhiteSpace(form.Friend))
             {
                 return Json(new { success = false, message = "Please enter valid values." });
@@ -908,7 +875,6 @@ enquireItem.SubscribeToNewsletter.ToString(),
                 return Json(new { success = false, errors });
             }
 
-            // SECURITY FIX: Upload to private storage with secure path
             var cvRelativePath = await _blobStorageService.UploadCvAsync(form.CVFile!, "jobs");
 
             var applicationItem = new ETG.Core.Content.Forms.CareerRoleApplicationItem
@@ -924,6 +890,12 @@ enquireItem.SubscribeToNewsletter.ToString(),
             };
 
             BizFormItemProvider.SetItem(applicationItem);
+
+            await _formAutomationService.FireFormSubmittedAsync(
+                applicationItem,
+                ETG.Core.Content.Forms.CareerRoleApplicationItem.CLASS_NAME,
+                email: applicationItem.Email,
+                cancellationToken: HttpContext.RequestAborted);
             var formData = new Dictionary<string, string?>
             {
                 ["Firstname"] = applicationItem.FirstName,
@@ -970,8 +942,6 @@ enquireItem.SubscribeToNewsletter.ToString(),
 
     #endregion
 
-
-
     private async Task<(bool IsValid, string ErrorMessage)> ValidateRecaptcha(string expectedAction)
     {
         var httpContext = _httpContextAccessor.HttpContext;
@@ -988,43 +958,34 @@ enquireItem.SubscribeToNewsletter.ToString(),
     private static bool HasVowel(string? input) =>
         !string.IsNullOrWhiteSpace(input) && input.Any(c => "aeiouyAEIOUY".Contains(c));
 
-    /// <summary>
-    /// SECURITY FIX: Validates file content by checking magic bytes/file signatures
-    /// Prevents malicious files disguised with safe extensions
-    /// </summary>
     private static bool IsValidFileContent(IFormFile file, string extension)
     {
         const int SignatureSize = 8;
         var buffer = new byte[SignatureSize];
-        
+
         using (var stream = file.OpenReadStream())
         {
             var bytesRead = stream.Read(buffer, 0, SignatureSize);
             if (bytesRead < 4)
             {
-                return false; // File too small
+                return false;
             }
         }
 
-        // PDF signature: %PDF (25 50 44 46)
         if (extension == ".pdf")
         {
-            return buffer[0] == 0x25 && buffer[1] == 0x50 && 
+            return buffer[0] == 0x25 && buffer[1] == 0x50 &&
                    buffer[2] == 0x44 && buffer[3] == 0x46;
         }
 
-        // DOC signature: D0 CF 11 E0 A1 B1 1A E1 (MS Office compound file)
-        // DOCX signature: 50 4B 03 04 or 50 4B 05 06 (ZIP format)
         if (extension == ".doc" || extension == ".docx")
         {
-            // DOC (old format)
-            bool isDoc = buffer[0] == 0xD0 && buffer[1] == 0xCF && 
+            bool isDoc = buffer[0] == 0xD0 && buffer[1] == 0xCF &&
                         buffer[2] == 0x11 && buffer[3] == 0xE0;
-            
-            // DOCX (ZIP format - PK signature)
+
             bool isDocx = buffer[0] == 0x50 && buffer[1] == 0x4B &&
                          (buffer[2] == 0x03 || buffer[2] == 0x05);
-            
+
             return isDoc || isDocx;
         }
 

@@ -43,4 +43,6 @@ public record WebPageMeta
 
     // Added without changing existing constructor behavior.
     public string ShareImage { get; init; } = "";
+    public string OgType { get; init; } = "website";
+    public string? OgTitle { get; init; }
 }

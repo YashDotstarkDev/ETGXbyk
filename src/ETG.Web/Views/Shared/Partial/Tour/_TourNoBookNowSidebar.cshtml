@@ -1,4 +1,4 @@
-﻿@using ETG.Core.Content
+@using ETG.Core.Content
 @using ETG.Web.Rendering
 @using ETG.Core.Models.Tour
 
@@ -158,7 +158,7 @@ else if (discount != null)
     @if (!string.IsNullOrWhiteSpace(tour.TourCode))
     {
         <!-- Button -->
-        <a href="/enquire/@tour.TourCode" class="btn btn-pink widget-enquiry-btn">ENQUIRE NOW</a>
+        <a href="/enquire?tour=@tour.TourCode" class="btn btn-pink widget-enquiry-btn">ENQUIRE NOW</a>
     }
 
     @if (!string.IsNullOrWhiteSpace(tour.TourCode))

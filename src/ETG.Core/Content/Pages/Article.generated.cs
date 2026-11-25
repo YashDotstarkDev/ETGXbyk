@@ -20,7 +20,7 @@ namespace ETG.Core.Content
 	/// Represents a page of type <see cref="Article"/>.
 	/// </summary>
 	[RegisterContentTypeMapping(CONTENT_TYPE_NAME)]
-	public partial class Article : IWebPageFieldsSource
+	public partial class Article : IWebPageFieldsSource, IMetaDataSchema
 	{
 		/// <summary>
 		/// Code name of the content type.
@@ -105,5 +105,29 @@ namespace ETG.Core.Content
 		/// SelectImageTileCtaFolder.
 		/// </summary>
 		public IEnumerable<ImageTileCtaFolder> SelectImageTileCtaFolder { get; set; }
+
+
+		/// <summary>
+		/// MetaDataSchema__PageTitle.
+		/// </summary>
+		public string MetaDataSchema__PageTitle { get; set; }
+
+
+		/// <summary>
+		/// MetaDataSchema__PageDescription.
+		/// </summary>
+		public string MetaDataSchema__PageDescription { get; set; }
+
+
+		/// <summary>
+		/// MetaDataSchema__PageKeywords.
+		/// </summary>
+		public string MetaDataSchema__PageKeywords { get; set; }
+
+
+		/// <summary>
+		/// MetaDataSchema__ExcludeFromSitemap.
+		/// </summary>
+		public bool MetaDataSchema__ExcludeFromSitemap { get; set; }
 	}
 }

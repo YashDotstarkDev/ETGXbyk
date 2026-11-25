@@ -57,7 +57,7 @@ public partial class AnnouncementsWidget : ComponentBase
             }
 
             var files = await ContentRetriever
-                .RetrieveContentByGuids<MediaFile>(guids);
+                .RetrieveContentByGuids<MediaFile>(guids, EmailContentRetrieval.Content);
 
             if (files is not null)
             {
@@ -76,13 +76,13 @@ public partial class AnnouncementsWidget : ComponentBase
         string image1Url =
             image1Guid != Guid.Empty &&
             mediaDict.TryGetValue(image1Guid, out var mf1)
-                ? mf1.LegacyMediaFileAsset?.Url ?? string.Empty
+                ? EmailContentRetrieval.MediaUrl(mf1.LegacyMediaFileAsset?.Url)
                 : string.Empty;
 
         string image2Url =
             image2Guid != Guid.Empty &&
             mediaDict.TryGetValue(image2Guid, out var mf2)
-                ? mf2.LegacyMediaFileAsset?.Url ?? string.Empty
+                ? EmailContentRetrieval.MediaUrl(mf2.LegacyMediaFileAsset?.Url)
                 : string.Empty;
 
         Model = new AnnouncementsWidgetModel

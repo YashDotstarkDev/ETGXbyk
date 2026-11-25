@@ -41,9 +41,9 @@ public partial class TourWidget : ComponentBase
         string imageUrl = string.Empty;
         if (imageGuid != Guid.Empty)
         {
-            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(new[] { imageGuid });
+            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(new[] { imageGuid }, EmailContentRetrieval.Content);
             var mediaFile = files.FirstOrDefault();
-            imageUrl = mediaFile?.LegacyMediaFileAsset?.Url ?? string.Empty;
+            imageUrl = EmailContentRetrieval.MediaUrl(mediaFile?.LegacyMediaFileAsset?.Url);
         }
 
         Model = new TourWidgetModel

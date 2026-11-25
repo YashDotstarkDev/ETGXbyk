@@ -1,5 +1,4 @@
 using ETG.Admin.Features.ETGBooking.ImportBookingPrices;
-using ETG.Admin.Services;
 using ETG.Core;
 using ETG.Core.Operations;
 using ETG.Web;
@@ -49,11 +48,10 @@ public static class ServiceCollectionAppExtensions
         .AddScoped<IFormEmailService, FormEmailService>()
         .AddScoped<IFormAutoresponderConfigurationService, FormAutoresponderConfigurationService>()
         .AddScoped<ContactTagService>()
+        .AddScoped<ETG.Web.Automation.EnquiryAutomationService>()
+        .AddScoped<ETG.Web.Automation.FormAutomationService>()
         .AddScoped<ETG.Web.Services.Payment.ITravelPayService, ETG.Web.Services.Payment.TravelPayService>()
         .AddScoped<UnsubscribeRedirectService>()
-        .AddScoped<TourVanityUrlBackfillRunner>()
-        .AddSingleton<TourVanityUrlService>()
-        .AddScoped<TourVanityUrlBackfillRunner>()
         .AddScoped<IWebsiteLayoutAccessor, WebsiteLayoutAccessor>()
         .AddMemoryCache()
         .AddTransient<UnpublishedTourRedirectMiddleware>()
@@ -122,18 +120,6 @@ public static class ServiceCollectionAppExtensions
 this IServiceCollection services,
 IConfiguration config)
     {
-        //services
-        //    .AddOptions<UnsubscribeOptions>()
-        //    .Bind(config.GetSection(UnsubscribeOptions.SectionName))
-        //    .ValidateDataAnnotations()
-        //    .Validate(
-        //        options =>
-        //            options.CaptchaAllowedHostnames is { Length: > 0 }
-        //            && options.CaptchaAllowedHostnames.All(
-        //                hostname => !string.IsNullOrWhiteSpace(hostname)),
-        //        "Configure allowed CAPTCHA hostnames.")
-        //    .ValidateOnStart();
-
         services.AddScoped<
             IUnsubscribeReasonService,
             UnsubscribeReasonService>();
@@ -146,5 +132,4 @@ IConfiguration config)
 
         return services;
     }
-
 }

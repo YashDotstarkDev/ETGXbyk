@@ -228,16 +228,9 @@ public sealed class TourPdfProvider(
         Tour tour,
         CancellationToken cancellationToken)
     {
-        var pricingService    = serviceProvider.GetRequiredService<ITourPricingService>();
-        var tourSummaryService = serviceProvider.GetRequiredService<ITourSummaryService>();
-        var shareLinksService  = serviceProvider.GetRequiredService<IShareLinksService>();
         var tourTypeProvider   = serviceProvider.GetRequiredService<IInfoProvider<TourTypeInfo>>();
         var contentRetriever   = serviceProvider.GetRequiredService<IContentRetriever>();
-        var promotionProvider  = serviceProvider.GetRequiredService<IInfoProvider<PromotionInfo>>();
-        var mediator           = serviceProvider.GetRequiredService<IMediator>();
-        var urlRetrieverLocal  = serviceProvider.GetRequiredService<IWebPageUrlRetriever>();
 
-        var priceInfo = await pricingService.GetPriceAsync(tour);
 
         var tourTypeCodeNames = tour.TourTypes?
             .Where(x => !string.IsNullOrWhiteSpace(x))
@@ -272,7 +265,7 @@ public sealed class TourPdfProvider(
                 var pq = new ContentItemQueryBuilder()
                     .ForContentType(Folder.CONTENT_TYPE_NAME, cfg =>
                     {
-                        cfg.WithLinkedItems(4);
+                        cfg.WithLinkedItems(2);
                         cfg.Where(w => w.WhereIn("ContentItemGUID", guids));
                     });
                 partnershipFolders = (await executor.GetMappedWebPageResult<Folder>(
@@ -280,51 +273,14 @@ public sealed class TourPdfProvider(
             }
         }
 
-        var relatedTours = await mediator.Send(
-            new Operations.GetRelatedToursQuery(tour), cancellationToken);
-
-        var mappedTours = new List<TourSummaryViewModel>();
-        if (relatedTours?.Count > 0)
-        {
-            foreach (var rt in relatedTours)
-            {
-                if (rt == null) continue;
-                var u = await urlRetrieverLocal.Retrieve(rt);
-                mappedTours.Add(await tourSummaryService.MapToViewModelAsync(
-                    rt, u?.RelativePath ?? string.Empty, null));
-            }
-        }
-
-        var featureTours = new TourListingViewModel
-        {
-            Heading = "SOMEWHERE ELSE TO CONSIDER",
-            SectionId = "related-tours",
-            Tours = mappedTours,
-            ViewAllUrl = "/search",
-            HideViewAllButton = false
-        };
-
-        var promotion   = await GetTourPromotionAsync(tour.TourCode, promotionProvider);
-        var shareLinks  = shareLinksService.GetShareLinks();
-        var request     = httpContextAccessor.HttpContext?.Request;
-        var currentUrl  = request != null
-            ? Uri.EscapeDataString(
-                $"{request.Scheme}://{request.Host}{request.PathBase}{request.Path}{request.QueryString}")
-            : string.Empty;
 
         return new TourPageTemplateViewModel
         {
             Tour             = tour,
-            CTA              = new ContactUsViewModel { CTAUrl = $"/enquire/{tour.TourCode}" },
-            PriceInfo        = priceInfo,
-            FeatureTours     = featureTours,
             Experiences      = experiences,
             Destinations     = destinations,
             PartnershipFolders = partnershipFolders,
-            ShareLinks       = shareLinks,
-            CurrentUrl       = currentUrl,
             TourTypeNames    = tourTypeNames,
-            Promotion        = promotion
         };
     }
 
@@ -359,24 +315,6 @@ public sealed class TourPdfProvider(
 
         if (guids.Length == 0) return [];
         return (await contentRetriever.RetrievePagesByGuids<Destination>(guids)).ToList();
-    }
-
-    private static async Task<PromotionInfo?> GetTourPromotionAsync(
-        string tourCode,
-        IInfoProvider<PromotionInfo> promotionProvider)
-    {
-        if (string.IsNullOrWhiteSpace(tourCode)) return null;
-
-        foreach (var p in await promotionProvider.Get().GetEnumerableTypedResultAsync())
-        {
-            if (string.IsNullOrWhiteSpace(p.PromotionPackageCodes)) continue;
-            var codes = p.PromotionPackageCodes
-                .Split(["\r\n", "\n", "\r"], StringSplitOptions.RemoveEmptyEntries)
-                .Select(x => x.Trim());
-            if (codes.Any(x => string.Equals(x, tourCode, StringComparison.OrdinalIgnoreCase)))
-                return p;
-        }
-        return null;
     }
 
     private string GetBaseUrl()

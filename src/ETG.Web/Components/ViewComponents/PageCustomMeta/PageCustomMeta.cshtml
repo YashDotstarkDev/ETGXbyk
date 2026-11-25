@@ -9,9 +9,9 @@
     <meta name="msapplication-TileColor" content="#ca568e" />
     <meta name="theme-color" content="#ffffff" />
     <meta property="og:locale" content="en_AU" />
-    <meta name="title" property="og:title" content="@Model.Title" />
+    <meta name="title" property="og:title" content="@(!string.IsNullOrWhiteSpace(Model.OgTitle) ? Model.OgTitle : Model.Title)" />
     <meta name="description" property="og:description" content="@Model.Description" />  
-    <meta name="type" property="og:type" content="website" />
+    <meta property="og:type" content="@Model.OgType" />
     @* we have to remove it later *@
     <meta name="robots" content="noindex, nofollow">
     <meta name="googlebot" content="noindex, nofollow">

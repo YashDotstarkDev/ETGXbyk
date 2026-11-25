@@ -44,7 +44,7 @@ public partial class DestinationTwoSetWidget : ComponentBase
         var mediaDict = new Dictionary<Guid, MediaFile>();
         if (guids.Count > 0)
         {
-            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(guids);
+            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(guids, EmailContentRetrieval.Content);
             if (files is not null)
             {
                 mediaDict = files
@@ -54,11 +54,11 @@ public partial class DestinationTwoSetWidget : ComponentBase
         }
 
         string image1Url = image1Guid != Guid.Empty && mediaDict.TryGetValue(image1Guid, out var mf1)
-            ? mf1?.LegacyMediaFileAsset?.Url ?? string.Empty
+            ? EmailContentRetrieval.MediaUrl(mf1?.LegacyMediaFileAsset?.Url, 290, 200)
             : string.Empty;
 
         string image2Url = image2Guid != Guid.Empty && mediaDict.TryGetValue(image2Guid, out var mf2)
-            ? mf2?.LegacyMediaFileAsset?.Url ?? string.Empty
+            ? EmailContentRetrieval.MediaUrl(mf2?.LegacyMediaFileAsset?.Url, 290, 200)
             : string.Empty;
 
         Model = new DestinationTwoSetWidgetModel

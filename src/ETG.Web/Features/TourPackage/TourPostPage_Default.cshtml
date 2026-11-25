@@ -177,7 +177,7 @@ int emptyStars = 5 - fullStars - (halfStar ? 1 : 0);
     <div class="pkg-header-wrapper border-top border-info border-2" style="background-color: #fff9fb;">
         <div class="container">
             <div class="d-flex justify-content-between align-items-center py-3 pkg-header-row">
-                <h2 class="pkg-title m-0">@(destination?.DestinationName ?? "") | Tour Code: <span class="text-pink">@(tour?.TourCode ?? "")</span></h2>
+                <div class="pkg-title m-0">@(destination?.DestinationName ?? "") | Tour Code: <span class="text-pink">@(tour?.TourCode ?? "")</span></div>
             </div>
         </div>
     </div>
@@ -187,7 +187,7 @@ else
     <div class="pkg-header-wrapper border-top border-info border-2" style="background-color: #fff9fb;">
         <div class="container">
             <div class="d-flex justify-content-between align-items-center py-3 pkg-header-row">
-                <h2 class="pkg-title m-0">Tour Code: <span class="text-pink">@(tour?.TourCode ?? "")</span></h2>
+                <div class="pkg-title m-0">Tour Code: <span class="text-pink">@(tour?.TourCode ?? "")</span></div>
             </div>
         </div>
     </div>
@@ -300,6 +300,17 @@ else
                                  folder.SelectedTourHighlilghts.Any()))
                                     {
                                         <a href="#pkg-highlights" data-label="highlights">HIGHLIGHTS</a>
+                                    }
+                                     @if (tour.SelectedTourHighlightFolders != null && tour.SelectedTourHighlightFolders.Any())
+                                    {
+                                        @if (tour?.SelectedTourHighlightFolders != null &&
+                                         tour.SelectedTourHighlightFolders.Any(folder =>
+                                         folder?.SelectedTourBonuses != null &&
+                                        folder.SelectedTourBonuses.Any()))
+                                        {
+                                            <a href="#pkg-entire-bonus" data-label="entire-bonus">Entire Bonus</a>     
+                                        }
+
                                     }
                                     @if (tour?.SelectedInclusionFolders != null &&
                              tour.SelectedInclusionFolders.Any(f => f?.SelectedTourInclusions != null &&
@@ -425,7 +436,7 @@ else
                     @if (!string.IsNullOrWhiteSpace(tour.TourDetails))
                     {
                         <div id="pkg-overview" class="pkg-section mb-5">
-                            <h3 class="pkg-section-title">Overview</h3>
+                            <h2 class="pkg-section-title">Overview</h2>
                             <p class="pkg-body-text pkg-body-text-styled">@Html.Raw(tour.TourDetails)</p>
                             @if (tourMapImage?.LegacyMediaFileAsset?.Url != null)
                             {                                
@@ -446,7 +457,7 @@ else
                                  folder.SelectedTourHighlilghts.Any()))
                         {
                             <div id="pkg-highlights" class="pkg-section mb-5">
-                            <h4 class="pkg-section-title" >Highlights</h4>
+                            <h2 class="pkg-section-title" >Highlights</h2>
                             <ul class="pkg-inclusions-list list-unstyled">
                                 @foreach (var highlightitems in tour.SelectedTourHighlightFolders)
                                 {
@@ -483,7 +494,7 @@ else
                         {
                             <!-- Section: Inclusions -->
                             <div id="pkg-entire-bonus" class="pkg-section mb-5">
-                                <h3 class="pkg-section-title">Entire Bonus</h3>
+                                <h2 class="pkg-section-title">Entire Bonus</h2>
                                 <ul class="pkg-inclusions-list list-unstyled">
                                     @foreach (var entirebonus in tour.SelectedTourHighlightFolders)
                                     {
@@ -518,7 +529,7 @@ else
                     {
                         <!-- Section: Inclusions -->
                         <div id="pkg-inclusions" class="pkg-section mb-5">
-                            <h3 class="pkg-section-title">Inclusions</h3>
+                            <h2 class="pkg-section-title">Inclusions</h2>
 
                             <ul class="pkg-inclusions-list list-unstyled">
 
@@ -684,9 +695,9 @@ else
                         <div id="pkg-itinerary" class="pkg-section mb-5">
 
                             <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h3 class="pkg-section-title m-0">
+                                <h2 class="pkg-section-title m-0">
                                     Itinerary
-                                </h3>
+                                </h2>
 
                                 <div class="itinerary-actions small fw-bold d-flex gap-3">
 
@@ -719,7 +730,7 @@ else
 
                                     <div class="accordion-item">
 
-                                        <h2 class="accordion-header" id="@headingId">
+                                        <h3 class="accordion-header" id="@headingId">
 
                                             <button class="accordion-button collapsed"
                                                     type="button"
@@ -746,7 +757,7 @@ else
 
                                             </button>
 
-                                        </h2>
+                                        </h3>
 
 
                                         <div id="@collapseId"
@@ -1017,7 +1028,7 @@ else
                                                                                 {
                                                                                     <div class="item">
                                                                                         <svg class="svg-inline--fa fa-circle-dollar icon" aria-hidden="true" focusable="false" data-prefix="fal" data-icon="circle-dollar" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" data-fa-i2svg=""><path fill="currentColor" d="M480 256A224 224 0 1 0 32 256a224 224 0 1 0 448 0zM0 256a256 256 0 1 1 512 0A256 256 0 1 1 0 256zM272 120l0 23c13.5 1 26.6 4.6 39.6 8.3c1.5 .4 3.1 .9 4.6 1.3c8.5 2.4 13.5 11.2 11.2 19.7s-11.2 13.5-19.7 11.2c-2.4-.7-4.8-1.4-7.2-2.1c-7.5-2.2-15.2-4.4-22.9-5.5c-19.1-2.8-36.6-.4-49.3 5.1c-12.9 5.6-18.6 13.1-19.8 19.5c-1.8 9.8 2.1 16.5 10.2 21.7c10.6 6.8 26.5 11.3 45.8 16.8l.3 .1c17.7 5 38.9 11.1 54.3 21.7c19 13 27.8 33.8 23.6 56.5c-4 21.6-18.9 36-37.8 43.6c-9.9 4-21.1 6.3-33.1 6.9l0 24.2c0 8.8-7.2 16-16 16s-16-7.2-16-16l0-25.9c-8.1-1.3-21.8-5.2-32.4-8.4c-6.9-2.1-13.8-4.3-20.7-6.5c-8.4-2.8-12.9-11.8-10.2-20.2s11.8-12.9 20.2-10.2c6.6 2.2 13.2 4.3 19.9 6.3c11.2 3.4 22.7 6.6 28.1 7.4c19.8 2.9 36.5 1.3 48-3.4c11.2-4.5 16.8-11.3 18.3-19.7c1.9-10.5-1.5-18.4-10.2-24.4c-12-8.2-26.8-12.3-40.9-16.2c-2.3-.6-4.7-1.3-6.9-1.9c-17.1-4.8-37-10.5-51.7-19.9c-8.1-5.2-15.7-12.1-20.5-21.7c-4.9-9.8-6.2-20.8-4-32.8c3.8-20.7 20-35.1 38.6-43.1c7.4-3.2 15.6-5.6 24.3-7.1l0-24.5c0-8.8 7.2-16 16-16s16 7.2 16 16z"></path></svg>
-                                                                                        <p>Prices are dynamic based on travel dates. Please proceed to <a href="#" class="js-scrollto-book-now">Book Now</a> or <a href="https://www.entiretravel.com.au/enquire/@tour.TourCode" target="_blank">Contact Us</a> for details.</p>
+                                                                                        <p>Prices are dynamic based on travel dates. Please proceed to <a href="#" class="js-scrollto-book-now">Book Now</a> or <a href="/enquire?tour=@tour.TourCode" target="_blank">Contact Us</a> for details.</p>
                                                                                     </div>
                                                                                 }
                                                                             </div>
@@ -1118,7 +1129,7 @@ else
                                                             else{
                                                             <div class="item">
                                                                 <svg class="svg-inline--fa fa-circle-dollar icon" aria-hidden="true" focusable="false" data-prefix="fal" data-icon="circle-dollar" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" data-fa-i2svg=""><path fill="currentColor" d="M480 256A224 224 0 1 0 32 256a224 224 0 1 0 448 0zM0 256a256 256 0 1 1 512 0A256 256 0 1 1 0 256zM272 120l0 23c13.5 1 26.6 4.6 39.6 8.3c1.5 .4 3.1 .9 4.6 1.3c8.5 2.4 13.5 11.2 11.2 19.7s-11.2 13.5-19.7 11.2c-2.4-.7-4.8-1.4-7.2-2.1c-7.5-2.2-15.2-4.4-22.9-5.5c-19.1-2.8-36.6-.4-49.3 5.1c-12.9 5.6-18.6 13.1-19.8 19.5c-1.8 9.8 2.1 16.5 10.2 21.7c10.6 6.8 26.5 11.3 45.8 16.8l.3 .1c17.7 5 38.9 11.1 54.3 21.7c19 13 27.8 33.8 23.6 56.5c-4 21.6-18.9 36-37.8 43.6c-9.9 4-21.1 6.3-33.1 6.9l0 24.2c0 8.8-7.2 16-16 16s-16-7.2-16-16l0-25.9c-8.1-1.3-21.8-5.2-32.4-8.4c-6.9-2.1-13.8-4.3-20.7-6.5c-8.4-2.8-12.9-11.8-10.2-20.2s11.8-12.9 20.2-10.2c6.6 2.2 13.2 4.3 19.9 6.3c11.2 3.4 22.7 6.6 28.1 7.4c19.8 2.9 36.5 1.3 48-3.4c11.2-4.5 16.8-11.3 18.3-19.7c1.9-10.5-1.5-18.4-10.2-24.4c-12-8.2-26.8-12.3-40.9-16.2c-2.3-.6-4.7-1.3-6.9-1.9c-17.1-4.8-37-10.5-51.7-19.9c-8.1-5.2-15.7-12.1-20.5-21.7c-4.9-9.8-6.2-20.8-4-32.8c3.8-20.7 20-35.1 38.6-43.1c7.4-3.2 15.6-5.6 24.3-7.1l0-24.5c0-8.8 7.2-16 16-16s16 7.2 16 16z"></path></svg>
-                                                                <p>Prices are dynamic based on travel dates. Please proceed to <a href="#" class="js-scrollto-book-now">Book Now</a> or <a href="https://www.entiretravel.com.au/enquire/@tour.TourCode" target="_blank">Contact Us</a> for details.</p>
+                                                                <p>Prices are dynamic based on travel dates. Please proceed to <a href="#" class="js-scrollto-book-now">Book Now</a> or <a href="/enquire?tour=@tour.TourCode" target="_blank">Contact Us</a> for details.</p>
                                                             </div>
                                                             }
                                                         </div>
@@ -1137,7 +1148,7 @@ else
                     {
                         <!-- Section: Additional Information -->
                         <div id="pkg-additional" class="pkg-section mb-5">
-                            <h3 class="pkg-section-title mb-3">Additional Information</h3>
+                            <h2 class="pkg-section-title mb-3">Additional Information</h2>
                             @if (!string.IsNullOrWhiteSpace(destination?.DestinationName))
                             {
                                 <div class="row g-3">
@@ -1195,7 +1206,7 @@ else
 
                                             <div class="accordion-item">
 
-                                                <h3 class="accordion-header" id="@headingId">
+                                                <h3 class="accordion-header no-titlecase" id="@headingId">
                                                     <button class="accordion-button collapsed"
                                                             type="button"
                                                             data-bs-toggle="collapse"

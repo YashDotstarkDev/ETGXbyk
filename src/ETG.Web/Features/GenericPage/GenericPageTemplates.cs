@@ -69,6 +69,7 @@ public sealed class GenericPageTemplateController(
         }
 
         var redirectUrl = await expiryService.GetExpiryRedirectUrlAsync(page);
+
         if (!string.IsNullOrWhiteSpace(redirectUrl))
         {
             return Redirect(redirectUrl);
@@ -119,6 +120,9 @@ public sealed class GenericPageTemplateController(
 
         var heroModel = new HeroViewModel
         {
+            // Added: expose the container schema to the existing view.
+            JsonSchema = page.ContainerJsonSchema ?? string.Empty,
+
             HeroImageUrl = heroImageUrl,
             HeroImageAltText = heroAltText,
 

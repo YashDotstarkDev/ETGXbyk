@@ -67,64 +67,61 @@ public class ArticlePostPageTemplateController(
             return NotFound();
 
         
-        var authorQuery = new ContentItemQueryBuilder()
-            .ForWebPage((RoutedWebPage)data.WebPage);
-
-        // SECURITY FIX: Use request-aware options to respect live vs preview context
-        var rawResult = await queryExecutor.GetWebPageResult(
-            authorQuery, 
-            container => container, 
-            queryOptionsCreator.Create());
-        var rawArticle = rawResult.FirstOrDefault();
-
-        List<Guid> rawAuthorGuids = new List<Guid>();
-        if (rawArticle != null && rawArticle.TryGetValue<object>("ArticleAuthor", out var authorObj))
-        {
-            if (authorObj is string strVal)
-            {
-                rawAuthorGuids = ExtractGuids(strVal);
-            }
-            else if (authorObj is IEnumerable<Guid> guidList)
-            {
-                rawAuthorGuids = guidList.ToList();
-            }
-        }
-
+        // OPTIMIZATION 1: Read Author directly from typed articlePage (No redundant DB query!)
+        var rawAuthorGuids = articlePage.ArticleAuthor?.ToList() ?? new List<Guid>();
         string resolvedAuthorName = ResolveAuthorNames(rawAuthorGuids);
 
      
-        DateTime modifiedDate = GetLastModifiedDate(articlePage.SystemFields.WebPageItemID);
+        DateTime modifiedDate = await GetLastModifiedDateAsync(articlePage);
         string finalModifiedDateIso = modifiedDate != DateTime.MinValue
             ? modifiedDate.ToString("yyyy-MM-dd")
             : (articlePage.ArticleDate != default ? articlePage.ArticleDate.ToString("yyyy-MM-dd") : string.Empty);
 
-        var heroImage = articlePage.ArticleHeroImage?.FirstOrDefault();
-        string finalHeroImageUrl = heroImage is MediaFile mediaFileHero
-            ? mediaFileHero.LegacyMediaFileAsset?.Url ?? string.Empty
+        string displayModifiedDate = modifiedDate != DateTime.MinValue
+            ? modifiedDate.ToString("dd MMM yyyy")
             : string.Empty;
 
+        var heroImage = articlePage.ArticleHeroImage?.OfType<MediaFile>().FirstOrDefault()
+            ?? articlePage.ArticleHeroImage?.FirstOrDefault() as MediaFile;
+        string finalHeroImageUrl = heroImage?.LegacyMediaFileAsset?.Url ?? string.Empty;
+
         
-        var relatedResult = await mediator.Send(
-            new ArticlePostPagesLatestQuery(articlePage, "ETG"));
-
-        var relatedArticles = new List<ArticleViewModel>();
-        foreach (var related in relatedResult.Items)
-        {
-            var vmArticle = await ArticleViewModel.CreateAsync(related, urlRetriever, taxonomyRetriever);
-            relatedArticles.Add(vmArticle);
-        }
-
-    
         var articleDestinations = articlePage.ArticleDestinations?
             .Select(d => d.WebPageGuid.ToString())
             .ToList() ?? new List<string>();
 
-        
+        // OPTIMIZATION 2: Parallelize independent downstream queries
+        // Launch Related Articles Query
+        var relatedTask = mediator.Send(
+            new ArticlePostPagesLatestQuery(articlePage, channelContext.WebsiteChannelName));
+
+        // Launch Related Tours Query (if destinations exist)
+        var toursTask = articleDestinations.Any()
+            ? mediator.Send(new ArticlePostPageToursQuery(articleDestinations, channelContext.WebsiteChannelName))
+            : Task.FromResult(new ArticlePostPageToursResult([]));
+
+        // Launch Breadcrumb Landing Page Query
+        var breadcrumbBuilder = new ContentItemQueryBuilder()
+            .ForContentType(ContentPage.CONTENT_TYPE_NAME, config => config
+                .ForWebsite(channelContext.WebsiteChannelName)
+                .Where(w => w.WhereEquals("WebPageUrlPath", "articles"))
+                .TopN(1));
+        var breadcrumbTask = queryExecutor.GetMappedWebPageResult<ContentPage>(breadcrumbBuilder);
+
+        // Execute all 3 in parallel!
+        await Task.WhenAll(relatedTask, toursTask, breadcrumbTask);
+
+        // Process Related Articles concurrently
+        var relatedResult = await relatedTask;
+        var relatedArticles = (await Task.WhenAll(
+            relatedResult.Items.Select(related => ArticleViewModel.CreateAsync(related, urlRetriever, taxonomyRetriever))
+        )).ToList();
+
         TourListingViewModel? tourListing = null;
 
         if (articleDestinations.Any())
         {
-            var toursResult = await mediator.Send(new ArticlePostPageToursQuery(articleDestinations, channelContext.WebsiteChannelName));
+            var toursResult = await toursTask;
             var toursList = toursResult.Items.ToList();
 
             if (toursList.Any())
@@ -297,6 +294,7 @@ public class ArticlePostPageTemplateController(
             DisplayPublishDate = articlePage.ArticleDate != default
                 ? articlePage.ArticleDate.ToString("dd MMM yyyy")
                 : string.Empty,
+            DisplayModifiedDate = displayModifiedDate,
             PublishDateIso = articlePage.ArticleDate != default
                 ? articlePage.ArticleDate.ToString("yyyy-MM-dd")
                 : string.Empty,
@@ -310,18 +308,19 @@ public class ArticlePostPageTemplateController(
 
         if (articlePage is IMetaDataSchema metaFields)
         {
-            metaService.SetMeta(metaFields, finalHeroImageUrl);
+            string pageName = !string.IsNullOrWhiteSpace(articlePage.ArticleTitle)
+                ? articlePage.ArticleTitle
+                : (!string.IsNullOrWhiteSpace(articlePage.SystemFields?.WebPageItemName)
+                    ? articlePage.SystemFields.WebPageItemName
+                    : articlePage.DocumentName);
+
+            metaService.SetMeta(metaFields, finalHeroImageUrl, ogType: "article", ogTitle: pageName);
         }
 
-        // Fetch ArticleLandingPage's PageHeading for breadcrumb
+        // Breadcrumb title from already-awaited parallel task
         try
         {
-            var landingPageQuery = new ContentItemQueryBuilder()
-                .ForContentType(ContentPage.CONTENT_TYPE_NAME, config => config
-                    .ForWebsite(channelContext.WebsiteChannelName)
-                    .Where(w => w.WhereEquals("WebPageUrlPath", "articles")));
-
-            var landingPages = await queryExecutor.GetMappedWebPageResult<ContentPage>(landingPageQuery);
+            var landingPages = await breadcrumbTask;
             var landingPage = landingPages.FirstOrDefault();
             if (landingPage != null && !string.IsNullOrEmpty(landingPage.PageHeading))
             {
@@ -351,13 +350,31 @@ public class ArticlePostPageTemplateController(
 
         try
         {
-            var items = new CMS.DataEngine.ObjectQuery("cms.contentitem").WhereIn("ContentItemGUID", guids.ToArray()).ToList();
-            foreach (var item in items)
+            // 1. Primary: Custom module ETG Article Author (etg.articleauthor)
+            var authors = ETG.Core.Modules.ArticleAuthorInfo.Provider.Get()
+                .WhereIn(nameof(ETG.Core.Modules.ArticleAuthorInfo.ArticleAuthorGuid), guids.ToArray())
+                .ToList();
+
+            foreach (var author in authors)
             {
-                string name = item.GetStringValue("ContentItemName", "");
-                if (!string.IsNullOrWhiteSpace(name)) names.Add(name.Trim());
+                if (!string.IsNullOrWhiteSpace(author.ArticleAuthorFullName))
+                {
+                    names.Add(author.ArticleAuthorFullName.Trim());
+                }
             }
 
+            // 2. Fallback: cms.contentitem
+            if (!names.Any())
+            {
+                var items = new CMS.DataEngine.ObjectQuery("cms.contentitem").WhereIn("ContentItemGUID", guids.ToArray()).ToList();
+                foreach (var item in items)
+                {
+                    string name = item.GetStringValue("ContentItemName", "");
+                    if (!string.IsNullOrWhiteSpace(name)) names.Add(name.Trim());
+                }
+            }
+
+            // 3. Fallback: cms.user
             if (!names.Any())
             {
                 var users = new CMS.DataEngine.ObjectQuery("cms.user").WhereIn("UserGUID", guids.ToArray()).ToList();
@@ -377,49 +394,53 @@ public class ArticlePostPageTemplateController(
     {
         if (categoryIds == null || !categoryIds.Any()) return new List<string>();
 
-        var categoryNames = new List<string>();
         try
         {
-            foreach (var categoryGuid in categoryIds)
-            {
-                var category = ETG.Core.Modules.ArticleCategoryInfo.Provider.Get()
-                    .WhereEquals(nameof(ETG.Core.Modules.ArticleCategoryInfo.ArticleCategoryGuid), categoryGuid)
-                    .TopN(1)
-                    .FirstOrDefault();
-
-                if (category != null && !string.IsNullOrWhiteSpace(category.ArticleCategoryName))
-                {
-                    categoryNames.Add(category.ArticleCategoryName);
-                }
-            }
+            return ETG.Core.Modules.ArticleCategoryInfo.Provider.Get()
+                .WhereIn(nameof(ETG.Core.Modules.ArticleCategoryInfo.ArticleCategoryGuid), categoryIds.ToArray())
+                .ToList()
+                .Where(c => !string.IsNullOrWhiteSpace(c.ArticleCategoryName))
+                .Select(c => c.ArticleCategoryName)
+                .ToList();
         }
-        catch { }
-        return categoryNames;
+        catch
+        {
+            return new List<string>();
+        }
     }
 
-    private DateTime GetLastModifiedDate(int webPageItemId)
+    private static async Task<DateTime> GetLastModifiedDateAsync(ETG.Core.Content.Article articlePage)
     {
         try
         {
-            var page = new CMS.DataEngine.ObjectQuery("cms.webpageitem")
-                .WhereEquals("WebPageItemID", webPageItemId)
-                .FirstOrDefault();
-
-            if (page != null)
+            if (articlePage.SystemFields?.ContentItemCommonDataLastPublishedWhen.HasValue == true &&
+                articlePage.SystemFields.ContentItemCommonDataLastPublishedWhen.Value != default)
             {
-                int contentItemId = page.GetIntegerValue("WebPageItemContentItemID", 0);
+                return articlePage.SystemFields.ContentItemCommonDataLastPublishedWhen.Value;
+            }
 
-                var metadata = new CMS.DataEngine.ObjectQuery("cms.contentitemlanguagemetadata")
+            int contentItemId = articlePage.SystemFields?.ContentItemID ?? 0;
+            if (contentItemId > 0)
+            {
+                var metadataList = await new CMS.DataEngine.ObjectQuery("cms.contentitemlanguagemetadata")
                     .WhereEquals("ContentItemLanguageMetadataContentItemID", contentItemId)
-                    .FirstOrDefault();
+                    .OrderByDescending("ContentItemLanguageMetadataModifiedWhen")
+                    .TopN(1)
+                    .GetEnumerableTypedResultAsync();
 
+                var metadata = metadataList.FirstOrDefault();
                 if (metadata != null)
                 {
-                    return metadata.GetDateTimeValue("ContentItemLanguageMetadataModifiedWhen", DateTime.MinValue);
+                    var modifiedWhen = metadata.GetDateTimeValue("ContentItemLanguageMetadataModifiedWhen", DateTime.MinValue);
+                    if (modifiedWhen != DateTime.MinValue)
+                    {
+                        return modifiedWhen;
+                    }
                 }
             }
         }
         catch { }
+
         return DateTime.MinValue;
     }
 }
@@ -433,6 +454,7 @@ public class ArticlePostPageViewModel
     public string HeroImageUrl { get; set; } = string.Empty;
     public string HeroImageAltTag { get; set; } = string.Empty;
     public string DisplayPublishDate { get; set; } = string.Empty;
+    public string DisplayModifiedDate { get; set; } = string.Empty;
     public string PublishDateIso { get; set; } = string.Empty;
     public string AuthorName { get; set; } = string.Empty;
     public string? AuthorPhotoUrl { get; set; }

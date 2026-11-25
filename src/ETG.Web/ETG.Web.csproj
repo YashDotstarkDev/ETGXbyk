@@ -29,6 +29,7 @@
 		<PackageReference Include="Slugify.Core" Version="5.1.1" />
 		<PackageReference Include="XperienceCommunity.ContactsImporter" Version="1.0.0" />
 		<PackageReference Include="XperienceCommunity.KenticoComponentIcons" Version="1.0.0" />
+		<PackageReference Include="XperienceCommunity.Redirects" Version="1.0.3" />
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\ETG.Admin\ETG.Admin.csproj" />

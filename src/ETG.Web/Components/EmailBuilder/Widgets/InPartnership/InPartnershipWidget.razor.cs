@@ -48,7 +48,7 @@ public partial class InPartnershipWidget : ComponentBase
         var mediaDict = new Dictionary<Guid, MediaFile>();
         if (guids.Count > 0)
         {
-            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(guids);
+            var files = await ContentRetriever.RetrieveContentByGuids<MediaFile>(guids, EmailContentRetrieval.Content);
             if (files is not null)
             {
                 foreach (var file in files)
@@ -63,15 +63,15 @@ public partial class InPartnershipWidget : ComponentBase
         }
 
         string image1Url = image1Guid != Guid.Empty && mediaDict.TryGetValue(image1Guid, out var mf1)
-            ? mf1.LegacyMediaFileAsset?.Url ?? string.Empty
+            ? EmailContentRetrieval.MediaUrl(mf1.LegacyMediaFileAsset?.Url)
             : string.Empty;
 
         string image2Url = image2Guid != Guid.Empty && mediaDict.TryGetValue(image2Guid, out var mf2)
-            ? mf2.LegacyMediaFileAsset?.Url ?? string.Empty
+            ? EmailContentRetrieval.MediaUrl(mf2.LegacyMediaFileAsset?.Url)
             : string.Empty;
 
         string image3Url = image3Guid != Guid.Empty && mediaDict.TryGetValue(image3Guid, out var mf3)
-            ? mf3.LegacyMediaFileAsset?.Url ?? string.Empty
+            ? EmailContentRetrieval.MediaUrl(mf3.LegacyMediaFileAsset?.Url)
             : string.Empty;
 
         Model = new InPartnershipWidgetModel
@@ -93,7 +93,6 @@ public partial class InPartnershipWidget : ComponentBase
 
 public class InPartnershipWidgetProperties : IEmailWidgetProperties
 {
-    // Image 1
     [ContentItemSelectorComponent(
         MediaFile.CONTENT_TYPE_NAME,
         Label = "Image 1 - Image",
@@ -109,7 +108,6 @@ public class InPartnershipWidgetProperties : IEmailWidgetProperties
     [TextInputComponent(Label = "Image 1 - CTA Url", Order = 3)]
     public string CtaUrl1 { get; set; } = string.Empty;
 
-    // Image 2
     [ContentItemSelectorComponent(
         MediaFile.CONTENT_TYPE_NAME,
         Label = "Image 2 - Image",
@@ -125,7 +123,6 @@ public class InPartnershipWidgetProperties : IEmailWidgetProperties
     [TextInputComponent(Label = "Image 2 - CTA Url", Order = 6)]
     public string CtaUrl2 { get; set; } = string.Empty;
 
-    // Image 3
     [ContentItemSelectorComponent(
         MediaFile.CONTENT_TYPE_NAME,
         Label = "Image 3 - Image",

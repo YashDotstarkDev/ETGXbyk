@@ -18,6 +18,15 @@
     var featuredUrls = string.Join(",", landing.Articles.Select(a => a.LinkPath?.Trim('/') ?? "").Where(u => !string.IsNullOrEmpty(u)));
 }
 
+<!-- PERFORMANCE: Preconnect resource hints for Algolia & jsDelivr CDNs -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
+@if (!string.IsNullOrWhiteSpace(algoliaAppId))
+{
+    <link rel="preconnect" href="https://@(algoliaAppId)-dsn.algolia.net" crossorigin />
+    <link rel="dns-prefetch" href="https://@(algoliaAppId)-dsn.algolia.net" />
+}
+
 <!-- Algolia InstantSearch CSS -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/instantsearch.css@7/themes/reset-min.css" />
 

@@ -147,7 +147,7 @@ public class ExperiencePageTemplateController(
             ? null
             : new ContactUsViewModel
             {
-                CTAUrl = $"{Request.PathBase}/experiences/enquire/{experienceAlias}",
+                CTAUrl = $"{Request.PathBase}/enquire?experience={experienceAlias}",
                 CTABackgroundImage = experience.ExperienceHeroImage?
                     .OfType<MediaFile>()
                     .FirstOrDefault()?.LegacyMediaFileAsset?.Url ?? string.Empty
