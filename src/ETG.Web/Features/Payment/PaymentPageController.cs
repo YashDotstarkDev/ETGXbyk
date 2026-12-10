@@ -470,7 +470,7 @@ public class PaymentPageController : Controller
             // Dual Email Dispatch
             if (!alreadySettled)
             {
-                await SendConfirmationEmailAsync(payment);
+                await SendConfirmationEmailAsync(payment, cardMasked, cardType);
                 await SendNotificationEmailAsync(payment, cardMasked, cardType);
             }
 
@@ -520,8 +520,8 @@ public class PaymentPageController : Controller
                     var val = kvp.Value ?? string.Empty;
                     body = Regex.Replace(
                         body,
-                        $@"\{{%\s*{Regex.Escape(kvp.Key)}\s*%\}}",
-                        val,
+                        $@"\{{%\s*{Regex.Escape(kvp.Key)}(?:\s*\|[^\%]*)*\s*%\}}",
+                        _ => val,
                         RegexOptions.IgnoreCase);
                 }
                 return body;
@@ -550,7 +550,7 @@ public class PaymentPageController : Controller
             : address;
     }
 
-    private async Task SendConfirmationEmailAsync(PaymentInfo payment)
+    private async Task SendConfirmationEmailAsync(PaymentInfo payment, string? cardMasked = null, string? cardType = null)
     {
         if (string.IsNullOrWhiteSpace(payment.PaymentEmail))
         {
@@ -559,28 +559,74 @@ public class PaymentPageController : Controller
 
         try
         {
-            var values = new Dictionary<string, string?>
+            decimal customerPaid = (decimal)payment.PaymentAmount;
+            decimal settledAmt = payment.PaymentAmountPaid > 0 ? (decimal)payment.PaymentAmountPaid : customerPaid;
+            decimal fee = Math.Abs(customerPaid - settledAmt);
+
+            string baseAmountPaidFormatted = $"${customerPaid:F2} AUD";
+            string transactionFeeFormatted = $"${fee:F2} AUD";
+            string totalPaidFormatted = $"${customerPaid:F2} AUD";
+
+            string cardDisplay = !string.IsNullOrWhiteSpace(cardMasked)
+                ? (!string.IsNullOrWhiteSpace(cardType) ? $"{cardType} ({cardMasked})" : cardMasked)
+                : "Credit Card";
+
+            string paymentRef = !string.IsNullOrWhiteSpace(payment.PaymentReference)
+                ? payment.PaymentReference
+                : payment.PaymentMerchantUniquePaymentId;
+
+            var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
             {
+                // Lowercase tokens (Kentico 13 standard template)
+                ["firstname"] = payment.PaymentFirstName,
+                ["lastname"] = payment.PaymentLastName,
+                ["email"] = payment.PaymentEmail,
+                ["contactnumber"] = payment.PaymentContactNumber,
+                ["referenceno"] = payment.PaymentInvoiceReference,
+                ["totalpaid"] = totalPaidFormatted,
+                ["paymentid"] = paymentRef,
+                ["cardno"] = cardDisplay,
+                ["baseamountpaid"] = baseAmountPaidFormatted,
+                ["transactionfee"] = transactionFeeFormatted,
+
+                // Fallback / PascalCase aliases
                 ["Firstname"] = payment.PaymentFirstName,
                 ["Lastname"] = payment.PaymentLastName,
                 ["Email"] = payment.PaymentEmail,
                 ["ContactNumber"] = payment.PaymentContactNumber,
                 ["InvoiceReference"] = payment.PaymentInvoiceReference,
-                ["AmountPaid"] = $"${payment.PaymentAmountPaid:F2} AUD",
-                ["PaymentReference"] = payment.PaymentReference,
+                ["AmountPaid"] = totalPaidFormatted,
+                ["TotalPaid"] = totalPaidFormatted,
+                ["PaymentReference"] = paymentRef,
+                ["PaymentId"] = paymentRef,
+                ["CardNo"] = cardDisplay,
+                ["CardDetails"] = cardDisplay,
                 ["MerchantUniqueId"] = payment.PaymentMerchantUniquePaymentId,
                 ["PaymentDate"] = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss")
             };
 
-            string fallbackHtml = $@"<p>Dear {payment.PaymentFirstName} {payment.PaymentLastName},</p><p>Thank you for your payment of ${payment.PaymentAmountPaid:F2} AUD for invoice {payment.PaymentInvoiceReference}. Reference: {payment.PaymentReference}.</p>";
+            string fallbackHtml = $@"<div style=""font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #333;"">
+    <p>Dear {payment.PaymentFirstName} {payment.PaymentLastName},</p>
+    <p>Thank you for your payment with Entire Travel Group. Your payment has been processed by our provider TravelPay. This payment will appear on your card statement as ZEN*TP* Entire Travel Group.</p>
+    <table style=""border-collapse: collapse; margin: 15px 0;"">
+        <tr><td style=""padding: 4px 12px 4px 0; font-weight: bold;"">Invoice / Booking Reference:</td><td>{payment.PaymentInvoiceReference}</td></tr>
+        <tr><td style=""padding: 4px 12px 4px 0; font-weight: bold;"">Payment Reference:</td><td>{paymentRef}</td></tr>
+        <tr><td style=""padding: 4px 12px 4px 0; font-weight: bold;"">Total Paid:</td><td>{totalPaidFormatted}</td></tr>
+        <tr><td style=""padding: 4px 12px 4px 0; font-weight: bold;"">Card:</td><td>{cardDisplay}</td></tr>
+        <tr><td style=""padding: 4px 12px 4px 0; font-weight: bold;"">Contact Number:</td><td>{payment.PaymentContactNumber}</td></tr>
+        <tr><td style=""padding: 4px 12px 4px 0; font-weight: bold;"">Date:</td><td>{DateTime.Now:dd/MM/yyyy HH:mm:ss}</td></tr>
+    </table>
+    <p>If you have any questions, please contact our team at info@entiretravel.com.au or call 02 9094 3322.</p>
+    <p>Kind regards,<br><strong>Entire Travel Group</strong></p>
+</div>";
 
-            string body = await ResolveEmailBodyAsync("PaymentCustomerConfirmation", values, fallbackHtml);
+            string body = await ResolveEmailBodyAsync("PaymentConfirmation", values, fallbackHtml);
 
             var email = new EmailMessage
             {
                 From = await GetFormattedSenderAsync(),
                 Recipients = payment.PaymentEmail.Trim(),
-                Subject = $"Payment Confirmation - Invoice {payment.PaymentInvoiceReference}",
+                Subject = $"Payment Confirmation - {payment.PaymentInvoiceReference}",
                 EmailFormat = EmailFormatEnum.Html,
                 Body = body
             };
@@ -603,24 +649,73 @@ public class PaymentPageController : Controller
 
             if (string.IsNullOrWhiteSpace(recipient))
             {
-                return;
+                recipient = "accounts@entiretravel.com.au";
             }
 
-            var values = new Dictionary<string, string?>
+            decimal baseAmt = (decimal)payment.PaymentAmount;
+            decimal settledAmt = payment.PaymentAmountPaid > 0 ? (decimal)payment.PaymentAmountPaid : baseAmt;
+            decimal fee = Math.Abs(baseAmt - settledAmt);
+
+            string baseAmountPaidFormatted = $"${baseAmt:F2} AUD";
+            string transactionFeeFormatted = $"${fee:F2} AUD";
+            string totalPaidFormatted = $"${settledAmt:F2} AUD";
+
+            string cardDisplay = !string.IsNullOrWhiteSpace(cardMasked)
+                ? (!string.IsNullOrWhiteSpace(cardType) ? $"{cardType} ({cardMasked})" : cardMasked)
+                : "Credit Card";
+
+            string paymentRef = !string.IsNullOrWhiteSpace(payment.PaymentReference)
+                ? payment.PaymentReference
+                : payment.PaymentMerchantUniquePaymentId;
+
+            var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
             {
+                // Lowercase tokens (Kentico 13 standard template)
+                ["firstname"] = payment.PaymentFirstName,
+                ["lastname"] = payment.PaymentLastName,
+                ["email"] = payment.PaymentEmail,
+                ["contactnumber"] = payment.PaymentContactNumber,
+                ["referenceno"] = payment.PaymentInvoiceReference,
+                ["baseamountpaid"] = baseAmountPaidFormatted,
+                ["transactionfee"] = transactionFeeFormatted,
+                ["totalpaid"] = totalPaidFormatted,
+                ["cardno"] = cardDisplay,
+                ["paymentid"] = paymentRef,
+
+                // Fallback / PascalCase aliases
                 ["Firstname"] = payment.PaymentFirstName,
                 ["Lastname"] = payment.PaymentLastName,
                 ["Email"] = payment.PaymentEmail,
                 ["ContactNumber"] = payment.PaymentContactNumber,
                 ["InvoiceReference"] = payment.PaymentInvoiceReference,
-                ["AmountPaid"] = $"${payment.PaymentAmountPaid:F2} AUD",
-                ["PaymentReference"] = payment.PaymentReference,
+                ["BaseAmountPaid"] = baseAmountPaidFormatted,
+                ["TransactionFee"] = transactionFeeFormatted,
+                ["AmountPaid"] = totalPaidFormatted,
+                ["TotalPaid"] = totalPaidFormatted,
+                ["PaymentReference"] = paymentRef,
                 ["MerchantUniqueId"] = payment.PaymentMerchantUniquePaymentId,
-                ["CardDetails"] = $"{cardType} {cardMasked}".Trim(),
+                ["CardDetails"] = cardDisplay,
+                ["CardNo"] = cardDisplay,
                 ["PaymentDate"] = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss")
             };
 
-            string fallbackHtml = $@"<p>New payment received for invoice {payment.PaymentInvoiceReference}. Amount: ${payment.PaymentAmountPaid:F2} AUD by {payment.PaymentFirstName} {payment.PaymentLastName} ({payment.PaymentEmail}).</p>";
+            string fallbackHtml = $@"<div style=""font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #333;"">
+    <p>Hi Team,</p>
+    <p>A new online payment has been received via TravelPay.</p>
+    <table style=""border-collapse: collapse; margin: 15px 0;"">
+        <tr><td style=""padding: 4px 12px 4px 0; font-weight: bold;"">First Name:</td><td>{payment.PaymentFirstName}</td></tr>
+        <tr><td style=""padding: 4px 12px 4px 0; font-weight: bold;"">Last Name:</td><td>{payment.PaymentLastName}</td></tr>
+        <tr><td style=""padding: 4px 12px 4px 0; font-weight: bold;"">Email:</td><td>{payment.PaymentEmail}</td></tr>
+        <tr><td style=""padding: 4px 12px 4px 0; font-weight: bold;"">Contact Number:</td><td>{payment.PaymentContactNumber}</td></tr>
+        <tr><td style=""padding: 4px 12px 4px 0; font-weight: bold;"">Invoice Booking Reference:</td><td>{payment.PaymentInvoiceReference}</td></tr>
+        <tr><td style=""padding: 4px 12px 4px 0; font-weight: bold;"">Payment Reference:</td><td>{paymentRef}</td></tr>
+        <tr><td style=""padding: 4px 12px 4px 0; font-weight: bold;"">Base Amount:</td><td>{baseAmountPaidFormatted}</td></tr>
+        <tr><td style=""padding: 4px 12px 4px 0; font-weight: bold;"">Transaction Fee:</td><td>{transactionFeeFormatted}</td></tr>
+        <tr><td style=""padding: 4px 12px 4px 0; font-weight: bold;"">Total Paid:</td><td>{totalPaidFormatted}</td></tr>
+        <tr><td style=""padding: 4px 12px 4px 0; font-weight: bold;"">Card:</td><td>{cardDisplay}</td></tr>
+        <tr><td style=""padding: 4px 12px 4px 0; font-weight: bold;"">Date:</td><td>{DateTime.Now:dd/MM/yyyy HH:mm:ss}</td></tr>
+    </table>
+</div>";
 
             string body = await ResolveEmailBodyAsync("PaymentNotification", values, fallbackHtml);
 
@@ -628,7 +723,7 @@ public class PaymentPageController : Controller
             {
                 From = await GetFormattedSenderAsync(),
                 Recipients = recipient,
-                Subject = $"[Payment Received] Invoice {payment.PaymentInvoiceReference} - {payment.PaymentFirstName} {payment.PaymentLastName}",
+                Subject = $"Payment Notification - {payment.PaymentInvoiceReference} - {payment.PaymentFirstName} {payment.PaymentLastName}",
                 EmailFormat = EmailFormatEnum.Html,
                 Body = body
             };
@@ -639,6 +734,80 @@ public class PaymentPageController : Controller
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to send merchant notification email for Payment {PaymentID}", payment.PaymentID);
+        }
+    }
+
+    private async Task SendOtherPaymentNotificationAsync(PaymentInfo payment, string? additionalDetails = null)
+    {
+        if (string.IsNullOrWhiteSpace(payment.PaymentEmail))
+        {
+            return;
+        }
+
+        try
+        {
+            string amountFormatted = $"${payment.PaymentAmount:F2} AUD";
+            var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+            {
+                // Lowercase tokens (Kentico 13 standard template)
+                ["firstname"] = payment.PaymentFirstName,
+                ["lastname"] = payment.PaymentLastName,
+                ["leadpassenger"] = $"{payment.PaymentFirstName} {payment.PaymentLastName}".Trim(),
+                ["email"] = payment.PaymentEmail,
+                ["contactnumber"] = payment.PaymentContactNumber,
+                ["orderid"] = payment.PaymentInvoiceReference,
+                ["referenceno"] = payment.PaymentInvoiceReference,
+                ["orderdate"] = DateTime.Now.ToString("dd/MM/yyyy"),
+                ["amounttobepaid"] = amountFormatted,
+                ["amounttobepaidaud"] = amountFormatted,
+                ["summary"] = $"Invoice Reference: {payment.PaymentInvoiceReference}",
+                ["additionaldetails"] = additionalDetails ?? string.Empty,
+
+                // PascalCase aliases
+                ["Firstname"] = payment.PaymentFirstName,
+                ["Lastname"] = payment.PaymentLastName,
+                ["LeadPassenger"] = $"{payment.PaymentFirstName} {payment.PaymentLastName}".Trim(),
+                ["Email"] = payment.PaymentEmail,
+                ["ContactNumber"] = payment.PaymentContactNumber,
+                ["OrderId"] = payment.PaymentInvoiceReference,
+                ["InvoiceReference"] = payment.PaymentInvoiceReference,
+                ["AmountToBePaid"] = amountFormatted,
+                ["OrderDate"] = DateTime.Now.ToString("dd/MM/yyyy")
+            };
+
+            string fallbackHtml = $@"<div style=""font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #333;"">
+    <p>Dear {payment.PaymentFirstName} {payment.PaymentLastName},</p>
+    <p>Thank you for booking on our website. Please note that all services are subject to availability. Our team will now contact our overseas suppliers and confirm all arrangements once your payment is received.</p>
+    <p><strong>Direct Deposit Details:</strong><br>
+    Entire Travel Group Pty Ltd<br>
+    BSB: 082-401<br>
+    Account: 71-846-1340<br>
+    Reference: {payment.PaymentInvoiceReference}</p>
+    <table style=""border-collapse: collapse; margin: 15px 0;"">
+        <tr><td style=""padding: 4px 12px 4px 0; font-weight: bold;"">Reference / Order ID:</td><td>{payment.PaymentInvoiceReference}</td></tr>
+        <tr><td style=""padding: 4px 12px 4px 0; font-weight: bold;"">Amount to be Paid:</td><td>{amountFormatted}</td></tr>
+        <tr><td style=""padding: 4px 12px 4px 0; font-weight: bold;"">Date:</td><td>{DateTime.Now:dd/MM/yyyy}</td></tr>
+    </table>
+    <p>Kind regards,<br><strong>Entire Travel Group</strong></p>
+</div>";
+
+            string body = await ResolveEmailBodyAsync("OtherPaymentNotification", values, fallbackHtml);
+
+            var email = new EmailMessage
+            {
+                From = await GetFormattedSenderAsync(),
+                Recipients = payment.PaymentEmail.Trim(),
+                Subject = $"Other Payment Notification - {payment.PaymentInvoiceReference}",
+                EmailFormat = EmailFormatEnum.Html,
+                Body = body
+            };
+
+            await _emailService.SendEmail(email);
+            _logger.LogInformation("OtherPaymentNotification email sent for Payment {PaymentID} to {Email}", payment.PaymentID, payment.PaymentEmail);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to send OtherPaymentNotification email for Payment {PaymentID}", payment.PaymentID);
         }
     }
 

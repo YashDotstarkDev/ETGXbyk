@@ -44,6 +44,12 @@
 
                 <form id="enquireForm" class="contact-form needs-validation" method="post" action="/form/enquire" novalidate>
                     @Html.AntiForgeryToken()
+
+                    <!-- Honeypot -->
+                    <div style="display:none;" aria-hidden="true">
+                        <input asp-for="Form.Friend" tabindex="-1" autocomplete="off" />
+                    </div>
+
                     <div id="formSuccessMessage" class="alert alert-success d-none mb-4" role="alert">
                         Your enquiry has been sent successfully. We will get back to you soon!
                     </div>
@@ -164,16 +170,18 @@
 
                         <div class="col-md-6">
 
-                            <div class="mb-4 dropdown-with-arrow">
+                            <div class="mb-4">
 
                                 <label asp-for="Form.PreferredTourType"
                                        class="form-label">
                                     Preferred tour type
                                 </label>
                                 <select asp-for="Form.PreferredTourType"
-                                        class="form-select contact-input">
-                                    <option value="" hidden>
-                                        Select tour type
+                                        class="form-select contact-input tom-select enquire-tom-select"
+                                        data-placeholder="Please select"
+                                        data-allow-empty="true">
+                                    <option value="">
+                                        Please select
                                     </option>
                                     <option value="Small group tours">
                                         Small group tours
@@ -214,15 +222,17 @@
                     <div class="row g-3 mb-3">
 
                         <div class="col-md-6">
-                            <div class="mb-4 dropdown-with-arrow">
+                            <div class="mb-4">
                                 <label asp-for="Form.PreferredDestination"
                                        class="form-label">
                                     Preferred destination
                                 </label>
                                 <select asp-for="Form.PreferredDestination"
                                         asp-items="Model.Destinations"
-                                        class="form-select contact-input">
-                                    <option value="" hidden>
+                                        class="form-select contact-input tom-select enquire-tom-select"
+                                        data-placeholder="Select destination"
+                                        data-allow-empty="true">
+                                    <option value="">
                                         Select destination
                                     </option>
                                 </select>
@@ -230,15 +240,17 @@
                         </div>
                         
                         <div class="col-md-6">
-                            <div class="mb-4 dropdown-with-arrow">
+                            <div class="mb-4">
                                 <label asp-for="Form.PreferredExperience"
                                        class="form-label">
                                     Preferred experience (optional)
                                 </label>
                                 <select asp-for="Form.PreferredExperience"
                                         asp-items="Model.Experiences"
-                                        class="form-select contact-input">
-                                    <option value="" hidden>
+                                        class="form-select contact-input tom-select enquire-tom-select"
+                                        data-placeholder="Select experience"
+                                        data-allow-empty="true">
+                                    <option value="">
                                         Select experience
                                     </option>
                                 </select>
@@ -462,6 +474,7 @@
 
             if (submitButton) {
                 submitButton.disabled = true;
+                submitButton.classList.add("is-loading");
             }
 
             try {
@@ -548,6 +561,7 @@
             } finally {
                 if (submitButton) {
                     submitButton.disabled = false;
+                    submitButton.classList.remove("is-loading");
                 }
             }
         });

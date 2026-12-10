@@ -19,5 +19,10 @@ public class HeroViewModel
     public string? HeroImageAccreditation { get; init; }
     public bool? DisableOverlay { get; init; }
     public string? HeroIconSvg { get; init; }
+
+    public string? HeroCtaBtnText { get; init; }
+
+    public string? HeroCtaBtnUrl { get; init; }
+
     public string JsonSchema { get; set; } = string.Empty;
 }

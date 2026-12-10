@@ -102,20 +102,14 @@ public sealed class EnquireFormPageTemplateController : Controller
             return Redirect(redirectUrl);
         }
 
-        var destinationQuery = new ContentItemQueryBuilder()
-            .ForContentType(
-                Destination.CONTENT_TYPE_NAME,
-                config => config
-                    .ForWebsite(
-                        websiteChannelContext.WebsiteChannelName,
-                        PathMatch.Children("/destinations", nestingLevel: 1))
-                    .Where(where => where.WhereNotEmpty(nameof(Destination.DestinationName)))
-                    .OrderBy(nameof(Destination.DestinationName)));
-
         var publishedOnlyOptions = new ContentQueryExecutionOptions
         {
             ForPreview = false
         };
+
+        var destinationQuery = BuildDestinationQuery(
+            websiteChannelContext.WebsiteChannelName,
+            "/Destination_Folder");
 
         var destinations =
             await contentQueryExecutor.GetMappedWebPageResult<Destination>(
@@ -123,13 +117,22 @@ public sealed class EnquireFormPageTemplateController : Controller
                 publishedOnlyOptions,
                 cancellationToken: HttpContext.RequestAborted);
 
-        var destinationItems = destinations
-            .Select(x => new SelectListItem
-            {
-                Text = x.DestinationName,
-                Value = x.DestinationName
-            })
-            .ToList();
+        var destinationItems = BuildDestinationSelectItems(destinations);
+
+        if (destinationItems.Count == 0)
+        {
+            var fallbackDestinationQuery = BuildDestinationQuery(
+                websiteChannelContext.WebsiteChannelName,
+                "/destinations");
+
+            var fallbackDestinations =
+                await contentQueryExecutor.GetMappedWebPageResult<Destination>(
+                    fallbackDestinationQuery,
+                    publishedOnlyOptions,
+                    cancellationToken: HttpContext.RequestAborted);
+
+            destinationItems = BuildDestinationSelectItems(fallbackDestinations);
+        }
 
         var experienceQuery = new ContentItemQueryBuilder()
             .ForContentType(
@@ -225,5 +228,33 @@ public sealed class EnquireFormPageTemplateController : Controller
 
         return selected?.Value ?? string.Empty;
     }
+
+    public static ContentItemQueryBuilder BuildDestinationQuery(
+        string websiteChannelName,
+        string rootPath) =>
+        new ContentItemQueryBuilder()
+            .ForContentType(
+                Destination.CONTENT_TYPE_NAME,
+                config => config
+                    .ForWebsite(
+                        websiteChannelName,
+                        PathMatch.Children(rootPath, nestingLevel: 1))
+                    .Where(where => where.WhereNotEmpty(nameof(Destination.DestinationName)))
+                    .OrderBy(nameof(Destination.DestinationName)));
+
+    public static List<SelectListItem> BuildDestinationSelectItems(
+        IEnumerable<Destination> destinations) =>
+        destinations
+            .Select(x => x.DestinationName?.Trim())
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Select(name => name!)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+            .Select(name => new SelectListItem
+            {
+                Text = name,
+                Value = name
+            })
+            .ToList();
 
 }

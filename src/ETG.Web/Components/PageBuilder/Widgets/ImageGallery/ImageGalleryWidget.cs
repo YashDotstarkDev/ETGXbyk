@@ -1,4 +1,4 @@
-﻿using CMS.ContentEngine;
+using CMS.ContentEngine;
 using CSharpFunctionalExtensions;
 using ETG.Core.Components;
 using ETG.Core.Content;
@@ -71,7 +71,7 @@ public class ImageGalleryWidget(IContentRetriever contentRetriever) : ViewCompon
         ImageGalleryProperties props,
         IEnumerable<MediaFile> images)
     {
-        if (!props.ImagePaths.Any())
+        if (props.ImagePaths?.Any() != true)
         {
             return Result.Failure<ImageGalleryWidgetViewModel, ComponentErrorViewModel>(
                 new ComponentErrorViewModel(NAME, ComponentType.Widget, "No images have been selected."));

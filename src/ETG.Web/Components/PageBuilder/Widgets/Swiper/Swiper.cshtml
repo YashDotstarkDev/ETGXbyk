@@ -25,8 +25,8 @@
             {
                 var slide = Model.Slides[i];
                 var slideId = $"swiper-{Model.WidgetInstanceID}-slide-{i}";
-                var desktopUrl = slide.DesktopUrl.Imgixify(1920, 800);
-                var mobileUrl = slide.MobileUrl.Imgixify(768, 600);
+                var desktopUrl = slide.DesktopUrl?.Imgixify(1920, 800) ?? "";
+                var mobileUrl = slide.MobileUrl?.Imgixify(768, 600) ?? "";
 
                 @if (!string.IsNullOrWhiteSpace(mobileUrl))
                 {
@@ -39,7 +39,7 @@
                     @if (!string.IsNullOrWhiteSpace(mobileUrl))
                     {
                         <div class="d-md-none swiper-slide-mobile-image">
-                            <img loading="lazy"  src="@mobileUrl" alt="@slide.MobileUrl.LegacyMediaFileTitle" class="img-fluid w-100" />
+                            <img loading="lazy"  src="@mobileUrl" alt="@(slide.MobileUrl?.LegacyMediaFileTitle ?? "")" class="img-fluid w-100" />
                         </div>
                     }
 

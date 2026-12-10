@@ -9,10 +9,12 @@ using CMS.Websites.Routing;
 using ETG.Core.Content;
 using ETG.Core.Models;
 using ETG.Core.Models.GoogleReviews;
+using ETG.Core.Models.Tour;
 using ETG.Web.Features.Destinations.Operations;
 using ETG.Web.Infrastructure;
 using ETG.Web.Rendering;
 using ETG.Web.Services.GoogleReviews;
+using ETG.Web.Services.Tour;
 using Kentico.Content.Web.Mvc;
 using Kentico.Content.Web.Mvc.Routing;
 using Kentico.PageBuilder.Web.Mvc.PageTemplates;
@@ -20,6 +22,7 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
 using ArticleContent = ETG.Core.Content.Article;
+using TourContent = ETG.Core.Content.Tour;
 
 [assembly: RegisterPageTemplate(
     identifier: "ETG.DestinationPostPage_Default",
@@ -55,6 +58,10 @@ public sealed class DestinationPostPageTemplateController : Controller
     private readonly IGoogleReviewsService reviewsService;
     private readonly IProgressiveCache? cache;
 
+    // Featured tours.
+    private readonly ITourPricingService pricingService;
+    private readonly IContentRetriever contentRetriever;
+
     public DestinationPostPageTemplateController(
         IMediator mediator,
         IWebPageDataContextRetriever contextRetriever,
@@ -64,6 +71,8 @@ public sealed class DestinationPostPageTemplateController : Controller
         ITaxonomyRetriever taxonomyRetriever,
         WebPageMetaService metaService,
         IGoogleReviewsService reviewsService,
+        ITourPricingService pricingService,
+        IContentRetriever contentRetriever,
         IProgressiveCache? cache = null)
     {
         this.mediator = mediator;
@@ -74,6 +83,8 @@ public sealed class DestinationPostPageTemplateController : Controller
         this.taxonomyRetriever = taxonomyRetriever;
         this.metaService = metaService;
         this.reviewsService = reviewsService;
+        this.pricingService = pricingService;
+        this.contentRetriever = contentRetriever;
         this.cache = cache;
     }
 
@@ -92,8 +103,9 @@ public sealed class DestinationPostPageTemplateController : Controller
             return NotFound();
         }
 
-
-        ArticleViewModel.RegisterDestinationName(destination.SystemFields.WebPageItemGUID, destination.DestinationName);
+        ArticleViewModel.RegisterDestinationName(
+            destination.SystemFields.WebPageItemGUID,
+            destination.DestinationName);
 
         // Added: inspect the selected folders and their linked items.
         var accordionFolders = destination.SelectedAccordionItemFolders?
@@ -120,6 +132,9 @@ public sealed class DestinationPostPageTemplateController : Controller
             var destinationUrlTask = urlRetriever.Retrieve(destination);
             var reviewsTask = reviewsService.GetReviewsAsync();
 
+            // Featured tours.
+            var featuredToursTask = BuildFeaturedToursAsync(destination);
+
             // Existing: articles for current destination and its parent.
             var destinationGuids = new HashSet<Guid>
             {
@@ -131,8 +146,12 @@ public sealed class DestinationPostPageTemplateController : Controller
 
             if (parentDestination is not null)
             {
-                ArticleViewModel.RegisterDestinationName(parentDestination.SystemFields.WebPageItemGUID, parentDestination.DestinationName);
-                destinationGuids.Add(parentDestination.SystemFields.WebPageItemGUID);
+                ArticleViewModel.RegisterDestinationName(
+                    parentDestination.SystemFields.WebPageItemGUID,
+                    parentDestination.DestinationName);
+
+                destinationGuids.Add(
+                    parentDestination.SystemFields.WebPageItemGUID);
             }
 
             var relatedArticlesTask = mediator.Send(
@@ -141,11 +160,16 @@ public sealed class DestinationPostPageTemplateController : Controller
                     destinationGuids),
                 HttpContext.RequestAborted);
 
-            await Task.WhenAll(destinationUrlTask, reviewsTask, relatedArticlesTask);
+            await Task.WhenAll(
+                destinationUrlTask,
+                reviewsTask,
+                relatedArticlesTask,
+                featuredToursTask);
 
             var destinationUrl = await destinationUrlTask;
             var reviews = await reviewsTask;
             var relatedArticles = await relatedArticlesTask;
+            var featuredTours = await featuredToursTask;
 
             var relatedArticleViewModels = await Task.WhenAll(
                 relatedArticles.Select(article =>
@@ -175,8 +199,11 @@ public sealed class DestinationPostPageTemplateController : Controller
                 CTAUrl = string.IsNullOrWhiteSpace(destinationAlias)
                     ? string.Empty
                     : $"{pathBase}/enquire?destination={destinationAlias}",
-                CTABackgroundImage = destination.DestinationHeroImage?.OfType<MediaFile>()
-                    .FirstOrDefault()?.LegacyMediaFileAsset?.Url ?? string.Empty
+
+                CTABackgroundImage = destination.DestinationHeroImage?
+                    .OfType<MediaFile>()
+                    .FirstOrDefault()?.LegacyMediaFileAsset?.Url
+                    ?? string.Empty
             };
 
             return new DestinationPostPageViewModel
@@ -234,8 +261,22 @@ public sealed class DestinationPostPageTemplateController : Controller
                     destination.SelectedImageTileCtaFolders
                     ?? Enumerable.Empty<ImageTileCtaFolder>(),
 
+                // Featured tours and cruises.
+                DestinationFeatureTours =
+                    destination.DestinationFeatureTours
+                    ?? Enumerable.Empty<WebPageRelatedItem>(),
+
+                DestinationFeatureCruises =
+                    destination.DestinationFeatureCruises
+                    ?? Enumerable.Empty<WebPageRelatedItem>(),
+
+                Tour = featuredTours,
+
                 RelatedArticles = relatedArticleViewModels,
-                DestinationRelatedArticlesHeader = destination.DestinationRelatedArticlesHeader ?? string.Empty,
+
+                DestinationRelatedArticlesHeader =
+                    destination.DestinationRelatedArticlesHeader ?? string.Empty,
+
                 CTA = contactUs,
                 Reviews = reviews
             };
@@ -259,8 +300,13 @@ public sealed class DestinationPostPageTemplateController : Controller
                     CacheHelper.GetCacheItemName("contentitem", "bycontenttype", AccordionItemFolder.CONTENT_TYPE_NAME),
                     CacheHelper.GetCacheItemName("contentitem", "bycontenttype", AccordionItem.CONTENT_TYPE_NAME),
                     CacheHelper.GetCacheItemName("contentitem", "bycontenttype", MediaFile.CONTENT_TYPE_NAME),
-                    CacheHelper.GetCacheItemName("contentitem", "bycontenttype", ArticleContent.CONTENT_TYPE_NAME)
+                    CacheHelper.GetCacheItemName("contentitem", "bycontenttype", ArticleContent.CONTENT_TYPE_NAME),
+
+                    // Featured-tour content and fallback images.
+                    CacheHelper.GetCacheItemName("contentitem", "bycontenttype", TourContent.CONTENT_TYPE_NAME),
+                    CacheHelper.GetCacheItemName("contentitem", "bycontenttype", ImageFolder.CONTENT_TYPE_NAME)
                 });
+
                 return await BuildViewModelAsync();
             }, new CacheSettings(30, cacheKey));
         }
@@ -285,6 +331,198 @@ public sealed class DestinationPostPageTemplateController : Controller
             viewModel);
     }
 
+    private async Task<TourListingViewModel?> BuildFeaturedToursAsync(
+        Destination destination)
+    {
+        var selectedGuids = destination.DestinationFeatureTours?
+            .Select(reference => reference.WebPageGuid)
+            .Where(guid => guid != Guid.Empty)
+            .Distinct()
+            .ToArray()
+            ?? Array.Empty<Guid>();
+
+        if (selectedGuids.Length == 0)
+        {
+            return null;
+        }
+
+        var query = new ContentItemQueryBuilder()
+            .ForContentType(
+                TourContent.CONTENT_TYPE_NAME,
+                builder =>
+                {
+                    builder.ForWebsite(
+                        websiteChannelContext.WebsiteChannelName);
+
+                    builder.WithLinkedItems(4);
+
+                    builder.Where(where => where.WhereIn(
+                        nameof(WebPageFields.WebPageItemGUID),
+                        selectedGuids));
+                });
+
+        var tours = await contentQueryExecutor
+            .GetMappedWebPageResult<TourContent>(
+                query,
+                new ContentQueryExecutionOptions
+                {
+                    ForPreview = false
+                });
+
+        var toursByGuid = tours
+            .GroupBy(tour => tour.SystemFields.WebPageItemGUID)
+            .ToDictionary(group => group.Key, group => group.First());
+
+        // Preserve the order selected on the destination.
+        var ordered = selectedGuids
+            .Where(guid => toursByGuid.ContainsKey(guid))
+            .Select(guid => toursByGuid[guid])
+            .ToList();
+
+        if (ordered.Count == 0)
+        {
+            return null;
+        }
+
+        var bulkPricesTask = pricingService.GetPricesBulkAsync(ordered);
+
+        var countryGuids = ordered
+            .Select(tour =>
+                tour.TourPrimaryCountry?.FirstOrDefault()?.WebPageGuid)
+            .Where(guid => guid.HasValue && guid.Value != Guid.Empty)
+            .Select(guid => guid!.Value)
+            .Distinct()
+            .ToArray();
+
+        var countryTask = countryGuids.Length > 0
+            ? contentRetriever.RetrievePagesByGuids<Destination>(countryGuids)
+            : Task.FromResult<IEnumerable<Destination>>(
+                Array.Empty<Destination>());
+
+        var urlTasks = Task.WhenAll(ordered.Select(async tour =>
+        {
+            var url = await urlRetriever.Retrieve(tour);
+
+            return new
+            {
+                Tour = tour,
+                Path = url?.RelativePath ?? string.Empty
+            };
+        }));
+
+        await Task.WhenAll(bulkPricesTask, countryTask, urlTasks);
+
+        var bulkPrices = await bulkPricesTask;
+        var countries = await countryTask;
+        var tourUrls = await urlTasks;
+
+        var destinationLookup = countries
+            .GroupBy(country => country.SystemFields.WebPageItemGUID)
+            .ToDictionary(
+                group => group.Key,
+                group => group.First().DestinationName ?? string.Empty);
+
+        var tourItems = tourUrls.Select(item =>
+        {
+            var priceInfo =
+                !string.IsNullOrWhiteSpace(item.Tour.TourCode) &&
+                bulkPrices.TryGetValue(item.Tour.TourCode, out var price)
+                    ? price
+                    : new TourPricingResult(0, 0);
+
+            var countryGuid = item.Tour.TourPrimaryCountry?
+                .FirstOrDefault()?.WebPageGuid ?? Guid.Empty;
+
+            var countryName = destinationLookup.TryGetValue(
+                countryGuid,
+                out var name)
+                    ? name
+                    : string.Empty;
+
+            return MapFeaturedTour(
+                item.Tour,
+                item.Path,
+                priceInfo,
+                countryName);
+        }).ToList();
+
+        return new TourListingViewModel
+        {
+            Heading = $"Popular {destination.DestinationName} Packages",
+            SectionId = "section_packages",
+            HideViewAllButton = true,
+            Tours = tourItems
+        };
+    }
+
+    private static TourSummaryViewModel MapFeaturedTour(
+        TourContent tour,
+        string path,
+        TourPricingResult priceInfo,
+        string primaryCountryName)
+    {
+        var heroImage = tour.TourHeroImage?
+            .OfType<MediaFile>()
+            .FirstOrDefault();
+
+        if (heroImage is null)
+        {
+            heroImage = tour.SelectedImageFolders?
+                .SelectMany(folder => folder.SelectedImages ?? [])
+                .SelectMany(image => image.ImageFilePath ?? [])
+                .OfType<MediaFile>()
+                .FirstOrDefault();
+        }
+
+        var badge = !string.IsNullOrWhiteSpace(primaryCountryName)
+            ? primaryCountryName.ToUpperInvariant()
+            : !string.IsNullOrWhiteSpace(tour.TourDestinationCity)
+                ? tour.TourDestinationCity.ToUpperInvariant()
+                : !string.IsNullOrWhiteSpace(tour.TourDepartureCity)
+                    ? tour.TourDepartureCity.ToUpperInvariant()
+                    : string.Empty;
+
+        var daysLabel = tour.TourNights > 0
+            ? $"{tour.TourNights + 1} DAYS"
+            : string.Empty;
+
+        var displayOriginalPrice = string.Empty;
+
+        if (priceInfo.CurrentPrice > 0 &&
+            priceInfo.OriginalPrice > 0 &&
+            priceInfo.CurrentPrice < priceInfo.OriginalPrice)
+        {
+            displayOriginalPrice = priceInfo.OriginalPrice.ToString(
+                "N0",
+                System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        var currentPriceText = priceInfo.CurrentPrice > 0
+            ? priceInfo.CurrentPrice.ToString(
+                "N0",
+                System.Globalization.CultureInfo.InvariantCulture)
+            : string.Empty;
+
+        return new TourSummaryViewModel
+        {
+            Name = tour.TourName ?? "",
+            TourCode = tour.TourCode ?? "",
+            Badge = badge,
+            Path = path,
+            Description = tour.TourSummary ?? "",
+            HeroImageUrl = heroImage?.LegacyMediaFileAsset?.Url ?? "",
+            HeroImageAlt = heroImage?.LegacyMediaFileTitle ?? "",
+            DaysFromLabel = daysLabel,
+            OriginalPrice = displayOriginalPrice,
+            CurrentPrice = currentPriceText,
+            CurrencySymbol = priceInfo.CurrencySymbol,
+            Currency = priceInfo.CurrencyCode,
+            PriceTypeLabel = tour.TourPriceTypeLabel ?? "",
+            InclusionIcons = TourSummaryViewModel.ParseInclusions(
+                tour.TourPriceInclusions)
+        };
+    }
+
     private async Task<Destination?> GetParentDestinationAsync(int parentPageId)
     {
         if (parentPageId <= 0) return null;
@@ -292,6 +530,7 @@ public sealed class DestinationPostPageTemplateController : Controller
         if (cache != null)
         {
             var cacheKey = $"ParentDestination_{websiteChannelContext.WebsiteChannelName}_{parentPageId}";
+
             return await cache.LoadAsync(async cs =>
             {
                 cs.GetCacheDependency = () => CacheHelper.GetCacheDependency(new[]
@@ -306,14 +545,23 @@ public sealed class DestinationPostPageTemplateController : Controller
                         Destination.CONTENT_TYPE_NAME,
                         query =>
                         {
-                            query.ForWebsite(websiteChannelContext.WebsiteChannelName);
-                            query.Where(where => where.WhereEquals(nameof(WebPageFields.WebPageItemID), parentPageId));
+                            query.ForWebsite(
+                                websiteChannelContext.WebsiteChannelName);
+
+                            query.Where(where => where.WhereEquals(
+                                nameof(WebPageFields.WebPageItemID),
+                                parentPageId));
+
                             query.WithLinkedItems(0);
                         });
 
-                var parentDestinations = await contentQueryExecutor.GetMappedWebPageResult<Destination>(
-                    parentQuery,
-                    new ContentQueryExecutionOptions { ForPreview = false });
+                var parentDestinations = await contentQueryExecutor
+                    .GetMappedWebPageResult<Destination>(
+                        parentQuery,
+                        new ContentQueryExecutionOptions
+                        {
+                            ForPreview = false
+                        });
 
                 return parentDestinations.FirstOrDefault();
             }, new CacheSettings(60, cacheKey));
@@ -324,14 +572,23 @@ public sealed class DestinationPostPageTemplateController : Controller
                 Destination.CONTENT_TYPE_NAME,
                 query =>
                 {
-                    query.ForWebsite(websiteChannelContext.WebsiteChannelName);
-                    query.Where(where => where.WhereEquals(nameof(WebPageFields.WebPageItemID), parentPageId));
+                    query.ForWebsite(
+                        websiteChannelContext.WebsiteChannelName);
+
+                    query.Where(where => where.WhereEquals(
+                        nameof(WebPageFields.WebPageItemID),
+                        parentPageId));
+
                     query.WithLinkedItems(0);
                 });
 
-        var results = await contentQueryExecutor.GetMappedWebPageResult<Destination>(
-            directQuery,
-            new ContentQueryExecutionOptions { ForPreview = false });
+        var results = await contentQueryExecutor
+            .GetMappedWebPageResult<Destination>(
+                directQuery,
+                new ContentQueryExecutionOptions
+                {
+                    ForPreview = false
+                });
 
         return results.FirstOrDefault();
     }
@@ -386,6 +643,16 @@ public sealed class DestinationPostPageViewModel
     public IEnumerable<ImageFolder> SelectedImageFolders { get; init; } = [];
     public IEnumerable<ImageTileCtaFolder> SelectedImageTileCtaFolders { get; init; } = [];
     public string DestinationRelatedArticlesHeader { get; init; } = string.Empty;
+
+    // Featured-tour/cruise additions.
+    public IEnumerable<WebPageRelatedItem> DestinationFeatureTours { get; init; }
+        = Enumerable.Empty<WebPageRelatedItem>();
+
+    public IEnumerable<WebPageRelatedItem> DestinationFeatureCruises { get; init; }
+        = Enumerable.Empty<WebPageRelatedItem>();
+
+    public TourListingViewModel? Tour { get; init; }
+
     // Reuse your existing ContactUsViewModel.
     public ContactUsViewModel CTA { get; init; } = new();
 

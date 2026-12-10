@@ -27,6 +27,7 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
 using ArticleContent = ETG.Core.Content.Article;
+using DestinationContent = ETG.Core.Content.Destination;
 using ExperienceContent = ETG.Core.Content.Experience;
 using MediaFile = ETG.Core.Content.MediaFile;
 using TourContent = ETG.Core.Content.Tour;
@@ -166,6 +167,10 @@ public class ExperiencePageTemplateController(
                 DisableOverlay = experience.DestinationHeroDisableOverlay,
                 HeroImageAccreditation = experience.ExperienceHeroImageAccreditation,
                 HeroIconSvg = experience.ExperienceSVGIcon,
+                HeroCtaBtnText=experience.HeroCtaBtnText,
+                HeroCtaBtnUrl = experience.HeroCtaBtnUrl,
+                HeadingText = experience.HeadingText,
+
             },
             JsonSchema = experience.ExperienceJsonSchema ?? "",
             SelectedImageFolders = experience.SelectedImageFolders ?? Enumerable.Empty<ImageFolder>(),
@@ -268,7 +273,21 @@ public class ExperiencePageTemplateController(
             return new TourListingViewModel();
         }
 
-        var bulkPrices = await pricingService.GetPricesBulkAsync(toursToDisplay);
+        var countryGuids = toursToDisplay
+            .Select(tour => tour.TourPrimaryCountry?
+                .FirstOrDefault(country => country != null && country.WebPageGuid != Guid.Empty)?
+                .WebPageGuid ?? Guid.Empty)
+            .Where(guid => guid != Guid.Empty)
+            .Distinct()
+            .ToArray();
+
+        var bulkPricesTask = pricingService.GetPricesBulkAsync(toursToDisplay);
+        var destinationNamesTask = GetDestinationNamesAsync(countryGuids);
+
+        await Task.WhenAll(bulkPricesTask, destinationNamesTask);
+
+        var bulkPrices = await bulkPricesTask;
+        var destinationLookup = await destinationNamesTask;
 
         var cards = await Task.WhenAll(toursToDisplay.Select(async tour =>
         {
@@ -279,7 +298,27 @@ public class ExperiencePageTemplateController(
                 ? p
                 : new TourPricingResult(0, 0);
 
-            return await tourSummaryService.MapToViewModelAsync(tour, tourUrl?.RelativePath ?? string.Empty, priceInfo);
+            var countryGuid = tour.TourPrimaryCountry?
+                .FirstOrDefault(country => country != null && country.WebPageGuid != Guid.Empty)?
+                .WebPageGuid ?? Guid.Empty;
+
+            var primaryCountryName = countryGuid != Guid.Empty &&
+                destinationLookup.TryGetValue(countryGuid, out var destinationName) &&
+                !string.IsNullOrWhiteSpace(destinationName)
+                ? destinationName
+                : !string.IsNullOrWhiteSpace(tour.TourPrimaryCountryOverride)
+                    ? tour.TourPrimaryCountryOverride
+                    : !string.IsNullOrWhiteSpace(tour.TourDestinationCity)
+                        ? tour.TourDestinationCity
+                        : !string.IsNullOrWhiteSpace(tour.TourDepartureCity)
+                            ? tour.TourDepartureCity
+                            : null;
+
+            return await tourSummaryService.MapToViewModelAsync(
+                tour,
+                tourUrl?.RelativePath ?? string.Empty,
+                priceInfo,
+                primaryCountryName);
         }));
 
         return new TourListingViewModel
@@ -289,6 +328,33 @@ public class ExperiencePageTemplateController(
             ViewAllUrl = SearchUrlHelper.GetExperienceFilterUrl(configuration["AlgoliaSettings:SearchIndexTour"] ?? "TourPricing-Live", experience.ExperienceName),
             ViewAllButtonLabel = "View All"
         };
+    }
+
+    private async Task<Dictionary<Guid, string>> GetDestinationNamesAsync(Guid[] destinationGuids)
+    {
+        if (destinationGuids.Length == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        var destinationQuery = new ContentItemQueryBuilder()
+            .ForContentType(
+                DestinationContent.CONTENT_TYPE_NAME,
+                query =>
+                {
+                    query.ForWebsite(channelContext.WebsiteChannelName);
+                    query.Where(where => where.WhereIn("WebPageItemGUID", destinationGuids));
+                });
+
+        var destinations = await contentQueryExecutor
+            .GetMappedWebPageResult<DestinationContent>(destinationQuery);
+
+        return destinations
+            .Where(d => d?.SystemFields != null && d.SystemFields.WebPageItemGUID != Guid.Empty)
+            .GroupBy(d => d.SystemFields.WebPageItemGUID)
+            .ToDictionary(
+                g => g.Key,
+                g => g.First().DestinationName ?? string.Empty);
     }
 
     private static CampaignStickyBarViewModel CreateExperienceStickyModel(

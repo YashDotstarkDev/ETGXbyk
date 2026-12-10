@@ -8,7 +8,7 @@
     .subscribe-now-form
     .ts-wrapper.tom-select:not(.has-items)
     .ts-control::before {
-        content: "Are you a agent?";
+        content: "Are you an agent?";
         display: block;
         color: #212529;
         font-size: 0.85rem;
@@ -49,6 +49,11 @@
 
                     @Html.AntiForgeryToken()
 
+                    <!-- Honeypot -->
+                    <div style="display:none;" aria-hidden="true">
+                        <input asp-for="Friend" tabindex="-1" autocomplete="off" />
+                    </div>
+
                     <input asp-for="EmailAddress"
                            type="email"
                            required
@@ -62,11 +67,11 @@
                     <select asp-for="IsTravelAgent"
                             required
                             class="form-select flex-grow-1 tom-select"
-                            aria-label="Are you a agent?"
+                            aria-label="Are you an agent?"
                             style="font-size: 0.85rem;">
-                        <option value="">Are you a agent?</option>
-                        <option value="Yes" class="text-dark">Yes</option>
-                        <option value="No" class="text-dark">No</option>
+                        <option value="">Are you an agent?</option>
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
                     </select>
 
                     <button type="submit"
@@ -130,6 +135,7 @@
             }
 
             button.disabled = true;
+            button.classList.add("is-loading");
 
             try {
                 // Fetch token using recaptcha.js
@@ -161,6 +167,7 @@
                 );
             } finally {
                 button.disabled = false;
+                button.classList.remove("is-loading");
             }
         });
     })();

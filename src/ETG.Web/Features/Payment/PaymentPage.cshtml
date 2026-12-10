@@ -67,14 +67,21 @@
                             <div class="invalid-feedback">Please enter last name.</div>
                         </div>
                         <div class="col-md-6">
-                            <label for="payment-invoiceref" class="form-label d-flex align-items-center">
-                                Invoice Booking Reference <span class="text-danger">*</span>
-                                <i class="fa-solid fa-circle-question info-tooltip-icon ms-2" 
-                                   data-bs-toggle="tooltip" 
-                                   data-bs-html="true"
-                                   data-bs-placement="top" 
-                                   title="Use the full alpha-numeric Booking Reference shown on your invoice.<br><br>e.g. <b>ETG123456</b>"></i>
-                            </label>
+                            <div class="d-flex align-items-center mb-2">
+                                <label for="payment-invoiceref" class="form-label mb-0">
+                                    Invoice Booking Reference <span class="text-danger">*</span>
+                                </label>
+                                <button type="button"
+                                        class="btn btn-link p-0 border-0 info-tooltip-icon ms-2"
+                                        aria-label="Invoice Booking Reference info"
+                                        data-bs-toggle="tooltip"
+                                        data-bs-trigger="hover focus click"
+                                        data-bs-html="true"
+                                        data-bs-placement="top"
+                                        title="Use the full alpha-numeric Booking Reference shown on your invoice.<br><br>e.g. <b>ETG123456</b>">
+                                    <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
+                                </button>
+                            </div>
                             <input type="text" class="form-control" id="payment-invoiceref" required />
                             <div class="invalid-feedback">Please enter the invoice booking reference.</div>
                         </div>
@@ -83,15 +90,22 @@
                     <!-- Row 3: Contact Number (Left) | Amount (Right) -->
                     <div class="row g-3 mb-4">
                         <div class="col-md-6">
-                            <label for="payment-phone" class="form-label d-flex align-items-center">
-                                Contact number
-                                <i class="fa-solid fa-circle-question info-tooltip-icon ms-2"
-                                   data-bs-toggle="tooltip"
-                                   data-bs-html="true"
-                                   data-bs-placement="top"
-                                   title="<b>Australian Number</b><br><i>Area Code + Number</i><br>e.g. 0290943322<br><br><b>Australian Mobile</b><br><i>10 digits no spaces</i><br>e.g. 0430123123<br><br><b>International Number</b><br><i>Country Code + area code + number</i><br>e.g. +33148643543"></i>
-                            </label>
-                            <input type="tel" class="form-control" id="payment-phone" />
+                            <div class="d-flex align-items-center mb-2">
+                                <label for="payment-phone" class="form-label mb-0">
+                                    <span class="text-danger">*</span>Contact number
+                                </label>
+                                <button type="button"
+                                        class="btn btn-link p-0 border-0 info-tooltip-icon ms-2"
+                                        aria-label="Contact number format info"
+                                        data-bs-toggle="tooltip"
+                                        data-bs-trigger="hover focus click"
+                                        data-bs-html="true"
+                                        data-bs-placement="top"
+                                        title="<b>Australian Number</b><br><i>Area Code + Number</i><br>e.g. 0290943322<br><br><b>Australian Mobile</b><br><i>10 digits no spaces</i><br>e.g. 0430123123<br><br><b>International Number</b><br><i>Country Code + area code + number</i><br>e.g. +33148643543">
+                                    <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                            <input type="tel" class="form-control" id="payment-phone" required />
                             <div class="invalid-feedback">Please enter contact number.</div>
                         </div>
                         <div class="col-md-6">
@@ -107,7 +121,7 @@
                     <!-- Terms and Conditions Checkbox -->
                     <div class="form-check mb-4">
                         <input class="form-check-input" type="checkbox" id="payment-accept-terms" required />
-                        <label class="form-check-label" for="payment-accept-terms">
+                        <label class="" for="payment-accept-terms">
                             I accept the 
                             <a href="/booking-conditions" target="_blank" class="terms-conditions-link">Terms and Conditions <i class="fa-solid fa-arrow-up-right-from-square small"></i></a> 
                             and 
@@ -122,7 +136,7 @@
 
                     <!-- Centered PAY NOW Button -->
                     <div class="d-flex justify-content-center mt-4">
-                        <button type="submit" id="btn-pay-now" class="btn btn-pay-now-pill">
+                        <button type="submit" id="btn-pay-now" class="btn btn-enquire">
                             <span class="btn-text">PAY NOW</span>
                             <span class="btn-spinner d-none"><i class="fa-solid fa-spinner fa-spin me-2"></i>Processing...</span>
                         </button>

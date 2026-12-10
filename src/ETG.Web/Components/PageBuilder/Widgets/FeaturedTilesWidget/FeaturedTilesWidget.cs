@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Reflection;
 using CMS.ContentEngine;
 using CMS.Websites;
 using CSharpFunctionalExtensions;
@@ -76,28 +78,36 @@ public class FeaturedTilesWidget(
                 error));
     }
 
+    private static readonly MethodInfo RetrieveBatchMethod = typeof(FeaturedTilesWidget)
+        .GetMethod(nameof(RetrieveBatchByTypeAsync), BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+    private static readonly ConcurrentDictionary<Type, PropertyInfo[]> AssetPropsCache = new();
+    private static readonly ConcurrentDictionary<Type, PropertyInfo[]> LinkedPropsCache = new();
+
     private async Task<Result<FeaturedTilesWidgetViewModel, ComponentErrorViewModel>> BuildViewModel(
         FeaturedTilesWidgetProperties props,
         IEnumerable<ImageTileCta> retrievedTiles)
     {
+        var tilesList = retrievedTiles.ToList();
         var languageName = preferredLanguageRetriever.Get();
+        var hydratedItems = await HydrateCompositeReusableItemsAsync(tilesList);
 
-        var tileTasks = retrievedTiles.Select(async tile =>
+        var tileTasks = tilesList.Select(async tile =>
         {
             var imageUrl = GetImageUrl(tile);
-
             if (string.IsNullOrEmpty(imageUrl))
             {
                 return null;
             }
 
-            var ctaUrl = await GetCtaUrl(tile, languageName);
+            var ctaUrl = await GetCtaUrl(tile, languageName, hydratedItems);
 
             return new ImageTileViewModel(
                 tile.Caption ?? string.Empty,
                 tile.SubCaption ?? string.Empty,
                 imageUrl,
                 ctaUrl,
+                tile.ExternalUrl?? string.Empty,
                 tile.CtaLabel ?? string.Empty,
                 tile.CardTag ?? string.Empty,
                 tile.Dimensions ?? string.Empty);
@@ -123,30 +133,129 @@ public class FeaturedTilesWidget(
             .OfType<MediaFile>()
             .FirstOrDefault()?
             .LegacyMediaFileAsset?.Url ?? string.Empty;
-    private async Task<string> GetCtaUrl(ImageTileCta tile, string languageName)
-    {
-        var pageGuid = tile.CtaUrl?
-            .Cast<object>()
-            .Select(GetPageGuid)
-            .FirstOrDefault(guid => guid.HasValue);
 
-        if (pageGuid is null)
+    private async Task<Dictionary<Guid, IContentItemFieldsSource>> HydrateCompositeReusableItemsAsync(
+        IEnumerable<ImageTileCta> tiles)
+    {
+        var groups = tiles
+            .Select(tile => tile.CtaUrl?.Cast<object>().FirstOrDefault())
+            .OfType<IContentItemFieldsSource>()
+            .Where(item => item is not IWebPageFieldsSource
+                        && item is not ETG.Brochure { IsComingSoon: true }
+                        && string.IsNullOrEmpty(GetDirectAssetUrl(item))
+                        && item.SystemFields?.ContentItemGUID is Guid g && g != Guid.Empty)
+            .GroupBy(item => item.GetType());
+
+        var batches = await Task.WhenAll(groups.Select(async g =>
+        {
+            try
+            {
+                var guids = g.Select(i => i.SystemFields.ContentItemGUID).Distinct().ToArray();
+                if (RetrieveBatchMethod.MakeGenericMethod(g.Key).Invoke(this, [guids]) is Task<IReadOnlyList<IContentItemFieldsSource>> task)
+                {
+                    return await task;
+                }
+            }
+            catch { }
+
+            return (IReadOnlyList<IContentItemFieldsSource>)[];
+        }));
+
+        return batches
+            .SelectMany(b => b)
+            .Where(i => i.SystemFields?.ContentItemGUID is Guid g && g != Guid.Empty)
+            .GroupBy(i => i.SystemFields.ContentItemGUID)
+            .ToDictionary(g => g.Key, g => g.First());
+    }
+
+    private async Task<IReadOnlyList<IContentItemFieldsSource>> RetrieveBatchByTypeAsync<TContent>(Guid[] guids)
+        where TContent : class, IContentItemFieldsSource =>
+        (await contentRetriever.RetrieveContentByGuids<TContent>(
+            guids,
+            new RetrieveContentParameters { LinkedItemsMaxLevel = 1 }))?.Cast<IContentItemFieldsSource>().ToList() ?? [];
+
+    private async Task<string> GetCtaUrl(
+        ImageTileCta tile,
+        string languageName,
+        IReadOnlyDictionary<Guid, IContentItemFieldsSource> hydratedItems)
+    {
+        var target = tile.CtaUrl?.Cast<object>().FirstOrDefault();
+        if (target is null)
         {
             return string.Empty;
         }
 
         try
         {
-            var pageUrl = await webPageUrlRetriever
-                .Retrieve(pageGuid.Value, languageName);
+            if (GetPageGuid(target) is Guid pageGuid)
+            {
+                var pageUrl = await webPageUrlRetriever.Retrieve(pageGuid, languageName);
+                return string.IsNullOrWhiteSpace(pageUrl?.RelativePath)
+                    ? string.Empty
+                    : Url?.Content(pageUrl.RelativePath) ?? pageUrl.RelativePath;
+            }
 
-            return Url.Content(pageUrl.RelativePath);
+            if (target is IContentItemFieldsSource item)
+            {
+                var url = ResolveReusableContentUrl(item, hydratedItems);
+                return string.IsNullOrWhiteSpace(url) ? string.Empty : Url?.Content(url) ?? url;
+            }
         }
         catch
         {
             return string.Empty;
         }
+
+        return string.Empty;
     }
+
+    private static string ResolveReusableContentUrl(
+        IContentItemFieldsSource item,
+        IReadOnlyDictionary<Guid, IContentItemFieldsSource> hydratedItems)
+    {
+        var direct = GetDirectAssetUrl(item);
+        if (!string.IsNullOrWhiteSpace(direct))
+        {
+            return direct;
+        }
+
+        var hydrated = item.SystemFields?.ContentItemGUID is Guid guid && hydratedItems.TryGetValue(guid, out var loaded)
+            ? loaded
+            : item;
+
+        if (hydrated is ETG.Brochure brochure)
+        {
+            if (brochure.IsComingSoon)
+            {
+                return string.Empty;
+            }
+
+            var fileUrl = brochure.BrochureFile?.Select(GetDirectAssetUrl).FirstOrDefault(u => !string.IsNullOrWhiteSpace(u));
+            return !string.IsNullOrWhiteSpace(fileUrl) ? fileUrl : brochure.BrochureIssuuLink ?? string.Empty;
+        }
+
+        var linkedProps = LinkedPropsCache.GetOrAdd(hydrated.GetType(), static t => t
+            .GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(p => typeof(IEnumerable<IContentItemFieldsSource>).IsAssignableFrom(p.PropertyType))
+            .OrderBy(p => p.Name.Contains("Image", StringComparison.OrdinalIgnoreCase)
+                       || p.Name.Contains("Cover", StringComparison.OrdinalIgnoreCase)
+                       || p.Name.Contains("Thumbnail", StringComparison.OrdinalIgnoreCase) ? 1 : 0)
+            .ToArray());
+
+        return linkedProps
+            .SelectMany(p => (p.GetValue(hydrated) as IEnumerable<IContentItemFieldsSource>) ?? [])
+            .Select(GetDirectAssetUrl)
+            .FirstOrDefault(u => !string.IsNullOrWhiteSpace(u)) ?? string.Empty;
+    }
+
+    private static string GetDirectAssetUrl(object item) =>
+        AssetPropsCache.GetOrAdd(item.GetType(), static t => t
+                .GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                .Where(p => p.PropertyType == typeof(ContentItemAsset))
+                .OrderBy(p => p.Name.Contains("Thumbnail", StringComparison.OrdinalIgnoreCase) ? 1 : 0)
+                .ToArray())
+            .Select(p => (p.GetValue(item) as ContentItemAsset)?.Url)
+            .FirstOrDefault(u => !string.IsNullOrWhiteSpace(u)) ?? string.Empty;
 
     private static Guid? GetPageGuid(object? item) => item switch
     {
@@ -217,6 +326,8 @@ public class ImageTileViewModel
     public string SubCaption { get; }
     public string ImageUrl { get; }
     public string CtaUrl { get; }
+    public string ExternalUrl { get; }
+
     public string CtaLabel { get; }
 
     public string CardTag { get; }
@@ -229,6 +340,7 @@ public class ImageTileViewModel
         string subCaption,
         string imageUrl,
         string ctaUrl,
+        string externalUrl,
         string ctaLabel,
         string cardTag,
         string dimensions)
@@ -237,6 +349,7 @@ public class ImageTileViewModel
         SubCaption = subCaption;
         ImageUrl = imageUrl;
         CtaUrl = ctaUrl;
+        ExternalUrl = externalUrl;
         CtaLabel = ctaLabel;
         CardTag = cardTag;
         Dimensions = dimensions;

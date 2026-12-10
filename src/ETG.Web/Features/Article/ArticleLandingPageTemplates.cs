@@ -22,7 +22,7 @@ using System.Threading.Tasks;
 [assembly: RegisterWebPageRoute(
     contentTypeName: ETG.Core.Content.Page.CONTENT_TYPE_NAME,
     controllerType: typeof(ArticleLandingPageTemplateController),
-     Path = "/articles",
+     Path = "/blog",
     WebsiteChannelNames = new[] { "ETG" }
 )]
 

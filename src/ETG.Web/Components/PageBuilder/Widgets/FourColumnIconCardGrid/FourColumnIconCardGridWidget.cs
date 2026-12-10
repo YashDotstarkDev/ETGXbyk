@@ -1,4 +1,4 @@
-﻿using CMS.ContentEngine;
+using CMS.ContentEngine;
 using CSharpFunctionalExtensions;
 using ETG.Core.Content;
 using ETG.Web.Components.PageBuilder.Widgets.FourColumnIconCardGrid;
@@ -30,15 +30,17 @@ public class FourColumnIconCardGridWidget(IContentRetriever contentRetriever) : 
     {
         var props = cvm.Properties;
 
-        var cardGuids = props.FeaturesCards
+        var cardGuids = (props.FeaturesCards ?? [])
             .Select(card => card.Identifier)
             .ToArray();
 
-        var cards = await contentRetriever.RetrieveContentByGuids<Card>(cardGuids,
-            new RetrieveContentParameters
-            {
-                LinkedItemsMaxLevel = 1
-            });
+        var cards = cardGuids.Length > 0
+            ? await contentRetriever.RetrieveContentByGuids<Card>(cardGuids,
+                new RetrieveContentParameters
+                {
+                    LinkedItemsMaxLevel = 1
+                })
+            : [];
 
         return Validate(props, cards)
             .Match(

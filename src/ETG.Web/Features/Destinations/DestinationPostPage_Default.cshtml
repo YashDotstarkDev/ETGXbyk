@@ -56,6 +56,117 @@
 
         return result.ToString();
     }
+
+    private static System.Collections.Generic.List<string> ParseSchemaValues(
+        string block)
+    {
+        var values = new System.Collections.Generic.List<string>();
+
+        if (string.IsNullOrWhiteSpace(block))
+        {
+            return values;
+        }
+
+        var input = EscapeJsonStringLineBreaks(block);
+        var position = 0;
+
+        try
+        {
+            while (position < input.Length)
+            {
+                while (position < input.Length &&
+                       char.IsWhiteSpace(input[position]))
+                {
+                    position++;
+                }
+
+                if (position >= input.Length)
+                {
+                    break;
+                }
+
+                // Each schema must be a JSON object or array.
+                if (input[position] != '{' && input[position] != '[')
+                {
+                    values.Clear();
+                    return values;
+                }
+
+                var start = position;
+                var depth = 0;
+                var insideString = false;
+                var escaped = false;
+
+                for (; position < input.Length; position++)
+                {
+                    var character = input[position];
+
+                    if (insideString)
+                    {
+                        if (escaped)
+                        {
+                            escaped = false;
+                        }
+                        else if (character == '\\')
+                        {
+                            escaped = true;
+                        }
+                        else if (character == '"')
+                        {
+                            insideString = false;
+                        }
+
+                        continue;
+                    }
+
+                    if (character == '"')
+                    {
+                        insideString = true;
+                    }
+                    else if (character == '{' || character == '[')
+                    {
+                        depth++;
+                    }
+                    else if (character == '}' || character == ']')
+                    {
+                        depth--;
+
+                        if (depth == 0)
+                        {
+                            position++;
+                            break;
+                        }
+                    }
+                }
+
+                if (depth != 0 || insideString)
+                {
+                    values.Clear();
+                    return values;
+                }
+
+                var value = input.Substring(start, position - start);
+
+                using var document =
+                    System.Text.Json.JsonDocument.Parse(value);
+
+                values.Add(
+                    System.Text.Json.JsonSerializer.Serialize(
+                        document.RootElement,
+                        new System.Text.Json.JsonSerializerOptions
+                        {
+                            WriteIndented = true
+                        }));
+            }
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // Invalid JSON: render nothing for this block.
+            values.Clear();
+        }
+
+        return values;
+    }
 }
 
 @{
@@ -80,33 +191,7 @@
     @foreach (var block in blocks.Where(
         value => !string.IsNullOrWhiteSpace(value)))
     {
-        string? json = null;
-
-        try
-        {
-            var normalizedBlock = EscapeJsonStringLineBreaks(block);
-
-            using var document =
-                System.Text.Json.JsonDocument.Parse(normalizedBlock);
-
-            if (document.RootElement.ValueKind is
-                System.Text.Json.JsonValueKind.Object or
-                System.Text.Json.JsonValueKind.Array)
-            {
-                json = System.Text.Json.JsonSerializer.Serialize(
-                    document.RootElement,
-                    new System.Text.Json.JsonSerializerOptions
-                    {
-                        WriteIndented = true
-                    });
-            }
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            // Invalid JSON: render nothing.
-        }
-
-        if (json is not null)
+        foreach (var json in ParseSchemaValues(block))
         {
             @Html.Raw("\n<script type=\"application/ld+json\">\n")
             @Html.Raw(json)
@@ -163,7 +248,7 @@
 
     <div class="container text-white">
         <div class="tahiti-hero__content">
-            <span class="tahiti-hero__eyebrow"> 
+            <span class="tahiti-hero__eyebrow">
                 @pageModel.DestinationCampaignTitle
             </span>
 
@@ -228,7 +313,13 @@
     </section>
 }
 *@
+@if (Model.Tour?.Tours?.Any() == true)
+{
+    <div class="spacer"></div>
 
+    <partial name="Partial/Tour/_TourListing"
+             model="Model.Tour" />
+}
         <editable-area area-identifier="Zone1" />
 
 @* Helpful Information between Zone1 and Zone2. *@
@@ -247,16 +338,15 @@
     <section class="section-pad destination-helpful-section"
              aria-labelledby="destination-helpful-title">
         <div class="container">
-            <div class="row">
-                <div class="col-lg-10">
-                    <h2 id="destination-helpful-title"
-                        class="destination-helpful__title"
-                        style="text-transform: none;">
-                        Helpful Information
-                    </h2>
+            <div class="d-flex justify-content-between align-items-end mb-4 title-div">
+                <h2 id="destination-helpful-title"
+                    class="section-title">
+                    Helpful Information
+                </h2>
+            </div>
 
-                    <div class="accordion pkg-accordion"
-                         id="destinationHelpfulAccordion">
+            <div class="accordion"
+                 id="destinationHelpfulAccordion">
 
                         @if (hasWhenToVisit)
                         {
@@ -313,8 +403,6 @@
                                 </div>
                             </div>
                         }
-                    </div>
-                </div>
             </div>
         </div>
     </section>
@@ -353,7 +441,7 @@
                     <div class="section-title-line"></div>
                 </div>
 
-                <a href="/articles" class="view-all-btn">
+                <a href="/blog" class="view-all-btn">
                     View All
                 </a>
             </div>

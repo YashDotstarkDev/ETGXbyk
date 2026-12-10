@@ -109,7 +109,7 @@ public static class ServiceCollectionXperienceExtensions
                 options.Encoding = Encoding.UTF8;
                 options.TransferEncoding = TransferEncoding.QuotedPrintable;
             })
-
+            .Configure<SystemEmailOptions>(config.GetSection("SystemEmailOptions"))
             .AddHttpContextAccessor()
             .Configure<PdfSettings>(
                 config.GetSection(PdfSettings.SectionName))

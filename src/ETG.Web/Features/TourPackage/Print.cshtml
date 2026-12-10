@@ -1,4 +1,4 @@
-@using System
+​@using System
 @using System.Collections.Generic
 @using System.Linq
 @using CMS.ContentEngine
@@ -40,7 +40,8 @@
     var heroImageMediaFile = tour.TourHeroImage?
     .OfType<MediaFile>()
     .FirstOrDefault();
-    var heroImageUrl = heroImageMediaFile?.LegacyMediaFileAsset?.Url;
+    var heroMediaFile = heroImageMediaFile;
+    var heroImageUrl = heroMediaFile?.LegacyMediaFileAsset?.Url;
 
     if (string.IsNullOrWhiteSpace(heroImageUrl))
     {
@@ -52,13 +53,12 @@
             .ToList()
             ?? new List<ETG.Image>();
 
-        heroImageUrl = heroimages
+        heroMediaFile = heroimages
             .FirstOrDefault()?
             .ImageFilePath?
             .OfType<MediaFile>()
-            .FirstOrDefault()?
-            .LegacyMediaFileAsset?
-            .Url;
+            .FirstOrDefault();
+        heroImageUrl = heroMediaFile?.LegacyMediaFileAsset?.Url;
     }
     var tourMapImage = tour.TourMapImage?.OfType<MediaFile>().FirstOrDefault();
     var tourHeroImage = tour.TourHeroImage?.OfType<MediaFile>().FirstOrDefault();
@@ -101,7 +101,7 @@
         @if (!string.IsNullOrWhiteSpace(heroImageUrl))
         {
             <div class="pkgd-hero__slide">
-                <img src="@heroImageUrl" alt="hero-tour-image" />
+                <img src="@(heroMediaFile != null ? heroMediaFile.Imgixify(1200, 0, "max", "format,compress") : heroImageUrl)" alt="hero-tour-image" />
             </div>
         }
     </div>
@@ -402,7 +402,7 @@ else
                                                         <div class="inner-content">
                                                             <div class="image mt-4">
 
-                                                                <img src="@imageUrl"
+                                                                <img src="@itineraryImage.Imgixify(800, 0, "max", "format,compress")"
                                                                      alt="@itinerary.TourItineraryTitle" />
 
                                                                 <div class="grad"></div>
@@ -473,6 +473,17 @@ else
                                                         out review
                                                     );
 
+                                                    var hotelGuid = hotel.SystemFields?.ContentItemGUID ?? Guid.Empty;
+                                                    var hotelRoomUpgrades = (tour?.SelectedRoomUpgradeFolders ?? Enumerable.Empty<ETG.RoomUpgradeFolder>())
+                                                        .Where(f => f?.SelectedRoomUpgrades != null)
+                                                        .SelectMany(f => f.SelectedRoomUpgrades)
+                                                        .Where(u => u != null &&
+                                                                    hotelGuid != Guid.Empty &&
+                                                                    u.RoomUpgradeHotelGuid != null &&
+                                                                    u.RoomUpgradeHotelGuid.Any(h => h?.SystemFields?.ContentItemGUID == hotelGuid))
+                                                        .OrderBy(u => u.RoomUpgradeNumber)
+                                                        .ToList();
+
                                                     <div class="accordion-panel">
                                                         <div class="title active">
                                                             <div class="w-heading">
@@ -498,6 +509,10 @@ else
                                                                     }
                                                                     @hotel.HotelName
                                                                 </h3>
+                                                                @if (hotelRoomUpgrades.Any())
+                                                                {
+                                                                    <span class="label">Upgrade available</span>
+                                                                }
                                                             </div>
                                                             <i class="dropdown icon bi bi-chevron-down"></i>
                                                         </div>
@@ -536,7 +551,7 @@ else
                                                                     if (image != null)
                                                                     {
                                                                         <div class="image">
-                                                                            <img class="ls-is-cached lazyloaded" src="@image.LegacyMediaFileAsset?.Url" alt="@hotel.HotelName">
+                                                                            <img class="ls-is-cached lazyloaded" src="@image.Imgixify(800, 0, "max", "format,compress")" alt="@hotel.HotelName">
                                                                         </div>
                                                                     }
                                                                 }
@@ -547,19 +562,19 @@ else
                                                                     </div>
                                                                 }
                                                             </div>
-
-                                                            @foreach (var roomUpgradeFolder in tour.SelectedRoomUpgradeFolders)
+                                                            @if (hotelRoomUpgrades.Any())
                                                             {
-                                                                foreach (var roomUpgrade in roomUpgradeFolder.SelectedRoomUpgrades)
-                                                                {
-                                                                    <div class="inner-content transition hidden">
-                                                                        <h5 class="pkg-section-title">Tour Room Upgrades</h5>
-                                                                        @if (!string.IsNullOrWhiteSpace(roomUpgrade.RoomUpgradeTitle))
-                                                                        {
-                                                                            <p>
-                                                                                <strong>
-                                                                                    @roomUpgrade.RoomUpgradeTitle
-                                                                                </strong>
+                                                                <div class="inner-content transition hidden">
+                                                                    <h5 class="pkg-section-title">Room Upgrades</h5>
+                                                                    @foreach (var roomUpgrade in hotelRoomUpgrades)
+                                                                    {
+
+                                                                            @if (!string.IsNullOrWhiteSpace(roomUpgrade.RoomUpgradeTitle))
+                                                                            {
+                                                                                <p>
+                                                                                    <strong>
+                                                                                        @roomUpgrade.RoomUpgradeTitle
+                                                                                    </strong>
 
                                                                                 @if (!string.IsNullOrWhiteSpace(roomUpgrade.RoomUpgradeDescription))
                                                                                 {
@@ -603,9 +618,11 @@ else
                                                                                 </div>
                                                                             }
                                                                         </div>
-                                                                    </div>
+                                                                   
 
-                                                                }
+
+                                                                        }
+                                                                </div>
                                                             }
                                                         </div>
                                                     </div>
@@ -654,7 +671,7 @@ else
                                                             if (image != null)
                                                             {
                                                                 <div class="image">
-                                                                    <img src="@image.LegacyMediaFileAsset?.Url" alt="@optionalExtras.OptionalExtrasImageCaption">
+                                                                    <img src="@image.Imgixify(800, 0, "max", "format,compress")" alt="@optionalExtras.OptionalExtrasImageCaption">
                                                                 </div>
                                                             }
                                                         }
@@ -752,7 +769,7 @@ else
                                         @if (image?.LegacyMediaFileAsset?.Url != null)
                                         {
                                             <div class="partnership-logo-wrapper">
-                                                <img src="@image.LegacyMediaFileAsset.Url" alt="@partner.CTAImageImageAltText" class="partnership-logo">
+                                                <img src="@image.Imgixify(400, 0, "max", "format,compress")" alt="@partner.CTAImageImageAltText" class="partnership-logo">
                                             </div>
                                         }
                                     }

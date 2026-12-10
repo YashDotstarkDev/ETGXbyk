@@ -38,8 +38,10 @@
         </label>
 
         <select asp-for="ReasonGuid"
-                asp-items="Model.Reasons"
-                class="unsubscribe-form__select"
+                asp-items="Model.Reasons"`
+                class="unsubscribe-form__select tom-select enquire-tom-select"
+                data-placeholder="Select the reason"
+                data-allow-empty="true"
                 required>
             <option value="">Select the reason</option>
         </select>

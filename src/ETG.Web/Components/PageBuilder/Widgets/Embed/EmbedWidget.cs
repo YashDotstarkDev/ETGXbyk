@@ -33,9 +33,12 @@ public class EmbedWidget(IContentRetriever contentRetriever) : ViewComponent
     public async Task<IViewComponentResult> InvokeAsync(ComponentViewModel<EmbedWidgetProperties> cvm)
     {
         var props = cvm.Properties;
-        var embed = await contentRetriever
-            .RetrieveContentByGuids<EmbedContent>(props.SelectedEmbeds.Select(i => i.Identifier))
-            .TryFirst();
+        var embedGuids = (props.SelectedEmbeds ?? []).Select(i => i.Identifier).ToList();
+        var embed = embedGuids.Count > 0
+            ? await contentRetriever
+                .RetrieveContentByGuids<EmbedContent>(embedGuids)
+                .TryFirst()
+            : Maybe<EmbedContent>.None;
 
         return Validate(props, embed)
             .Match(
@@ -45,7 +48,7 @@ public class EmbedWidget(IContentRetriever contentRetriever) : ViewComponent
 
     private static Result<EmbedWidgetViewModel, ComponentErrorViewModel> Validate(EmbedWidgetProperties props, Maybe<EmbedContent> embed)
     {
-        if (props.SelectedEmbeds.FirstOrDefault() is null)
+        if (props.SelectedEmbeds?.FirstOrDefault() is null)
         {
             return Result.Failure<EmbedWidgetViewModel, ComponentErrorViewModel>(new ComponentErrorViewModel(NAME, ComponentType.Widget, "No embed has been selected."));
         }
@@ -134,7 +137,7 @@ public class EmbedWidgetViewModel
         HorizontalAlignment = props.HorizontalAlignmentParsed;
         ComponentWidth = props.ComponentWidthParsed;
 
-        Type = embed.EmbedContentType
+        Type = (embed.EmbedContentType ?? [])
             .TryFirst()
             .Map(tag =>
             {

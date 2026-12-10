@@ -60,5 +60,15 @@
       "enabled": true
     },
     "sourceMap": false
+  },
+  {
+    "outputFileName": "wwwroot/minified/js/traveldealsscript.min.js",
+    "inputFiles": [
+      "wwwroot/algolia/traveldealsscript.js"
+    ],
+    "minify": {
+      "enabled": true
+    },
+    "sourceMap": false
   }
 ]

@@ -4,7 +4,7 @@
 
 @if (Model != null && Model.Any())
 {
-    <div class="row g-4 justify-content-center">
+    <div class="row g-4 justify-content-start">
         @foreach (var article in Model)
         {
             var imageUrl = article.HeroImage.Imgixify(380, 214);

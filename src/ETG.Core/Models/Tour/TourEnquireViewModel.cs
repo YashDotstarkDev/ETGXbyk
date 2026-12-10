@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using TourContent = ETG.Core.Content.Tour;
 
 namespace ETG.Core.Models.Tour;
@@ -27,6 +27,8 @@ public sealed class TourEnquireFormViewModel
     public string PreferredContactMethod { get; set; } = "Email";
     public string Message { get; set; } = string.Empty;
     public bool SubscribeToNewsletter { get; set; }
+    // Honeypot field
+    public string Friend { get; set; } = string.Empty;
     public string TourCode { get; set; } = string.Empty;
     public string TourLink { get; set; } = string.Empty;
     public string TourName { get; set; } = string.Empty;

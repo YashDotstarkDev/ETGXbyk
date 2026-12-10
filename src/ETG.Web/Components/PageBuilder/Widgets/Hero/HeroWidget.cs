@@ -33,10 +33,13 @@ public class HeroWidget(IContentRetriever contentRetriever) : ViewComponent
     public async Task<IViewComponentResult> InvokeAsync(ComponentViewModel<HeroWidgetProperties> cvm)
     {
         var props = cvm.Properties;
+        var imageGuids = (props.SelectedImage ?? []).Select(i => i.Identifier).ToList();
 
-        var imageContent = await contentRetriever
-            .RetrieveContentByGuids<MediaFile>(props.SelectedImage.Select(i => i.Identifier))
-            .TryFirst();
+        var imageContent = imageGuids.Count > 0
+            ? await contentRetriever
+                .RetrieveContentByGuids<MediaFile>(imageGuids)
+                .TryFirst()
+            : Maybe<MediaFile>.None;
 
         return Validate(props, imageContent)
             .Match(
@@ -51,7 +54,7 @@ public class HeroWidget(IContentRetriever contentRetriever) : ViewComponent
             return Result.Failure<HeroWidgetViewModel, ComponentErrorViewModel>(new ComponentErrorViewModel(NAME, ComponentType.Widget, "No title has been set for this widget."));
         }
 
-        if (props.SelectedImage.FirstOrDefault() is null)
+        if (props.SelectedImage?.FirstOrDefault() is null)
         {
             return Result.Failure<HeroWidgetViewModel, ComponentErrorViewModel>(new ComponentErrorViewModel(NAME, ComponentType.Widget, "No image has been selected."));
         }

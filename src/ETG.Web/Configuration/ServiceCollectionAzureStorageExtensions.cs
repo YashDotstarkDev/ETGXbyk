@@ -31,20 +31,26 @@ public static class ServiceCollectionAzureStorageExtensions
         var azureSection = config.GetSection("AzureStorage");
         var isEnabled = azureSection.GetValue<bool>("Enabled", false);
 
-        if (!isEnabled)
+        // Bridge nested AzureStorage section to Kentico's expected CMSAzure keys in IConfiguration
+        var accountName = azureSection["AccountName"]
+            ?? azureSection["CMSAzureAccountName"]
+            ?? config["CMSAzureAccountName"];
+        var sharedKey = azureSection["SharedKey"]
+            ?? azureSection["CMSAzureSharedKey"]
+            ?? config["CMSAzureSharedKey"];
+
+        // Fall back to local file storage when Azure Storage is disabled or credentials are missing
+        if (!isEnabled || string.IsNullOrWhiteSpace(accountName) || string.IsNullOrWhiteSpace(sharedKey))
         {
             return services;
         }
 
-        // Bridge nested AzureStorage section to Kentico's expected CMSAzure keys in IConfiguration
-        var accountName = azureSection["AccountName"] ?? azureSection["CMSAzureAccountName"];
-        var sharedKey = azureSection["SharedKey"] ?? azureSection["CMSAzureSharedKey"];
         var blobEndPoint = azureSection["BlobEndPoint"] ?? azureSection["CMSAzureBlobEndPoint"];
         var containerName = azureSection["ContainerName"] ?? azureSection["CMSAzureContainerName"] ?? "etgfilescontainer";
         var publicContainer = azureSection["PublicContainer"] ?? azureSection["CMSAzurePublicContainer"];
 
-        if (!string.IsNullOrEmpty(accountName)) config["CMSAzureAccountName"] = accountName;
-        if (!string.IsNullOrEmpty(sharedKey)) config["CMSAzureSharedKey"] = sharedKey;
+        config["CMSAzureAccountName"] = accountName;
+        config["CMSAzureSharedKey"] = sharedKey;
         if (!string.IsNullOrEmpty(blobEndPoint)) config["CMSAzureBlobEndPoint"] = blobEndPoint;
         if (!string.IsNullOrEmpty(containerName)) config["CMSAzureContainerName"] = containerName;
         if (!string.IsNullOrEmpty(publicContainer)) config["CMSAzurePublicContainer"] = publicContainer;

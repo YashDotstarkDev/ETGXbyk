@@ -30,8 +30,10 @@ public class VideoWidget(IMediator mediator) : ViewComponent
     public async Task<IViewComponentResult> InvokeAsync(ComponentViewModel<VideoWidgetProperties> cvm)
     {
         var props = cvm.Properties;
-        var contentItemGUID = props.SelectedVideos.Select(i => i.Identifier).FirstOrDefault();
-        var video = await mediator.Send(new VideoContentByGUIDQuery(contentItemGUID));
+        var contentItemGUID = (props.SelectedVideos ?? []).Select(i => i.Identifier).FirstOrDefault();
+        var video = contentItemGUID != Guid.Empty
+            ? await mediator.Send(new VideoContentByGUIDQuery(contentItemGUID))
+            : Maybe<VideoContent>.None;
 
         return Validate(props, video)
             .Match(
@@ -42,7 +44,7 @@ public class VideoWidget(IMediator mediator) : ViewComponent
 
     private static Result<VideoWidgetViewModel, ComponentErrorViewModel> Validate(VideoWidgetProperties props, Maybe<VideoContent> video)
     {
-        if (props.SelectedVideos.FirstOrDefault() is null)
+        if (props.SelectedVideos?.FirstOrDefault() is null)
         {
             return Result.Failure<VideoWidgetViewModel, ComponentErrorViewModel>(new ComponentErrorViewModel(NAME, ComponentType.Widget, "No video has been selected."));
         }

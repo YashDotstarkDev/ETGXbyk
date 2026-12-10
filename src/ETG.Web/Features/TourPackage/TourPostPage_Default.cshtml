@@ -38,6 +38,15 @@
         ?? Enumerable.Empty<dynamic>();
     var destination = destinations.FirstOrDefault();
 
+    // Header location name priority: 1) TourPrimaryCountry  2) TourPrimaryCountryOverride  3) TourDepartureCity
+string headerLocationName = new[]
+{
+    (string?)destination?.DestinationName,
+    tour?.TourDepartureCity,
+    tour?.TourPrimaryCountryOverride
+    
+}.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x))?.Trim() ?? string.Empty;
+
 var reviews = Model.Reviews;
 double averageRating = Math.Clamp(reviews?.Totals.AverageRating ?? 0, 0, 5);
 int reviewCount = reviews?.Totals.ReviewCount ?? 0;
@@ -171,13 +180,13 @@ int emptyStars = 5 - fullStars - (halfStar ? 1 : 0);
 <partial name="~/Views/Shared/Partial/Tour/_TourHeroImageWithSlider.cshtml"
          model="tour" />
 
-@if (!string.IsNullOrWhiteSpace(destination?.DestinationName))
+@if (!string.IsNullOrWhiteSpace(headerLocationName))
 {
 
     <div class="pkg-header-wrapper border-top border-info border-2" style="background-color: #fff9fb;">
         <div class="container">
             <div class="d-flex justify-content-between align-items-center py-3 pkg-header-row">
-                <div class="pkg-title m-0">@(destination?.DestinationName ?? "") | Tour Code: <span class="text-pink">@(tour?.TourCode ?? "")</span></div>
+                <div class="pkg-title m-0">@headerLocationName | Tour Code: <span class="text-pink">@(tour?.TourCode ?? "")</span></div>
             </div>
         </div>
     </div>
@@ -865,9 +874,11 @@ else
 
                         </div>
                     }
-                    @if (tour.TourHasPeaceOfMindGuarantee)
+                    @if (tour.TourHasPeaceOfMindGuarantee == true &&
+                         tour.TourBookNowEnabled == true &&
+                         !string.IsNullOrWhiteSpace(tour.TourPeaceOfMindSection))
                     {
-                    <editable-area area-identifier="Zone1" />                        
+                        @Html.Raw(tour.TourPeaceOfMindSection)
                     }
 
                     @if (tour?.Selecteddocumentlinkfolders != null &&
@@ -912,6 +923,17 @@ else
                                                             out review
                                                         );
 
+                                                        var hotelGuid = hotel.SystemFields?.ContentItemGUID ?? Guid.Empty;
+                                                        var hotelRoomUpgrades = (tour?.SelectedRoomUpgradeFolders ?? Enumerable.Empty<ETG.RoomUpgradeFolder>())
+                                                            .Where(f => f?.SelectedRoomUpgrades != null)
+                                                            .SelectMany(f => f.SelectedRoomUpgrades)
+                                                            .Where(u => u != null &&
+                                                                        hotelGuid != Guid.Empty &&
+                                                                        u.RoomUpgradeHotelGuid != null &&
+                                                                        u.RoomUpgradeHotelGuid.Any(h => h?.SystemFields?.ContentItemGUID == hotelGuid))
+                                                            .OrderBy(u => u.RoomUpgradeNumber)
+                                                            .ToList();
+
                                                         <div class="accordion-panel">
                                                             <div class="title">
                                                                 <div class="w-heading">
@@ -937,6 +959,10 @@ else
                                                                         }
                                                                         @hotel.HotelName
                                                                     </h3>
+                                                                    @if (hotelRoomUpgrades.Any())
+                                                                    {
+                                                                        <span class="label">Upgrade available</span>
+                                                                    }
                                                                 </div>
                                                                 <i class="dropdown icon bi bi-chevron-down"></i>
                                                             </div>
@@ -959,30 +985,66 @@ else
                                                                     {
                                                                         @Html.Raw(hotel.HotelDetail)
                                                                     }
-                                                                    @if (hotel.HotelImage != null && hotel.HotelImage.Any())
+                                                                @if (hotel.HotelImage != null && hotel.HotelImage.Any())
+                                                                {
+                                                                    var hotelImages = new[]
                                                                     {
-                                                                        var image = hotel.HotelImage.FirstOrDefault() as ETG.Core.Content.MediaFile;
-                                                                        if (image != null)
-                                                                        {
-                                                                            <div class="image">
-                                                                            <img class="ls-is-cached lazyloaded" src="@image.Imgixify(600, 400)" srcset="@image.ImgixSrcset(600, 400, null)" width="600" height="400" alt="@hotel.HotelName" loading="lazy">
-                                                                            </div>
-                                                                        }
+                                                                        (Image: hotel.HotelImage?.FirstOrDefault() as ETG.Core.Content.MediaFile,  Caption: hotel.HotelCaption),
+                                                                        (Image: hotel.HotelImage2?.FirstOrDefault() as ETG.Core.Content.MediaFile, Caption: hotel.HotelCaption2),
+                                                                        (Image: hotel.HotelImage3?.FirstOrDefault() as ETG.Core.Content.MediaFile, Caption: hotel.HotelCaption3),
+                                                                        (Image: hotel.HotelImage4?.FirstOrDefault() as ETG.Core.Content.MediaFile, Caption: hotel.HotelCaption4)
                                                                     }
-                                                                    else
+                                                                    .Where(x => x.Image != null)
+                                                                    .Select(x => (
+                                                                        Image: x.Image,
+                                                                        Alt: string.IsNullOrWhiteSpace(x.Caption) ? hotel.HotelName : x.Caption))
+                                                                    .ToList();
+
+                                                                    if (hotelImages.Count == 1)
                                                                     {
-                                                                        <div class="hotel-image-placeholder">
-                                                                            @hotel.HotelName
+                                                                        var item = hotelImages[0];
+                                                                        <div class="image">
+                                                                            <img src="@item.Image.Imgixify(600, 400)"
+                                                                                 srcset="@item.Image.ImgixSrcset(600, 400, null)"
+                                                                                 width="600"
+                                                                                 height="400"
+                                                                                 alt="@item.Alt"
+                                                                                 loading="lazy">
                                                                         </div>
                                                                     }
+                                                                    else if (hotelImages.Count > 1)
+                                                                    {
+                                                                        <div class="hotel-image-gallery">
+                                                                            @foreach (var item in hotelImages)
+                                                                            {
+                                                                                <div class="image">
+                                                                                    <img src="@item.Image.Imgixify(600, 400)"
+                                                                                         srcset="@item.Image.ImgixSrcset(600, 400, null)"
+                                                                                         sizes="(min-width: 768px) 50vw, 100vw"
+                                                                                         width="600"
+                                                                                         height="400"
+                                                                                         alt="@item.Alt"
+                                                                                         loading="lazy">
+                                                                                </div>
+                                                                            }
+                                                                        </div>
+                                                                    }
+                                                                }
+                                                                @if (!string.IsNullOrWhiteSpace(hotel.HotelFacilities))
+                                                                {
+                                                                    <div class="hotel-facilities mt-3">
+                                                                        @Html.Raw(hotel.HotelFacilities)
+                                                                    </div>
+                                                                }
                                                                 </div>
 
-                                                                @foreach (var roomUpgradeFolder in tour.SelectedRoomUpgradeFolders)
-                                                                {
-                                                                    foreach (var roomUpgrade in roomUpgradeFolder.SelectedRoomUpgrades)
+                                                            @if (hotelRoomUpgrades.Any())
+                                                            {
+                                                                <div class="inner-content transition hidden" style="display: block !important;">
+                                                                    <h5 class="pkg-section-title">Room Upgrades</h5>
+                                                                    @foreach (var roomUpgrade in hotelRoomUpgrades)
                                                                     {
-                                                                        <div class="inner-content transition hidden" style="display: block !important;">
-                                                                            <h5 class="pkg-section-title">Tour Room Upgrades</h5>
+
                                                                             @if (!string.IsNullOrWhiteSpace(roomUpgrade.RoomUpgradeTitle))
                                                                             {
                                                                                 <p>
@@ -1006,7 +1068,7 @@ else
                                                                                 if (image != null)
                                                                                 {
                                                                                     <div class="image">
-                                                                                    <img class="ls-is-cached lazyloaded" src="@image.Imgixify(600, 400)" srcset="@image.ImgixSrcset(600, 400, null)" width="600" height="400" alt="@roomUpgrade.RoomUpgradeTitle" loading="lazy">
+                                                                                        <img class="ls-is-cached lazyloaded" src="@image.Imgixify(600, 400)" srcset="@image.ImgixSrcset(600, 400, null)" width="600" height="400" alt="@roomUpgrade.RoomUpgradeTitle" loading="lazy">
                                                                                     </div>
                                                                                 }
                                                                             }
@@ -1028,14 +1090,15 @@ else
                                                                                 {
                                                                                     <div class="item">
                                                                                         <svg class="svg-inline--fa fa-circle-dollar icon" aria-hidden="true" focusable="false" data-prefix="fal" data-icon="circle-dollar" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" data-fa-i2svg=""><path fill="currentColor" d="M480 256A224 224 0 1 0 32 256a224 224 0 1 0 448 0zM0 256a256 256 0 1 1 512 0A256 256 0 1 1 0 256zM272 120l0 23c13.5 1 26.6 4.6 39.6 8.3c1.5 .4 3.1 .9 4.6 1.3c8.5 2.4 13.5 11.2 11.2 19.7s-11.2 13.5-19.7 11.2c-2.4-.7-4.8-1.4-7.2-2.1c-7.5-2.2-15.2-4.4-22.9-5.5c-19.1-2.8-36.6-.4-49.3 5.1c-12.9 5.6-18.6 13.1-19.8 19.5c-1.8 9.8 2.1 16.5 10.2 21.7c10.6 6.8 26.5 11.3 45.8 16.8l.3 .1c17.7 5 38.9 11.1 54.3 21.7c19 13 27.8 33.8 23.6 56.5c-4 21.6-18.9 36-37.8 43.6c-9.9 4-21.1 6.3-33.1 6.9l0 24.2c0 8.8-7.2 16-16 16s-16-7.2-16-16l0-25.9c-8.1-1.3-21.8-5.2-32.4-8.4c-6.9-2.1-13.8-4.3-20.7-6.5c-8.4-2.8-12.9-11.8-10.2-20.2s11.8-12.9 20.2-10.2c6.6 2.2 13.2 4.3 19.9 6.3c11.2 3.4 22.7 6.6 28.1 7.4c19.8 2.9 36.5 1.3 48-3.4c11.2-4.5 16.8-11.3 18.3-19.7c1.9-10.5-1.5-18.4-10.2-24.4c-12-8.2-26.8-12.3-40.9-16.2c-2.3-.6-4.7-1.3-6.9-1.9c-17.1-4.8-37-10.5-51.7-19.9c-8.1-5.2-15.7-12.1-20.5-21.7c-4.9-9.8-6.2-20.8-4-32.8c3.8-20.7 20-35.1 38.6-43.1c7.4-3.2 15.6-5.6 24.3-7.1l0-24.5c0-8.8 7.2-16 16-16s16 7.2 16 16z"></path></svg>
-                                                                                        <p>Prices are dynamic based on travel dates. Please proceed to <a href="#" class="js-scrollto-book-now">Book Now</a> or <a href="/enquire?tour=@tour.TourCode" target="_blank">Contact Us</a> for details.</p>
+                                                                                        <p>Prices are dynamic based on travel dates. Please <a href="/enquire?tour=@tour.TourCode" target="_blank">Contact Us</a> for further details.</p>
                                                                                     </div>
                                                                                 }
                                                                             </div>
-                                                                        </div>
 
-                                                                    }
-                                                                }
+
+                                                                        }
+                                                                </div>
+                                                            }
                                                             </div>
                                                         </div>
                                                     }
@@ -1084,17 +1147,16 @@ else
                                                             var image = optionalExtras.OptionalExtrasImage.FirstOrDefault() as ETG.Core.Content.MediaFile;
                                                             if (image != null)
                                                             {
-                                                                <div class="image">
+                                                                <div class="image position-relative">
                                                                     <img class="ls-is-cached lazyloaded" src="@image.Imgixify(600, 400)" srcset="@image.ImgixSrcset(600, 400, null)" width="600" height="400" alt="@optionalExtras.OptionalExtrasImageCaption" loading="lazy">
+                                                              @if(!string.IsNullOrWhiteSpace(optionalExtras.OptionalExtrasImageCaption))
+                                                                {
+                                                                <div class="caption">
+                                                                    @optionalExtras.OptionalExtrasImageCaption
+                                                                </div>
+                                                                }
                                                                 </div>
                                                             }
-                                                        }
-
-                                                        @if (!string.IsNullOrWhiteSpace(optionalExtras.OptionalExtrasImageCaption))
-                                                        {
-                                                        <p>
-                                                            @optionalExtras.OptionalExtrasImageCaption
-                                                        </p>
                                                         }
 
                                                         <div class="icons-listing">
@@ -1129,7 +1191,7 @@ else
                                                             else{
                                                             <div class="item">
                                                                 <svg class="svg-inline--fa fa-circle-dollar icon" aria-hidden="true" focusable="false" data-prefix="fal" data-icon="circle-dollar" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" data-fa-i2svg=""><path fill="currentColor" d="M480 256A224 224 0 1 0 32 256a224 224 0 1 0 448 0zM0 256a256 256 0 1 1 512 0A256 256 0 1 1 0 256zM272 120l0 23c13.5 1 26.6 4.6 39.6 8.3c1.5 .4 3.1 .9 4.6 1.3c8.5 2.4 13.5 11.2 11.2 19.7s-11.2 13.5-19.7 11.2c-2.4-.7-4.8-1.4-7.2-2.1c-7.5-2.2-15.2-4.4-22.9-5.5c-19.1-2.8-36.6-.4-49.3 5.1c-12.9 5.6-18.6 13.1-19.8 19.5c-1.8 9.8 2.1 16.5 10.2 21.7c10.6 6.8 26.5 11.3 45.8 16.8l.3 .1c17.7 5 38.9 11.1 54.3 21.7c19 13 27.8 33.8 23.6 56.5c-4 21.6-18.9 36-37.8 43.6c-9.9 4-21.1 6.3-33.1 6.9l0 24.2c0 8.8-7.2 16-16 16s-16-7.2-16-16l0-25.9c-8.1-1.3-21.8-5.2-32.4-8.4c-6.9-2.1-13.8-4.3-20.7-6.5c-8.4-2.8-12.9-11.8-10.2-20.2s11.8-12.9 20.2-10.2c6.6 2.2 13.2 4.3 19.9 6.3c11.2 3.4 22.7 6.6 28.1 7.4c19.8 2.9 36.5 1.3 48-3.4c11.2-4.5 16.8-11.3 18.3-19.7c1.9-10.5-1.5-18.4-10.2-24.4c-12-8.2-26.8-12.3-40.9-16.2c-2.3-.6-4.7-1.3-6.9-1.9c-17.1-4.8-37-10.5-51.7-19.9c-8.1-5.2-15.7-12.1-20.5-21.7c-4.9-9.8-6.2-20.8-4-32.8c3.8-20.7 20-35.1 38.6-43.1c7.4-3.2 15.6-5.6 24.3-7.1l0-24.5c0-8.8 7.2-16 16-16s16 7.2 16 16z"></path></svg>
-                                                                <p>Prices are dynamic based on travel dates. Please proceed to <a href="#" class="js-scrollto-book-now">Book Now</a> or <a href="/enquire?tour=@tour.TourCode" target="_blank">Contact Us</a> for details.</p>
+                                                                <p>Prices are dynamic based on travel dates. Please <a href="/enquire?tour=@tour.TourCode" target="_blank">Contact Us</a> for further details.</p>
                                                             </div>
                                                             }
                                                         </div>

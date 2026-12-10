@@ -157,6 +157,6 @@ public class ArticlePageViewModel
 {
     public string Title { get; init; } = "";
     public string Description { get; init; } = "";
-    public string ViewAllUrl { get; init; } = "/articles";
+    public string ViewAllUrl { get; init; } = "/blog";
     public IEnumerable<ArticleViewModel> RelatedArticles { get; init; } = [];
 }

@@ -1,4 +1,4 @@
-﻿import { validateCaptcha } from "./recaptcha.js";
+import { validateCaptcha } from "./recaptcha.js";
 
 document.querySelectorAll("[data-unsubscribe-form]").forEach(form => {
     if (form.dataset.initialized === "true") {
@@ -53,6 +53,10 @@ document.querySelectorAll("[data-unsubscribe-form]").forEach(form => {
         }
 
         submitting = true;
+        const saveButton = form.querySelector('button[value="save"]');
+        if (saveButton) {
+            saveButton.disabled = true;
+        }
 
         let timer;
 
@@ -84,6 +88,9 @@ document.querySelectorAll("[data-unsubscribe-form]").forEach(form => {
         } finally {
             if (timer !== undefined) {
                 window.clearTimeout(timer);
+            }
+            if (saveButton) {
+                saveButton.disabled = false;
             }
         }
     });

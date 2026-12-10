@@ -49,7 +49,7 @@ public class RelatedBlogsWidget(
 
         IReadOnlyList<BlogPostPage> pages;
 
-        if (props.DataSourceParsed == RelatedBlogsDataSource.Manual && props.SelectedPosts.Any())
+        if (props.DataSourceParsed == RelatedBlogsDataSource.Manual && props.SelectedPosts?.Any() == true)
         {
             // ── Manual selection ──────────────────────────────────────────────────────
             // ContentItemReference.Identifier is the ContentItemGUID (NOT WebPageItemGUID).
@@ -101,7 +101,7 @@ public class RelatedBlogsWidget(
             var author = content.BlogPostContentAuthor?.FirstOrDefault();
 
             IEnumerable<Tag> tags = [];
-            if (props.ShowTags && content.BlogPostContentBlogCategory.Any())
+            if (props.ShowTags && content.BlogPostContentBlogCategory?.Any() == true)
             {
                 var tagGuids = content.BlogPostContentBlogCategory.Select(t => t.Identifier);
                 tags = await taxonomyRetriever.RetrieveTags(tagGuids, "en");

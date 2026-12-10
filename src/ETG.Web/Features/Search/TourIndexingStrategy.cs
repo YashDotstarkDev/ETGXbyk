@@ -1,4 +1,4 @@
-﻿using Algolia.Search.Models.Settings;
+using Algolia.Search.Models.Settings;
 using CMS.ContentEngine;
 using CMS.DataEngine;
 using CMS.Websites;
@@ -10,10 +10,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using ETG.Web.Services.Tour;
 using Microsoft.Extensions.DependencyInjection;
 using ETG.Web;
+using ETGBooking;
 
 namespace ETG.Web.Features.Search;
 
@@ -120,8 +122,9 @@ public class TourIndexingStrategy(
 
         if (contentItemId == 0) return null;
 
-        // 1. Primary Query: Depth 4 to retrieve SelectedImageFolders (Tour -> ImageFolder -> Image -> MediaFile -> Asset)
-        var depth4Query = new ContentItemQueryBuilder()
+        // OPTIMIZATION: Query with depth 1. TourHeroImage and primary taxonomies are direct linked items.
+        // Depth 1 avoids massive recursive joins across all 17 relations of ETG.Tour (which caused 30s SQL execution timeouts).
+        var tourQuery = new ContentItemQueryBuilder()
            .ForContentType("ETG.Tour", cfg =>
            {
                if (!string.IsNullOrEmpty(channelName))
@@ -129,36 +132,30 @@ public class TourIndexingStrategy(
                    cfg.ForWebsite(channelName);
                }
                cfg.Where(w => w.WhereEquals("ContentItemID", contentItemId))
-                  .WithLinkedItems(4)
+                  .WithLinkedItems(1)
                   .TopN(1);
            });
 
         IEnumerable<ETG.Core.Content.Tour> results;
         try
         {
-            results = await queryExecutor.GetMappedWebPageResult<ETG.Core.Content.Tour>(depth4Query, BackgroundQueryOptions);
+            results = await queryExecutor.GetMappedWebPageResult<ETG.Core.Content.Tour>(tourQuery, BackgroundQueryOptions);
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "TourIndex: Depth 4 query failed for ContentItemID {ContentItemId}. Retrying with depth 2 fallback.", contentItemId);
-
-            var depth2Query = new ContentItemQueryBuilder()
-               .ForContentType("ETG.Tour", cfg =>
-               {
-                   if (!string.IsNullOrEmpty(channelName))
-                   {
-                       cfg.ForWebsite(channelName);
-                   }
-                   cfg.Where(w => w.WhereEquals("ContentItemID", contentItemId))
-                      .WithLinkedItems(2)
-                      .TopN(1);
-               });
-
-            results = await queryExecutor.GetMappedWebPageResult<ETG.Core.Content.Tour>(depth2Query, BackgroundQueryOptions);
+            logger.LogWarning(ex, "TourIndex: Query failed for ContentItemID {ContentItemId}.", contentItemId);
+            return null;
         }
 
         var tour = results.FirstOrDefault();
         if (tour is null) return null;
+
+        // Kentico 13 Parity: Exclude hidden cabin upgrade tours (TourIsUpgrade == 2 or "HiddenUpgradeTour")
+        if (!string.IsNullOrEmpty(tour.TourIsUpgrade) &&
+            (tour.TourIsUpgrade.Trim() == "2" || tour.TourIsUpgrade.Trim().Equals("HiddenUpgradeTour", StringComparison.OrdinalIgnoreCase)))
+        {
+            return null;
+        }
 
         string url = treePath.ToLowerInvariant();
 
@@ -188,6 +185,28 @@ public class TourIndexingStrategy(
                     else if (heroAsset.Metadata != null)
                     {
                         imageUrl = $"/getContentAsset/{heroAsset.Metadata.Identifier}/{heroAsset.Metadata.Name}";
+                    }
+                }
+                else if (heroItem is not MediaFile)
+                {
+                    // If heroItem is an ETG.Image or reference whose MediaFile wasn't loaded at depth 1, resolve directly
+                    var heroGuid = (heroItem as IContentItemFieldsSource)?.SystemFields?.ContentItemGUID ?? Guid.Empty;
+                    if (heroGuid != Guid.Empty)
+                    {
+                        try
+                        {
+                            var imgQuery = new ContentItemQueryBuilder()
+                                .ForContentType("ETG.Image", cfg => cfg.Where(w => w.WhereEquals("ContentItemGUID", heroGuid)).WithLinkedItems(1).TopN(1));
+                            var imgResults = await queryExecutor.GetMappedWebPageResult<ETG.Image>(imgQuery, BackgroundQueryOptions);
+                            var img = imgResults.FirstOrDefault();
+                            var mf = img?.ImageFilePath?.OfType<MediaFile>().FirstOrDefault() ?? img?.ImageFilePath?.FirstOrDefault() as MediaFile;
+                            var a = mf?.LegacyMediaFileAsset;
+                            if (a != null)
+                            {
+                                imageUrl = !string.IsNullOrWhiteSpace(a.Url) ? a.Url.TrimStart('~') : (a.Metadata != null ? $"/getContentAsset/{a.Metadata.Identifier}/{a.Metadata.Name}" : "");
+                            }
+                        }
+                        catch { }
                     }
                 }
             }
@@ -287,33 +306,53 @@ public class TourIndexingStrategy(
 
         using var scope = serviceProvider.CreateScope();
         var tourPricingService = scope.ServiceProvider.GetRequiredService<ITourPricingService>();
-        var priceResult = await tourPricingService.GetPriceAsync(tour);
+
+        TourPricingResult? priceResult = null;
+        if (!string.IsNullOrWhiteSpace(tour.TourCode))
+        {
+            if ((DateTime.UtcNow - _bulkPriceCacheTime).TotalMinutes >= 3 || _bulkPriceCache.Count == 0)
+            {
+                await EnsureBulkPricesLoadedAsync(tourPricingService, channelName);
+            }
+
+            if (_bulkPriceCache.TryGetValue(tour.TourCode, out var cachedPrice))
+            {
+                priceResult = cachedPrice;
+            }
+        }
+
+        priceResult ??= await tourPricingService.GetPriceAsync(tour);
 
         int originalPrice = priceResult.OriginalPrice;
         int currentPrice = priceResult.CurrentPrice;
 
-        // Fallback: If priceResult is 0, check if the tour has a CMS package/cabin price in the database
-        if (currentPrice <= 0)
+        // Fallback: If priceResult is still 0 (e.g. CMS-priced tour whose depth-2 SelectedTourPricings wasn't loaded at depth 1),
+        // resolve CMS lowest price from DB and apply active promotions inside TourIndexingStrategy so TourPricingService stays untouched.
+        
+        if (currentPrice <= 0 && !HasAnyBookingPrice(tour.TourCode))
         {
             int cmsPrice = GetCmsLowestPrice(tour.TourCode);
             if (cmsPrice > 0)
             {
                 originalPrice = cmsPrice;
-                currentPrice = cmsPrice;
+                currentPrice = await ApplyPromotionFallbackAsync(scope.ServiceProvider, tour, cmsPrice);
             }
         }
 
-        // Kentico 13 Parity: Exclude tours that have no price or expired pricing from Algolia search
-        if (currentPrice <= 0)
+
+        // K13 parity: if the tour has any enabled BookingPrice rows (all expired), exclude it instead of falling back to CMS pricing.
+        if (currentPrice <= 0 && HasAnyBookingPrice(tour.TourCode))
         {
             return null;
         }
 
-        var isOnSale = IsTourOnSale(contentItemId, priceResult);
-        var hasDiscount = isOnSale || priceResult.HasDiscount || (originalPrice > 0 && currentPrice < originalPrice);
+        var hasPriceDiscount = priceResult.HasDiscount || (originalPrice > 0 && currentPrice < originalPrice);
+        var isOnSale = IsTourOnSale(contentItemId, hasPriceDiscount);
+
+        var hasDiscount = isOnSale || hasPriceDiscount;
         var discountAmount = priceResult.DiscountAmount > 0
             ? priceResult.DiscountAmount
-            : (hasDiscount && originalPrice > currentPrice ? originalPrice - currentPrice : 0);
+            : (hasPriceDiscount ? originalPrice - currentPrice : 0);
 
         string tourUrl = string.Empty;
         try
@@ -393,7 +432,6 @@ public class TourIndexingStrategy(
             [FIELD_TRAVEL_STYLES] = new JArray(travelStyleNames),
             [FIELD_PRICE_INCLUSIONS] = new JArray(priceInclusionsList),
             [FIELD_MORE_OPTIONS] = new JArray(moreOptions),
-            ["BookNow"] = tour.TourBookNowEnabled,
             ["FreedomOfChoice"] = tour.TourHasFreedomOfChoice,
             ["PeaceOfMind"] = tour.TourHasPeaceOfMindGuarantee,
             ["SafeTravel"] = tour.TourHasSafeTravel,
@@ -409,6 +447,107 @@ public class TourIndexingStrategy(
         return [jObject];
     }
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, TourPricingResult> _bulkPriceCache = new(StringComparer.OrdinalIgnoreCase);
+    private static DateTime _bulkPriceCacheTime = DateTime.MinValue;
+    private static readonly SemaphoreSlim _bulkPriceSemaphore = new(1, 1);
+
+    private async Task EnsureBulkPricesLoadedAsync(ITourPricingService tourPricingService, string? channelName)
+    {
+        if (_bulkPriceCache.Count > 0 && (DateTime.UtcNow - _bulkPriceCacheTime).TotalMinutes < 3)
+        {
+            return;
+        }
+
+        await _bulkPriceSemaphore.WaitAsync();
+        try
+        {
+            if (_bulkPriceCache.Count > 0 && (DateTime.UtcNow - _bulkPriceCacheTime).TotalMinutes < 3)
+            {
+                return;
+            }
+
+            var allToursQuery = new ContentItemQueryBuilder()
+                .ForContentType("ETG.Tour", cfg =>
+                {
+                    if (!string.IsNullOrEmpty(channelName))
+                    {
+                        cfg.ForWebsite(channelName);
+                    }
+                    cfg.WithLinkedItems(1);
+                });
+
+            var allTours = await queryExecutor.GetMappedWebPageResult<ETG.Core.Content.Tour>(allToursQuery, BackgroundQueryOptions);
+            var bulkPrices = await tourPricingService.GetPricesBulkAsync(allTours);
+
+            if (bulkPrices != null && bulkPrices.Count > 0)
+            {
+                _bulkPriceCache.Clear();
+                foreach (var kvp in bulkPrices)
+                {
+                    _bulkPriceCache[kvp.Key] = kvp.Value;
+                }
+                _bulkPriceCacheTime = DateTime.UtcNow;
+                logger.LogInformation("TourIndex: Successfully pre-loaded bulk pricing for {Count} tours via GetPricesBulkAsync.", bulkPrices.Count);
+            }
+            else
+            {
+                _bulkPriceCacheTime = DateTime.UtcNow;
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "TourIndex: Failed to pre-load bulk prices via GetPricesBulkAsync.");
+            _bulkPriceCacheTime = DateTime.UtcNow;
+        }
+        finally
+        {
+            _bulkPriceSemaphore.Release();
+        }
+    }
+
+    private static HashSet<string>? _bookingPriceTourCodes;
+    private static DateTime _bookingPriceTourCodesCacheTime = DateTime.MinValue;
+    private static readonly object _bookingPriceTourCodesLock = new();
+
+    private static bool HasAnyBookingPrice(string? tourCode)
+    {
+        if (string.IsNullOrWhiteSpace(tourCode)) return false;
+
+        lock (_bookingPriceTourCodesLock)
+        {
+            if (_bookingPriceTourCodes == null || (DateTime.UtcNow - _bookingPriceTourCodesCacheTime).TotalMinutes >= 10)
+            {
+                var codes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                try
+                {
+                    const string sql = @"
+SELECT DISTINCT BookingPriceTourCode
+FROM ETG_BookingPrice
+WHERE BookingPriceTourCode IS NOT NULL
+  AND (IsEnabled = 1 OR IsEnabled IS NULL)
+  AND BookingPriceTwinSharePrice > 0";
+
+                    using var reader = ConnectionHelper.ExecuteReader(sql, null, QueryTypeEnum.SQLQuery, System.Data.CommandBehavior.Default);
+                    while (reader.Read())
+                    {
+                        var code = reader.GetValue(0)?.ToString();
+                        if (!string.IsNullOrWhiteSpace(code))
+                        {
+                            codes.Add(code);
+                        }
+                    }
+                }
+                catch
+                {
+                }
+
+                _bookingPriceTourCodes = codes;
+                _bookingPriceTourCodesCacheTime = DateTime.UtcNow;
+            }
+
+            return _bookingPriceTourCodes.Contains(tourCode);
+        }
+    }
     private static HashSet<int>? _onSaleContentItemIds;
     private static DateTime _onSaleCacheTime = DateTime.MinValue;
     private static readonly object _onSaleLock = new();
@@ -433,13 +572,13 @@ SELECT
     MIN(v.Price) AS LowestPrice
 FROM ETG_Tour t
 JOIN CMS_ContentItemCommonData cd ON t.ContentItemDataCommonDataID = cd.ContentItemCommonDataID
-CROSS APPLY OPENJSON(t.SelectedTourPricingFolders) WITH (Identifier UNIQUEIDENTIFIER '$.Identifier') f_guid
+CROSS APPLY OPENJSON(CASE WHEN ISJSON(t.SelectedTourPricingFolders) = 1 THEN t.SelectedTourPricingFolders ELSE '[]' END) WITH (Identifier UNIQUEIDENTIFIER '$.Identifier') f_guid
 JOIN CMS_ContentItem ci_f ON ci_f.ContentItemGUID = f_guid.Identifier
-JOIN CMS_ContentItemCommonData cd_f ON cd_f.ContentItemCommonDataContentItemID = ci_f.ContentItemID AND cd_f.ContentItemCommonDataIsLatest = 1
+JOIN CMS_ContentItemCommonData cd_f ON cd_f.ContentItemCommonDataContentItemID = ci_f.ContentItemID AND cd_f.ContentItemCommonDataVersionStatus = 2
 JOIN ETG_TourPricingFolder pf ON pf.ContentItemDataCommonDataID = cd_f.ContentItemCommonDataID
-CROSS APPLY OPENJSON(pf.SelectedTourPricings) WITH (Identifier UNIQUEIDENTIFIER '$.Identifier') p_guid
+CROSS APPLY OPENJSON(CASE WHEN ISJSON(pf.SelectedTourPricings) = 1 THEN pf.SelectedTourPricings ELSE '[]' END) WITH (Identifier UNIQUEIDENTIFIER '$.Identifier') p_guid
 JOIN CMS_ContentItem ci_p ON ci_p.ContentItemGUID = p_guid.Identifier
-JOIN CMS_ContentItemCommonData cd_p ON cd_p.ContentItemCommonDataContentItemID = ci_p.ContentItemID AND cd_p.ContentItemCommonDataIsLatest = 1
+JOIN CMS_ContentItemCommonData cd_p ON cd_p.ContentItemCommonDataContentItemID = ci_p.ContentItemID AND cd_p.ContentItemCommonDataVersionStatus = 2
 JOIN ETG_TourPricing p ON p.ContentItemDataCommonDataID = cd_p.ContentItemCommonDataID
 CROSS APPLY (
     SELECT CASE 
@@ -454,7 +593,7 @@ CROSS APPLY (
         )
     END AS Price
 ) v
-WHERE cd.ContentItemCommonDataIsLatest = 1
+WHERE cd.ContentItemCommonDataVersionStatus = 2
   AND v.Price > 0
 GROUP BY t.TourCode";
 
@@ -470,12 +609,13 @@ GROUP BY t.TourCode";
                                 _cmsPriceCache[code] = Convert.ToInt32(row[1]);
                             }
                         }
-                        _cmsPriceCacheTime = DateTime.UtcNow;
                     }
+                    _cmsPriceCacheTime = DateTime.UtcNow;
                 }
                 catch
                 {
-                    // Ignore fallback error
+                    // Ignore fallback error and record cache time to avoid retry storms
+                    _cmsPriceCacheTime = DateTime.UtcNow;
                 }
             }
         }
@@ -501,13 +641,16 @@ GROUP BY t.TourCode";
             try
             {
                 const string sql = @"
-SELECT cd.ContentItemCommonDataContentItemID
+SELECT DISTINCT cd.ContentItemCommonDataContentItemID
 FROM ETG_Tour t
 JOIN CMS_ContentItemCommonData cd ON t.ContentItemDataCommonDataID = cd.ContentItemCommonDataID
 JOIN CMS_ContentItem ci ON t.TourDiscountAndOffer LIKE '%' + CAST(ci.ContentItemGUID AS VARCHAR(50)) + '%'
 JOIN CMS_ContentItemCommonData cd_d ON cd_d.ContentItemCommonDataContentItemID = ci.ContentItemID
 JOIN ETG_DiscountAndOffer d ON d.ContentItemDataCommonDataID = cd_d.ContentItemCommonDataID
-WHERE d.DiscountIsOnSaleNow = 1 AND (d.DiscountExpiry IS NULL OR d.DiscountExpiry >= GETDATE())";
+WHERE cd.ContentItemCommonDataIsLatest = 1
+  AND cd_d.ContentItemCommonDataIsLatest = 1
+  AND d.DiscountIsOnSaleNow = 1
+  AND (d.DiscountExpiry IS NULL OR d.DiscountExpiry > CAST(GETDATE() AS DATE))";
 
                 var ds = ConnectionHelper.ExecuteQuery(sql, null, QueryTypeEnum.SQLQuery);
                 if (ds != null && ds.Tables.Count > 0)
@@ -532,9 +675,128 @@ WHERE d.DiscountIsOnSaleNow = 1 AND (d.DiscountExpiry IS NULL OR d.DiscountExpir
         }
     }
 
-    private bool IsTourOnSale(int contentItemId, TourPricingResult priceResult)
+    private sealed record CachedPromotion(
+        HashSet<string> PackageCodes,
+        HashSet<string> Destinations,
+        double PercentDiscount,
+        int DollarDiscount)
     {
-        if (priceResult.HasDiscount) return true;
+        public bool Matches(string? tourCode, IReadOnlyCollection<string> destinationIds)
+        {
+            if (!string.IsNullOrWhiteSpace(tourCode) && PackageCodes.Contains(tourCode))
+                return true;
+
+            if (destinationIds.Any(id => Destinations.Contains(id)))
+                return true;
+
+            return false;
+        }
+
+        public int CalculateDiscountedPrice(int grossPriceAud)
+        {
+            if (DollarDiscount > 0)
+            {
+                int discounted = grossPriceAud - DollarDiscount;
+                return discounted > 0 ? discounted : grossPriceAud;
+            }
+
+            if (PercentDiscount > 0)
+            {
+                int discounted = (int)Math.Round(grossPriceAud * (1.0 - (PercentDiscount * 0.01)));
+                return discounted > 0 ? discounted : grossPriceAud;
+            }
+
+            return grossPriceAud;
+        }
+    }
+
+    private static List<CachedPromotion>? _activePromotionsCache;
+    private static DateTime _activePromotionsCacheTime = DateTime.MinValue;
+    private static readonly SemaphoreSlim _promoSemaphore = new(1, 1);
+
+    private async Task<int> ApplyPromotionFallbackAsync(IServiceProvider scopedProvider, ETG.Core.Content.Tour tour, int grossPriceAud)
+    {
+        if (grossPriceAud <= 0) return grossPriceAud;
+
+        try
+        {
+            var promotions = await GetCachedActivePromotionsAsync(scopedProvider);
+            if (promotions.Count == 0) return grossPriceAud;
+
+            var destinationIds = GetTourDestinationIds(tour);
+            var matched = promotions.FirstOrDefault(p => p.Matches(tour.TourCode, destinationIds));
+            return matched != null ? matched.CalculateDiscountedPrice(grossPriceAud) : grossPriceAud;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "TourIndex: Failed to apply promotion fallback for Tour {TourCode}", tour.TourCode);
+            return grossPriceAud;
+        }
+    }
+
+    private static async Task<List<CachedPromotion>> GetCachedActivePromotionsAsync(IServiceProvider scopedProvider)
+    {
+        if (_activePromotionsCache != null && (DateTime.UtcNow - _activePromotionsCacheTime).TotalMinutes < 3)
+        {
+            return _activePromotionsCache;
+        }
+
+        await _promoSemaphore.WaitAsync();
+        try
+        {
+            if (_activePromotionsCache != null && (DateTime.UtcNow - _activePromotionsCacheTime).TotalMinutes < 3)
+            {
+                return _activePromotionsCache;
+            }
+
+            var promotionProvider = scopedProvider.GetRequiredService<IInfoProvider<PromotionInfo>>();
+            var today = DateTime.Today;
+            var rows = await promotionProvider.Get()
+                .WhereEmpty(nameof(PromotionInfo.PromotionPromoCode))
+                .WhereLessOrEquals(nameof(PromotionInfo.PromotionFromDate), today)
+                .WhereGreaterOrEquals(nameof(PromotionInfo.PromotionToDate), today)
+                .GetEnumerableTypedResultAsync();
+
+            var list = rows
+                .Where(p => IsBlankValue(p.PromotionEmailDomains))
+                .Where(p => !IsBlankValue(p.PromotionPackageCodes) || !IsBlankValue(p.PromotionDestinations))
+                .Select(p => new CachedPromotion(
+                    ParsePromoValues(p.PromotionPackageCodes),
+                    ParsePromoValues(p.PromotionDestinations),
+                    p.PromotionPercentDiscount,
+                    p.PromotionDollarDiscount))
+                .Where(p => p.PercentDiscount > 0 || p.DollarDiscount > 0)
+                .ToList();
+
+            _activePromotionsCache = list;
+            _activePromotionsCacheTime = DateTime.UtcNow;
+            return list;
+        }
+        finally
+        {
+            _promoSemaphore.Release();
+        }
+    }
+
+    private static List<string> GetTourDestinationIds(ETG.Core.Content.Tour tour) =>
+        tour.TourPrimaryCountry?
+            .Where(item => item != null && item.WebPageGuid != Guid.Empty)
+            .Select(item => item.WebPageGuid.ToString())
+            .ToList() ?? [];
+
+    private static HashSet<string> ParsePromoValues(string? values) =>
+        string.IsNullOrWhiteSpace(values)
+            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : values.Split(new[] { ',', ';', '|', '\r', '\n', '\t', ' ' },
+                    StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    private static bool IsBlankValue(string? value) =>
+        string.IsNullOrWhiteSpace(value) || value.Trim() == "-";
+
+    private bool IsTourOnSale(int contentItemId, bool hasPriceDiscount)
+    {
+        if (hasPriceDiscount) return true;
         if (contentItemId <= 0) return false;
 
         return GetOnSaleContentItemIds().Contains(contentItemId);

@@ -1,4 +1,138 @@
-﻿
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using SelectPdf;
+
+namespace ETG.Web.Features.TourPackage.Pdf;
+
+public sealed class PDFGenerator : IPDFGenerator
+{
+    private readonly PdfSettings _settings;
+    private readonly ILogger<PDFGenerator> _logger;
+
+    public PDFGenerator(
+        IOptions<PdfSettings> options,
+        ILogger<PDFGenerator> logger)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(logger);
+
+        _settings = options.Value ?? new PdfSettings();
+        _logger = logger;
+    }
+
+    public Task<MemoryStream> GeneratePdfFromHtmlAsync(
+        string html,
+        string baseUrl,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(html))
+        {
+            throw new ArgumentException(
+                "HTML cannot be empty.",
+                nameof(html));
+        }
+
+        if (string.IsNullOrWhiteSpace(baseUrl))
+        {
+            throw new ArgumentException(
+                "Base URL cannot be empty.",
+                nameof(baseUrl));
+        }
+
+        return Task.Run(
+            () => GenerateInternal(html, baseUrl, cancellationToken),
+            cancellationToken);
+    }
+
+    private MemoryStream GenerateInternal(
+        string html,
+        string baseUrl,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        _logger.LogInformation(
+            "Starting PDF generation with SelectPdf. BaseUrl: {BaseUrl}",
+            baseUrl);
+
+        if (string.IsNullOrWhiteSpace(_settings.LicenseKey))
+        {
+            throw new InvalidOperationException(
+                "SelectPdf license key is missing. Configure Pdf:LicenseKey.");
+        }
+
+        GlobalProperties.LicenseKey = _settings.LicenseKey;
+
+        var converter = new HtmlToPdf();
+
+        // Match K13 ETG.PDF\PDFGenerator.cs options.
+        converter.Options.JavaScriptEnabled = true;
+        converter.Options.ExternalLinksEnabled = true;
+        converter.Options.DisplayCutText = true;
+        converter.Options.DisplayFooter = false;
+        converter.Options.DisplayHeader = false;
+        converter.Options.DrawBackground = true;
+        converter.Options.InternalLinksEnabled = true;
+        converter.Options.EmbedFonts = true;
+        converter.Options.KeepImagesTogether = true;
+        converter.Options.JpegCompressionEnabled = true;
+        converter.Options.KeepTextsTogether = true;
+        converter.Options.PageBreaksEnhancedAlgorithm = true;
+        converter.Options.MarginTop = _settings.MarginTop;
+        converter.Options.MarginBottom = _settings.MarginBottom;
+        converter.Options.MarginLeft = _settings.MarginLeft;
+        converter.Options.MarginRight = _settings.MarginRight;
+        converter.Options.MinPageLoadTime = _settings.MinPageLoadTime > 0 ? _settings.MinPageLoadTime : 3;
+        converter.Options.MaxPageLoadTime = 60;
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        PdfDocument? doc = null;
+        var stream = new MemoryStream();
+
+        try
+        {
+            doc = converter.ConvertHtmlString(html, baseUrl);
+
+            doc.Save(stream);
+            stream.Position = 0;
+
+            _logger.LogInformation(
+                "PDF generated successfully with SelectPdf. Pages: {Pages}, Size: {Size} bytes",
+                doc.Pages.Count,
+                stream.Length);
+
+            return stream;
+        }
+        catch (OperationCanceledException)
+        {
+            stream.Dispose();
+
+            _logger.LogWarning(
+                "PDF generation cancelled.");
+
+            throw;
+        }
+        catch (Exception ex)
+        {
+            stream.Dispose();
+
+            _logger.LogError(
+                ex,
+                "Error generating PDF from HTML with SelectPdf. BaseUrl: {BaseUrl}",
+                baseUrl);
+
+            throw;
+        }
+        finally
+        {
+            doc?.Close();
+        }
+    }
+}
+
+/*
+// Legacy ABCpdf implementation commented out for reference / rollback.
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using WebSupergoo.ABCpdf12;
@@ -81,12 +215,17 @@ public sealed class PDFGenerator : IPDFGenerator
             doc.HtmlOptions.Engine = EngineType.Chrome86;
             doc.HtmlOptions.Media = MediaType.Print;
             doc.HtmlOptions.BrowserWidth = 1200;
+            doc.HtmlOptions.BaseURI = baseUrl;
 
             doc.HtmlOptions.Timeout = Math.Max(
                 _settings.MinPageLoadTime * 1000,
-                20000);
+                90000);
 
             doc.HtmlOptions.AddLinks = true;
+            doc.HtmlOptions.UseScript = false;
+            doc.HtmlOptions.UseVideo = false;
+            doc.HtmlOptions.AddMovies = false;
+            doc.HtmlOptions.IgnoreCertificateErrors = true;
 
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -163,3 +302,4 @@ public sealed class PDFGenerator : IPDFGenerator
         }
     }
 }
+*/

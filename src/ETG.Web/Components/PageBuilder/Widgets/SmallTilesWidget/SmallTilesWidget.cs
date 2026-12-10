@@ -194,28 +194,34 @@ public class SmallTilesWidgetProperties : BaseWidgetProperties
             .Parse(Theme, TileThemeOptions.SmallCards);
 
     [TextInputComponent(
+     Label = "Card Brightness",
+     ExplanationText = "Enter the required brightness of cards between 0-100",
+     Order = 4)]
+    public string Brightness { get; set; } = "50";
+
+    [TextInputComponent(
         Label = "Section ID",
         ExplanationText = "Optional HTML anchor ID.",
-        Order = 4)]
+        Order = 5)]
     public string SectionId { get; set; } = string.Empty;
 
     [TextAreaComponent(
     Label = "Short Description",
     ExplanationText = "Optional text shown under the heading.",
-    Order = 5)]
+    Order = 6)]
     public string ShortDescription { get; set; } = string.Empty;
 
     [TextInputComponent(
         Label = "CTA Button Text",
         ExplanationText = "Text on the button. Defaults to View All.",
-        Order = 6)]
+        Order = 7)]
     public string CtaButtonText { get; set; } = "View All";
 
     [WebPageSelectorComponent(
         Label = "CTA Button URL",
         ExplanationText = "Optional. Select the page the button links to. If empty, the button expands the remaining tiles.",
         MaximumPages = 1,
-        Order = 7)]
+        Order = 8)]
     public IEnumerable<WebPageRelatedItem> CtaButtonUrl { get; set; } = [];
 }
 
@@ -255,6 +261,7 @@ public class SmallTilesWidgetViewModel : BaseWidgetViewModel
     public string ShortDescription { get; }
     public string CtaButtonText { get; }
     public string CtaButtonUrl { get; }
+    public string Brightness { get; set; }
 
     public SmallTilesWidgetViewModel(
         SmallTilesWidgetProperties props,
@@ -270,5 +277,6 @@ public class SmallTilesWidgetViewModel : BaseWidgetViewModel
             ? "View All"
             : props.CtaButtonText;
         CtaButtonUrl = ctaButtonUrl;
+        Brightness = props.Brightness; 
     }
 }

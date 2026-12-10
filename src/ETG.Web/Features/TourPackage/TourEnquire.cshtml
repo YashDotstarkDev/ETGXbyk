@@ -31,9 +31,15 @@
         <div class="row g-5">
             <!-- Left Column: Form -->
             <div class="col-lg-8 pe-lg-5">
-                <form id="tourEnquireForm" class="contact-form needs-validation" action="/enquire/submit" method="post">
+                <form id="tourEnquireForm" class="contact-form needs-validation" action="/enquire/submit" method="post" novalidate>
 
                     @Html.AntiForgeryToken()
+
+                    <!-- Honeypot -->
+                    <div style="display:none;" aria-hidden="true">
+                        <input asp-for="Form.Friend" tabindex="-1" autocomplete="off" />
+                    </div>
+
                     <input asp-for="Form.TourCode" type="hidden" />
                     <input asp-for="Form.TourName" type="hidden" />
                     <input asp-for="Form.TourLink" type="hidden" />
@@ -110,13 +116,11 @@
                         </div>
                     </div>
                     <div class="mb-4">
-                        <label asp-for="Form.Message" class="form-label">Questions or comments <span class="text-pink">*</span></label>
+                        <label asp-for="Form.Message" class="form-label">Questions or comments</label>
                         <textarea asp-for="Form.Message"
                                   id="tourMessage"
                                   class="form-control contact-input"
-                                  rows="5"
-                                  required></textarea>
-                        <div class="invalid-feedback">Please enter your questions or comments.</div>
+                                  rows="5"></textarea>
                     </div>
 
                     <div class="mb-4 form-check mt-3">
@@ -267,12 +271,6 @@
                 }
             }
 
-            // 4. Message
-            if (!message.value.trim()) {
-                showFieldError(message, "Please enter your questions or comments.");
-                isValid = false;
-            }
-
             return isValid;
         }
 
@@ -285,7 +283,10 @@
                 return;
             }
 
-            if (submitButton) submitButton.disabled = true;
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.classList.add("is-loading");
+            }
 
             try {
                 const { validateCaptcha } = await import('@Url.Content("~/js/recaptcha.js")');
@@ -296,7 +297,10 @@
                 }
                 HTMLFormElement.prototype.submit.call(form);
             } catch (err) {
-                if (submitButton) submitButton.disabled = false;
+                if (submitButton) {
+                    submitButton.disabled = false;
+                    submitButton.classList.remove("is-loading");
+                }
                 HTMLFormElement.prototype.submit.call(form);
             }
         });

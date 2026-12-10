@@ -12,6 +12,7 @@ import {
     ButtonColor,
     ButtonSize,
     ButtonType,
+    Dialog,
     Icon,
     Pagination,
     Select,
@@ -92,6 +93,16 @@ interface SaveEnquiryResult {
     item?: EnquiryItem;
     errors: string[];
     updatedField?: string;
+    notificationMessage?: string;
+    emailWarning?: boolean;
+}
+interface PendingInlineChange {
+    itemId: number;
+    enquiryLabel: string;
+    field: "status" | "consultant";
+    currentLabel: string;
+    nextValue: string;
+    nextLabel: string;
 }
 interface DeleteEnquiryArguments {
     itemId: number;
@@ -223,6 +234,8 @@ const EnquiryScreen = ({ editMode }: { editMode: boolean }) => {
     const choicesRequest = useRef("");
     const inlineLocks = useRef(new Set<string>());
     const [inlineUpdating, setInlineUpdating] = useState<Set<string>>(new Set());
+    const [pendingChange, setPendingChange] = useState<PendingInlineChange | null>(null);
+    const [confirmingChange, setConfirmingChange] = useState(false);
     const [items, setItems] = useState<EnquiryItem[]>([]);
     const [totalCount, setTotalCount] = useState(0);
     const [page, setPage] = useState(1);
@@ -359,6 +372,10 @@ const EnquiryScreen = ({ editMode }: { editMode: boolean }) => {
                     return item;
                 }));
             }
+            if (response.notificationMessage) {
+                setMessageSuccess(!response.emailWarning);
+                setMessage(response.notificationMessage);
+            }
         },
     });
     const updateManagement = async (itemId: number, field: string, value: string) => {
@@ -380,15 +397,38 @@ const EnquiryScreen = ({ editMode }: { editMode: boolean }) => {
             });
         }
     };
+    const confirmInlineChange = async () => {
+        if (!pendingChange || confirmingChange) return;
+        const change = pendingChange;
+        setConfirmingChange(true);
+        try {
+            await updateManagement(change.itemId, change.field, change.nextValue);
+        } finally {
+            setConfirmingChange(false);
+            setPendingChange(null);
+        }
+    };
     const renderStatus = (item: EnquiryItem, edit: boolean) => (
         <div className="enquiry-status-select">
             <Select id={edit ? "enquiry-status" : `enquiry-status-${item.itemId}`}
                 aria-label={`Status for enquiry ${item.itemId}`} value={item.status || "New"}
-                disabled={busy || !management || inlineUpdating.has(`${item.itemId}:status`)} maxContentHeight="320px"
+                disabled={busy || !management || inlineUpdating.has(`${item.itemId}:status`) || confirmingChange} maxContentHeight="320px"
                 onChange={value => {
-                    if (!value || value === (item.status || "New")) return;
-                    if (edit) updateEditor("status", value);
-                    else void updateManagement(item.itemId, "status", value);
+                    const currentStatus = item.status || "New";
+                    if (!value || value === currentStatus) return;
+                    if (edit) {
+                        updateEditor("status", value);
+                    } else {
+                        const customerName = `${item.firstName} ${item.lastName}`.trim();
+                        setPendingChange({
+                            itemId: item.itemId,
+                            enquiryLabel: customerName ? `Enquiry #${item.itemId} (${customerName})` : `Enquiry #${item.itemId}`,
+                            field: "status",
+                            currentLabel: currentStatus,
+                            nextValue: value,
+                            nextLabel: value,
+                        });
+                    }
                 }}>
                 {item.status && !management?.statuses.includes(item.status) &&
                     <MenuItem value={item.status} primaryLabel={`${item.status} (legacy)`} />}
@@ -405,12 +445,27 @@ const EnquiryScreen = ({ editMode }: { editMode: boolean }) => {
         return <div className="enquiry-consultant-select">
             <Select id={edit ? "enquiry-assignedUserGuid" : `enquiry-consultant-${item.itemId}`}
                 aria-label={`Consultant for enquiry ${item.itemId}`} value={selected}
-                disabled={busy || !management || (edit && choicesLoading) || (!edit && inlineUpdating.has(`${item.itemId}:consultant`))} maxContentHeight="320px"
+                disabled={busy || !management || (edit && choicesLoading) || (!edit && (inlineUpdating.has(`${item.itemId}:consultant`) || confirmingChange))} maxContentHeight="320px"
                 onChange={value => {
                     const next = value ?? "";
                     if (next.toLowerCase() === current.toLowerCase()) return;
-                    if (edit) updateEditor("assignedUserGuid", next);
-                    else void updateManagement(item.itemId, "consultant", next);
+                    if (edit) {
+                        updateEditor("assignedUserGuid", next);
+                    } else {
+                        const customerName = `${item.firstName} ${item.lastName}`.trim();
+                        const currentLabel = item.consultantName || "Unassigned";
+                        const nextLabel = next
+                            ? (options.find(x => x.value.toLowerCase() === next.toLowerCase())?.label ?? "Selected consultant")
+                            : "Unassigned";
+                        setPendingChange({
+                            itemId: item.itemId,
+                            enquiryLabel: customerName ? `Enquiry #${item.itemId} (${customerName})` : `Enquiry #${item.itemId}`,
+                            field: "consultant",
+                            currentLabel,
+                            nextValue: next,
+                            nextLabel,
+                        });
+                    }
                 }}>
                 <MenuItem value="" primaryLabel={edit && choicesLoading ? "Loading consultants…" : "Select"} />
                 {current && !options.some(x => x.value.toLowerCase() === current.toLowerCase()) &&
@@ -436,7 +491,12 @@ const EnquiryScreen = ({ editMode }: { editMode: boolean }) => {
             return;
         }
         if (response.item) setEditorItem(response.item);
-        setMessage("");
+        if (response.notificationMessage) {
+            setMessageSuccess(!response.emailWarning);
+            setMessage(response.notificationMessage);
+        } else {
+            setMessage("");
+        }
         setRefreshVersion((current) => current + 1);
     };
     const updateCommand = usePageCommand<SaveEnquiryResult, SaveEnquiryArguments>(
@@ -1083,6 +1143,57 @@ const EnquiryScreen = ({ editMode }: { editMode: boolean }) => {
             >
                 <div style={{ width: tableScrollWidth, height: 1 }} />
             </div>
+            <Dialog
+                isOpen={pendingChange !== null}
+                isDismissable={!confirmingChange}
+                actionInProgress={confirmingChange}
+                headline={
+                    pendingChange?.field === "status"
+                        ? "Confirm status change"
+                        : pendingChange?.nextValue
+                          ? "Confirm consultant assignment"
+                          : "Confirm removing consultant"
+                }
+                headerCloseButton={{ tooltipText: "Close" }}
+                onClose={() => {
+                    if (!confirmingChange) setPendingChange(null);
+                }}
+                confirmAction={{
+                    label: "CONFIRM",
+                    disabled: confirmingChange,
+                    inProgress: confirmingChange,
+                    onClick: () => void confirmInlineChange(),
+                }}
+                cancelAction={{
+                    label: "CANCEL",
+                    disabled: confirmingChange,
+                    onClick: () => setPendingChange(null),
+                }}
+            >
+                {pendingChange && (
+                    pendingChange.field === "status" ? (
+                        <p style={{ margin: 0, lineHeight: 1.5 }}>
+                            Are you sure you want to change the status for{" "}
+                            <strong>{pendingChange.enquiryLabel}</strong> from{" "}
+                            <strong>{pendingChange.currentLabel}</strong> to{" "}
+                            <strong>{pendingChange.nextLabel}</strong>?
+                        </p>
+                    ) : pendingChange.nextValue ? (
+                        <p style={{ margin: 0, lineHeight: 1.5 }}>
+                            Are you sure you want to assign{" "}
+                            <strong>{pendingChange.nextLabel}</strong> as the consultant for{" "}
+                            <strong>{pendingChange.enquiryLabel}</strong>? A notification email
+                            will be sent to the selected consultant.
+                        </p>
+                    ) : (
+                        <p style={{ margin: 0, lineHeight: 1.5 }}>
+                            Are you sure you want to remove the assigned consultant (
+                            <strong>{pendingChange.currentLabel}</strong>) from{" "}
+                            <strong>{pendingChange.enquiryLabel}</strong>?
+                        </p>
+                    )
+                )}
+            </Dialog>
         </div>
     );
 };

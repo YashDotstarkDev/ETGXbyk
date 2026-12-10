@@ -17,17 +17,23 @@
 
 
 @if (Model is not null)
-
 {
+    var heading = Model.Heading?.Trim() ?? string.Empty;
+    var words = heading.Split(
+        (char[]?)null,
+        StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    var headingBeforeLastWord = words.Length > 1
+        ? string.Join(" ", words.Take(words.Length - 1))
+        : heading;
+    var pinkWord = words.Length > 1 ? words[^1] : string.Empty;
 
     <vc:bread-crumb />
-    <section class="hero tahiti-hero"
-             aria-label="@($"{Model.Heading} hero banner")">
+    <section class="blogs-hero position-relative"
+             style="min-height: 420px; display: flex; align-items: flex-end; overflow: hidden;"
+             aria-label="@($"{heading} hero banner")">
 
         @if (!string.IsNullOrWhiteSpace(Model.HeroImageUrl))
-
         {
-
             <picture>
                 <source media="(max-width: 767px)"
                         srcset="@Model.HeroImageUrl.ImgixSrcset(768, 960, null)"
@@ -37,24 +43,32 @@
                      srcset="@Model.HeroImageUrl.ImgixSrcset(1920, 600, new[] { 1 })"
                      alt="@Model.HeroImageAlt"
                      width="1920"
-                     height="600"
+                     height="600"ntincentivent
                      loading="eager"
                      fetchpriority="high"
                      decoding="async"
-                     class="hero-bg" />
+                     class="position-absolute w-100 h-100 object-fit-cover"
+                     style="top: 0; left: 0; z-index: 0;" />
             </picture>
         }
 
+        <div class="position-absolute w-100 h-100"
+             style="top: 0; left: 0; background: linear-gradient(0deg, rgba(0, 0, 0, 0.70) 0%, rgba(0, 0, 0, 0.35) 50%, rgba(0, 0, 0, 0.20) 100%); z-index: 1;"></div>
 
-        <div class="hero-overlay tahiti-hero__overlay"></div><div class="container text-white">
-        <div class="tahiti-hero__content">
-            <h1 class="tahiti-hero__title">
-                @Model.Heading
-
-            </h1>
+        <div class="container position-relative text-center text-white" style="z-index: 2; padding: 30px 20px;">
+            @if (!string.IsNullOrWhiteSpace(heading))
+            {
+                <h1 class="display-3 fw-bold mb-3 hero-heading"
+                    style="text-shadow: 0 2px 10px rgba(0,0,0,0.2); font-size:50px;">
+                    @headingBeforeLastWord
+                    @if (words.Length > 1)
+                    {
+                        <text> </text><span class="text-pink" style="font-family: 'Plus Jakarta Sans', sans-serif;">@pinkWord</span>
+                    }
+                </h1>
+            }
         </div>
-    </div>
-</section>
+    </section>
 }
 
 <editable-area area-identifier="Content" />

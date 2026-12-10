@@ -75,7 +75,7 @@
 
         <div class="cta-overlay"></div>
 
-        <div class="container cta-content text-white">
+        <div class="container cta-content text-white" style="max-width:900px;">
             <div class="cta-h-inner">
 
                 <!-- Left: heading + phones -->
@@ -168,10 +168,10 @@ else
 
         <div class="cta-overlay"></div>
 
-        <div class="container text-center text-white cta-content">
+        <div class="container text-center text-white cta-content" style="max-width:900px;">
             @if (!string.IsNullOrWhiteSpace(Model.Heading))
             {
-                <div class="display-5 fw-bold">
+                <div class="display-5 fw-bold" style="margin-bottom:18px;">
                     @Html.Raw(headingHtml)
                 </div>
             }

@@ -41,7 +41,8 @@ namespace ETG.ContactTags
                 null,
                 null)
             {
-                TouchCacheDependencies = true
+                TouchCacheDependencies = true,
+                DefaultOrderBy = "ContactTagsID ASC"
             };
 
         /// <summary>
@@ -166,6 +167,9 @@ namespace ETG.ContactTags
                     ItemGUID = Guid.NewGuid();
                 }
 
+                // Sync SQL Server IDENTITY seed with actual DB max ID before insert.
+                SyncIdentitySeedFromDatabase();
+
                 // First save: SQL Server generates ContactTagsID.
                 Provider.Set(this);
 
@@ -183,6 +187,38 @@ namespace ETG.ContactTags
             ItemModifiedWhen = now;
 
             Provider.Set(this);
+        }
+
+        private static void SyncIdentitySeedFromDatabase()
+        {
+            if (!ConnectionHelper.ConnectionAvailable)
+            {
+                return;
+            }
+
+            const string syncSql = """
+                IF EXISTS (
+                    SELECT 1
+                    FROM sys.identity_columns
+                    WHERE object_id = OBJECT_ID('dbo.ETG_ContactTags')
+                      AND last_value IS NOT NULL
+                )
+                BEGIN
+                    DECLARE @MaxId INT = ISNULL(
+                        (SELECT MAX(ContactTagsID) FROM dbo.ETG_ContactTags WITH (UPDLOCK, HOLDLOCK)),
+                        0);
+                    DECLARE @ReseedSql NVARCHAR(200) =
+                        N'DBCC CHECKIDENT (''dbo.ETG_ContactTags'', RESEED, '
+                        + CAST(@MaxId AS NVARCHAR(20))
+                        + N') WITH NO_INFOMSGS;';
+                    EXEC sp_executesql @ReseedSql;
+                END
+                """;
+
+            ConnectionHelper.ExecuteNonQuery(
+                syncSql,
+                null,
+                QueryTypeEnum.SQLQuery);
         }
 
         /// <summary>

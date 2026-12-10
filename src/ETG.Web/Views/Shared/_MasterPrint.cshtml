@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
     <title>PDF generation template for Package Detail</title>
+    <link href="https://fonts.googleapis.com/css?family=Lato:400,700,900|Raleway:900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.icomoon.io/39161/ETGP0001EntireTravelGroup/style.css?c3unwu" />
     <link rel="stylesheet" href="~/vendor/bootstrap/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/vendor/bootstrap-icons.min.css" />
     <link href="~/minified/css/pdf-generation.min.css" rel="stylesheet" asp-append-version="true" />
@@ -48,17 +50,46 @@
             display: none !important;
         }
 
+        .print-logo .logo-container {
+            display: -webkit-flex;
+            display: flex;
+            -webkit-align-items: center;
+            align-items: center;
+            -webkit-justify-content: space-between;
+            justify-content: space-between;
+            width: 100%;
+        }
+
+        .btn-enquire {
+            background: #CA568E !important;
+            background-color: #CA568E !important;
+            color: #ffffff !important;
+            display: inline-block;
+            padding: 10px 22px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 13px;
+            text-transform: uppercase;
+            text-decoration: none;
+        }
+
+        .text-white {
+            color: #ffffff !important;
+        }
+
         .pkgd-hero__titlebar {
             position: absolute;
             bottom: 0;
             left: 0;
             right: 0;
             padding: 16px 20px;
-            background: linear-gradient(transparent, rgba(0,0,0,0.6));
+            background: -webkit-linear-gradient(top, rgba(0,0,0,0), rgba(0,0,0,0.65));
+            background: linear-gradient(transparent, rgba(0,0,0,0.65));
         }
 
         .pkgd-hero__titlebar h1 {
             font-size: 22px !important;
+            color: #ffffff !important;
             margin: 0;
         }
 
@@ -93,9 +124,10 @@
             color: #333;
         }
 
-        /* Pink text */
+        /* Pink text & section underlines */
         .text-pink { color: #CA568E !important; }
         .link-pink { color: #CA568E !important; }
+        .pkg-section-title::after { background: #CA568E !important; }
 
         /* Section titles */
         /* .pkg-section-title {
@@ -160,22 +192,29 @@
         }
 
         /* Hotel accordion */
-        .hotels .accordion-panel {
+        html.pdf-generation-template .package-hotels .ui.styled.accordion .accordion-panel {
             border: 1px solid #ddd;
-            margin-bottom: 8px;
+            margin-bottom: 10px;
             border-radius: 4px;
             overflow: hidden;
         }
 
-        .hotels .accordion-panel .title {
-            background: #f8f0f4;
-            padding: 8px 12px;
+        html.pdf-generation-template .package-hotels .ui.styled.accordion .accordion-panel .title {
+            background-color: #f8f0f4 !important;
+            padding: 10px 14px !important;
             font-weight: 600;
+            font-size: 12px;
+            page-break-after: avoid;
+            break-after: avoid;
+        }
+
+        html.pdf-generation-template .package-hotels .ui.styled.accordion .accordion-panel .content {
+            padding: 0 !important;
             font-size: 12px;
         }
 
-        .hotels .accordion-panel .content {
-            padding: 10px 12px;
+        html.pdf-generation-template .package-hotels .ui.styled.accordion .accordion-panel .content .inner-content {
+            padding: 12px 14px !important;
             font-size: 12px;
         }
 
@@ -229,11 +268,24 @@
         }
 
         /* Additional Information boxes */
+        #pkg-additional .row {
+            margin-left: -8px !important;
+            margin-right: -8px !important;
+        }
+
+        #pkg-additional .row > .col-md-6 {
+            padding-left: 8px !important;
+            padding-right: 8px !important;
+            box-sizing: border-box;
+        }
+
         .additional-info-box {
             position: static !important;
             height: auto !important;
             min-height: 0 !important;
+            background-color: #888888 !important;
             background-image: none !important;
+            color: #ffffff !important;
             padding: 10px 14px;
             margin-bottom: 8px;
         }

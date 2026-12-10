@@ -355,18 +355,40 @@
         function (renderOptions, isFirstRender) {
             const { items, refine } = renderOptions;
             const viewSelect = document.getElementById('viewFilter');
+            if (!viewSelect) return;
 
-            if (isFirstRender && viewSelect) {
-                viewSelect.addEventListener('change', function () {
-                    refine(parseInt(this.value, 10));
-                });
+            if (isFirstRender) {
+                if (typeof window.TomSelect !== 'undefined' && !viewSelect.tomselect) {
+                    const ts = new window.TomSelect(viewSelect, {
+                        controlInput: null,
+                        create: false,
+                        searchField: [],
+                        maxOptions: 50,
+                        wrapperClass: 'ts-wrapper sort-view-ts-wrapper sort-view-ts-wrapper--view'
+                    });
+                    ts.on('change', function (val) {
+                        if (viewSelect._isSyncing) return;
+                        refine(parseInt(val, 10));
+                    });
+                } else {
+                    viewSelect.addEventListener('change', function () {
+                        refine(parseInt(this.value, 10));
+                    });
+                }
             }
 
             // Keep the select in sync with the current hitsPerPage
-            if (viewSelect) {
-                const currentItem = items.find(i => i.isRefined);
-                if (currentItem) {
-                    viewSelect.value = currentItem.value.toString();
+            const currentItem = items.find(i => i.isRefined);
+            if (currentItem) {
+                const nextVal = currentItem.value.toString();
+                if (viewSelect.tomselect) {
+                    if (viewSelect.tomselect.getValue() !== nextVal) {
+                        viewSelect._isSyncing = true;
+                        viewSelect.tomselect.setValue(nextVal, true);
+                        viewSelect._isSyncing = false;
+                    }
+                } else {
+                    viewSelect.value = nextVal;
                 }
             }
         }
@@ -430,10 +452,7 @@
                 item(hit) {
                     let articleUrl = '#';
                     if (hit.url) {
-                        const cleanUrl = hit.url.replace(/\/+$/, '');
-                        const segments = cleanUrl.split('/').filter(Boolean);
-                        const slug = segments.length > 0 ? segments[segments.length - 1] : '';
-                        articleUrl = slug ? ('/' + slug) : (hit.url.startsWith('/') ? hit.url : '/' + hit.url);
+                         articleUrl = hit.url.startsWith('/') ? hit.url : '/' + hit.url;
                     }
 
                     // Format date: "MMM dd, yyyy" (e.g. "Aug 04, 2026")

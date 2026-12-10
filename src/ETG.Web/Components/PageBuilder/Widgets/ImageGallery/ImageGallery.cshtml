@@ -85,22 +85,23 @@
                     }
                 </div>
                 <div class="gj-mosaic-row-bottom">
-                    <div class="gj-cell gj-cell--f" data-lb>
-                        @if (images.Count > 5)
-                        {
+                    @if (images.Count > 5)
+                    {
+                        <div class="gj-cell gj-cell--f" data-lb>
                             <img loading="lazy"
-                                 src="@images[5].Imgixify(895, 501)"
-                                 srcset="@images[5].ImgixSrcset(895, 501, null)"
-                                 sizes="(max-width: 480px) 340px, (max-width: 768px) 859px, 895px"
-                                 width="895"
-                                 height="501"
-                                 alt="@images[5].LegacyMediaFileTitle"
-                                 class="gj-mosaic-img">
-                        }
-                    </div>
-                    <div class="gj-cell gj-cell--g" data-lb>
-                        @if (images.Count > 6)
+                            src="@images[5].Imgixify(895, 501)"
+                            srcset="@images[5].ImgixSrcset(895, 501, null)"
+                            sizes="(max-width: 480px) 340px, (max-width: 768px) 859px, 895px"
+                            width="895"
+                            height="501"
+                            alt="@images[5].LegacyMediaFileTitle"
+                            class="gj-mosaic-img">
+
+                        </div>
+                    }
+                    @if (images.Count > 6)
                         {
+                    <div class="gj-cell gj-cell--g" data-lb>
                             <img loading="lazy"
                                  src="@images[6].Imgixify(895, 501)"
                                  srcset="@images[6].ImgixSrcset(895, 501, null)"
@@ -109,8 +110,9 @@
                                  height="501"
                                  alt="@images[6].LegacyMediaFileTitle"
                                  class="gj-mosaic-img">
-                        }
                     </div>
+                    }
+
                 </div>
             </div>
 

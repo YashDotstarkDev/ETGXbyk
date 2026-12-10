@@ -33,10 +33,13 @@ public class ImageWithContentWidget(IContentRetriever contentRetriever) : ViewCo
     public async Task<IViewComponentResult> InvokeAsync(ComponentViewModel<ImageWithContentWidgetProperties> cvm)
     {
         var props = cvm.Properties;
+        var imageGuids = (props.SelectedImages ?? []).Select(i => i.Identifier).ToList();
 
-        var image = await contentRetriever
-            .RetrieveContentByGuids<MediaFile>(props.SelectedImages.Select(i => i.Identifier))
-            .TryFirst();
+        var image = imageGuids.Count > 0
+            ? await contentRetriever
+                .RetrieveContentByGuids<MediaFile>(imageGuids)
+                .TryFirst()
+            : Maybe<MediaFile>.None;
 
         return Validate(props, image)
             .Match(
@@ -46,7 +49,7 @@ public class ImageWithContentWidget(IContentRetriever contentRetriever) : ViewCo
 
     private static Result<ImageWithContentWidgetViewModel, ComponentErrorViewModel> Validate(ImageWithContentWidgetProperties props, Maybe<MediaFile> image)
     {
-        if (props.SelectedImages.FirstOrDefault() is null)
+        if (props.SelectedImages?.FirstOrDefault() is null)
         {
             return Result.Failure<ImageWithContentWidgetViewModel, ComponentErrorViewModel>(new ComponentErrorViewModel(NAME, ComponentType.Widget, "No image has been selected."));
         }

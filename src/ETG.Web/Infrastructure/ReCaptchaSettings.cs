@@ -13,13 +13,14 @@ public interface IRecaptchaSettingsProvider
     string GetSiteKey();
     string GetSecretKey();
     double GetScoreThreshold();
+    ReCaptchaVersion GetReCaptchaVersion();
     bool IsValidationDisabled();
     bool AreKeysConfigured();
 }
 
 /// <summary>
 /// POCO representing reCAPTCHA configuration settings.
-/// Can be bound to IConfiguration or populated from Channel settings.
+/// Populated from Kentico Channel settings.
 /// </summary>
 public class ReCaptchaSettings
 {
@@ -28,12 +29,17 @@ public class ReCaptchaSettings
     private double _scoreThreshold = 0.5;
 
     /// <summary>
-    /// Used to disable server-side captcha validation in specific scenarios (e.g. CI/testing).
+    /// reCAPTCHA Version configured in Channel settings (ReCaptchaV2 or ReCaptchaV3).
+    /// </summary>
+    public ReCaptchaVersion Version { get; set; } = ReCaptchaVersion.ReCaptchaV3;
+
+    /// <summary>
+    /// Indicates whether server-side captcha validation is disabled (driven dynamically by whether keys are fetched).
     /// </summary>
     public bool IsValidationDisabled { get; set; }
 
     /// <summary>
-    /// Google reCAPTCHA v3 Site Key.
+    /// Google reCAPTCHA Site Key.
     /// </summary>
     public string SiteKey
     {
@@ -42,7 +48,7 @@ public class ReCaptchaSettings
     }
 
     /// <summary>
-    /// Google reCAPTCHA v3 Secret Key.
+    /// Google reCAPTCHA Secret Key.
     /// </summary>
     public string SecretKey
     {

@@ -1,4 +1,4 @@
-﻿using ETG.Core.Content;
+using ETG.Core.Content;
 using ETG.Core.Content.Pages;
 using System.Text.RegularExpressions;
 namespace ETG.Core.Models;
@@ -27,6 +27,8 @@ public sealed class EnquireFormViewModel
     public string ReturnDate { get; set; } = string.Empty;
     public string Message { get; set; } = string.Empty;
     public bool SubscribeToNewsletter { get; set; }
+    // Honeypot field
+    public string Friend { get; set; } = string.Empty;
     public string ErrorMessage { get; set; } = string.Empty;
 
     public bool Validate()

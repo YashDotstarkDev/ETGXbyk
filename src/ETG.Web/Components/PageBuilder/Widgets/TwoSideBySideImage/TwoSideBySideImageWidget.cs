@@ -130,29 +130,47 @@ public class TwoSideBySideImageWidgetProperties : BaseWidgetProperties
     [TextInputComponent(Label = "Caption 1", Order = 2)]
     public string Caption1 { get; set; } = string.Empty;
 
+    [TextInputComponent(Label = "CTA Label 1", Order = 3)]
+    public string? CTALabel1 { get; set; }
+
+    [TextInputComponent(Label = "CTA URL 1", Order = 4)]
+    public string? CTAURL1 { get; set; }
+
     [ContentItemSelectorComponent(
         MediaFile.CONTENT_TYPE_NAME,
         Label = "Image 2",
         MaximumItems = 1,
         AllowContentItemCreation = true,
-        Order = 3)]
+        Order = 5)]
     public IEnumerable<ContentItemReference> Image2 { get; set; } = [];
 
-    [TextInputComponent(Label = "Caption 2", Order = 4)]
+    [TextInputComponent(Label = "Caption 2", Order = 6)]
     public string Caption2 { get; set; } = string.Empty;
+
+    [TextInputComponent(Label = "CTA Label 2", Order = 7)]
+    public string? CTALabel2 { get; set; }
+
+    [TextInputComponent(Label = "CTA URL 2", Order = 8)]
+    public string? CTAURL2 { get; set; }
 
     [ContentItemSelectorComponent(
         MediaFile.CONTENT_TYPE_NAME,
         Label = "Image 3",
         MaximumItems = 1,
         AllowContentItemCreation = true,
-        Order = 5)]
+        Order = 9)]
     public IEnumerable<ContentItemReference> Image3 { get; set; } = [];
 
-    [TextInputComponent(Label = "Caption 3", Order = 6)]
+    [TextInputComponent(Label = "Caption 3", Order = 10)]
     public string Caption3 { get; set; } = string.Empty;
 
-    [CheckBoxComponent(Label = "Add Side Padding", Order = 7)]
+    [TextInputComponent(Label = "CTA Label 3", Order = 11)]
+    public string? CTALabel3 { get; set; }
+
+    [TextInputComponent(Label = "CTA URL 3", Order = 12)]
+    public string? CTAURL3 { get; set; }
+
+    [CheckBoxComponent(Label = "Add Side Padding", Order = 13)]
     public bool HasSidePadding { get; set; }
 }
 
@@ -168,6 +186,12 @@ public class TwoSideBySideImageWidgetViewModel : BaseWidgetViewModel
     public ImageAssetViewModel? Image3 { get; }
     public string Caption3 { get; }
     public bool HasSidePadding { get; }
+    public string? CTALabel1 { get; }
+    public string? CTAURL1 { get; }
+    public string? CTALabel2 { get; }
+    public string? CTAURL2 { get; }
+    public string? CTALabel3 { get; }
+    public string? CTAURL3 { get; }
 
     public TwoSideBySideImageWidgetViewModel(
         ImageAssetViewModel image1,
@@ -178,10 +202,16 @@ public class TwoSideBySideImageWidgetViewModel : BaseWidgetViewModel
         Heading = props.Heading;
         Image1 = image1;
         Caption1 = props.Caption1;
+        CTALabel1 = props.CTALabel1;
+        CTAURL1 = props.CTAURL1;
         Image2 = image2;
         Caption2 = props.Caption2;
+        CTALabel2 = props.CTALabel2;
+        CTAURL2 = props.CTAURL2;
         Image3 = image3;
         Caption3 = props.Caption3;
+        CTALabel3 = props.CTALabel3;
+        CTAURL3 = props.CTAURL3;
         HasSidePadding = props.HasSidePadding;
     }
 }

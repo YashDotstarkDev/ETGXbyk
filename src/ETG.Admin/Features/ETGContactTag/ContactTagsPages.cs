@@ -1,4 +1,4 @@
-﻿using CMS.DataEngine;
+using CMS.DataEngine;
 using CMS.Helpers;
 using CMS.Membership;
 using ETG.ContactTags;
@@ -26,7 +26,7 @@ using System.Threading.Tasks;
     parentType: typeof(ETG.Admin.Features.ETG.ContactTags.ContactTagsListPage),
     slug: "create",
     uiPageType: typeof(ETG.Admin.Features.ETG.ContactTags.ContactTagsCreatePage),
-    name: "CREATE",
+    name: "Create",
     templateName: TemplateNames.EDIT,
     order: UIPageOrder.NoOrder)]
 
@@ -78,7 +78,8 @@ public class ContactTagsListPage(IConfiguration configuration) : ListingPage
                 maxWidth: 25,
                 searchable: false,
                 localizable: false,
-                sortable: true)
+                sortable: true,
+                defaultSortDirection: SortTypeEnum.Asc)
 
             .AddColumn(
                 nameof(ContactTagsInfo.ItemCreatedBy),
@@ -156,15 +157,19 @@ public class ContactTagsListPage(IConfiguration configuration) : ListingPage
             .AddDeleteAction(nameof(DeleteContactTag), "Delete");
 
         PageConfiguration.QueryModifiers.AddModifier(
-            (query, _) => query.Columns(
-                nameof(ContactTagsInfo.ContactTagsID),
-                nameof(ContactTagsInfo.ItemCreatedBy),
-                nameof(ContactTagsInfo.ItemCreatedWhen),
-                nameof(ContactTagsInfo.ItemModifiedBy),
-                nameof(ContactTagsInfo.ItemModifiedWhen),
-                nameof(ContactTagsInfo.ItemOrder),
-                nameof(ContactTagsInfo.ItemGUID),
-                nameof(ContactTagsInfo.Name)));
+            (query, _) =>
+            {
+                query.DefaultOrderByColumns = nameof(ContactTagsInfo.ContactTagsID);
+                return query.Columns(
+                    nameof(ContactTagsInfo.ContactTagsID),
+                    nameof(ContactTagsInfo.ItemCreatedBy),
+                    nameof(ContactTagsInfo.ItemCreatedWhen),
+                    nameof(ContactTagsInfo.ItemModifiedBy),
+                    nameof(ContactTagsInfo.ItemModifiedWhen),
+                    nameof(ContactTagsInfo.ItemOrder),
+                    nameof(ContactTagsInfo.ItemGUID),
+                    nameof(ContactTagsInfo.Name));
+            });
 
         return base.ConfigurePage();
     }
@@ -186,6 +191,10 @@ public class ContactTagsListPage(IConfiguration configuration) : ListingPage
         try
         {
             await ResequenceAfterDeleteAsync(id, cancellationToken);
+
+            ProviderHelper.ClearHashtables(
+                ContactTagsInfo.OBJECT_TYPE,
+                true);
 
             CacheHelper.TouchKey(
                 $"object|{ContactTagsInfo.OBJECT_TYPE}|all");
@@ -268,23 +277,7 @@ public class ContactTagsListPage(IConfiguration configuration) : ListingPage
                 }
             }
 
-            // Preserve the original first ID as the sequence starting point.
-            int firstId;
-
-            await using (var minCommand =
-                new SqlCommand(
-                    "SELECT MIN(ContactTagsID) FROM dbo.ETG_ContactTags WITH (TABLOCKX, HOLDLOCK);",
-                    connection,
-                    (SqlTransaction)transaction))
-            {
-                var value =
-                    await minCommand.ExecuteScalarAsync(
-                        cancellationToken);
-
-                firstId = value == DBNull.Value
-                    ? 1
-                    : Convert.ToInt32(value);
-            }
+            const int firstId = 1;
 
             // Delete all rows; they will be inserted again with sequential IDs.
             await using (var deleteCommand =
@@ -394,15 +387,15 @@ public class ContactTagsListPage(IConfiguration configuration) : ListingPage
                 await identityOffCommand.ExecuteNonQueryAsync(
                     cancellationToken);
             }
-            else
-            {
-                // Empty table: next generated identity will be 1.
-                await using var reseedCommand =
-                    new SqlCommand(
-                        "DBCC CHECKIDENT ('dbo.ETG_ContactTags', RESEED, 0);",
-                        connection,
-                        (SqlTransaction)transaction);
 
+            // Reseed IDENTITY to the current max ID (0 when empty so next insert gets 1).
+            int newMaxId = rows.Count > 0 ? firstId + rows.Count - 1 : 0;
+            await using (var reseedCommand =
+                new SqlCommand(
+                    $"DBCC CHECKIDENT ('dbo.ETG_ContactTags', RESEED, {newMaxId}) WITH NO_INFOMSGS;",
+                    connection,
+                    (SqlTransaction)transaction))
+            {
                 await reseedCommand.ExecuteNonQueryAsync(
                     cancellationToken);
             }

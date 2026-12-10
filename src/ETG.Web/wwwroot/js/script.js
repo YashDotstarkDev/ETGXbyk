@@ -641,7 +641,7 @@ document.addEventListener("DOMContentLoaded", function() {
         }
 
         // Skip Algolia-managed dropdowns handled exclusively by dedicated page scripts
-        if (select.id === "heroDestination" || select.id === "heroExperience" || select.id === "searchbox-destination" || select.id === "searchbox-experience") {
+        if (select.id === "heroDestination" || select.id === "heroExperience" || select.id === "searchbox-destination" || select.id === "searchbox-experience" || select.id === "searchbox-duration") {
             return;
         }
 
@@ -649,8 +649,20 @@ document.addEventListener("DOMContentLoaded", function() {
             const ts = new TomSelect(select, {
                 create: false,
                 searchField: [],
-                controlInput: null
+                controlInput: null,
+                allowEmptyOption: select.dataset.allowEmpty === "true"
             });
+
+            if (select.dataset.placeholder) {
+                ts.control.setAttribute("data-placeholder", select.dataset.placeholder);
+            }
+
+            const parentForm = select.closest("form");
+            if (parentForm) {
+                parentForm.addEventListener("reset", () => {
+                    setTimeout(() => ts.sync(), 0);
+                });
+            }
 
             const wrapper = select.closest(".select-wrapper");
             if (!wrapper) {
@@ -1358,7 +1370,7 @@ document.querySelectorAll('.review-card').forEach(function (card) {
     let shortText = textEl.dataset.short || fullText;
 
     if (shortText === fullText && fullText.length > 120) {
-        shortText = fullText.substring(0, 160).trim() + '...';
+        shortText = fullText.substring(0, 165).trim() + '...';
         textEl.dataset.short = shortText;
     }
 
@@ -1895,7 +1907,7 @@ if (document.readyState === 'loading') {
         }
 
         // Skip Algolia-managed dropdowns handled exclusively by dedicated page scripts
-        if (select.id === "heroDestination" || select.id === "heroExperience" || select.id === "searchbox-destination" || select.id === "searchbox-experience") {
+        if (select.id === "heroDestination" || select.id === "heroExperience" || select.id === "searchbox-destination" || select.id === "searchbox-experience" || select.id === "searchbox-duration") {
           return;
         }
 
@@ -1934,3 +1946,116 @@ document.addEventListener("DOMContentLoaded", () => {
         capitalizeNodeText(heading);
     });
 });
+
+/* ============================================================
+   TOPBAR CURRENCY DROPDOWN
+   ============================================================ */
+function initCurrencyDropdown() {
+    const dropdowns = document.querySelectorAll('.currency-dropdown');
+    if (!dropdowns.length) return;
+
+    const closeAll = (exceptDropdown) => {
+        dropdowns.forEach((dropdown) => {
+            if (dropdown === exceptDropdown) return;
+            dropdown.classList.remove('is-open');
+            const trigger = dropdown.querySelector('.currency-dropdown__trigger');
+            if (trigger) trigger.setAttribute('aria-expanded', 'false');
+        });
+    };
+
+    dropdowns.forEach((dropdown) => {
+        if (dropdown.dataset.currencyBound === 'true') return;
+        dropdown.dataset.currencyBound = 'true';
+
+        const trigger = dropdown.querySelector('.currency-dropdown__trigger');
+        const options = Array.from(dropdown.querySelectorAll('.currency-dropdown__option'));
+        const currentCurrency = dropdown.dataset.currentCurrency || '';
+
+        if (!trigger) return;
+
+        const setOpen = (open) => {
+            if (open) closeAll(dropdown);
+            dropdown.classList.toggle('is-open', open);
+            trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+        };
+
+        trigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = dropdown.classList.contains('is-open');
+            setOpen(!isOpen);
+        });
+
+        trigger.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                setOpen(true);
+                const selectedOrFirst = dropdown.querySelector('.currency-dropdown__option.is-selected') || options[0];
+                if (selectedOrFirst) selectedOrFirst.focus();
+            } else if (e.key === 'Escape') {
+                setOpen(false);
+            }
+        });
+
+        options.forEach((option, index) => {
+            option.addEventListener('click', () => {
+                const selectedCurrency = option.dataset.currency;
+                setOpen(false);
+                if (!selectedCurrency || selectedCurrency === currentCurrency) return;
+
+                window.location.href = '/change-currency?currency='
+                    + encodeURIComponent(selectedCurrency)
+                    + '&returnUrl='
+                    + encodeURIComponent(window.location.pathname + window.location.search);
+            });
+
+            option.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    options[(index + 1) % options.length].focus();
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    options[(index - 1 + options.length) % options.length].focus();
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    setOpen(false);
+                    trigger.focus();
+                }
+            });
+        });
+    });
+
+    if (!document.body.dataset.currencyOutsideBound) {
+        document.body.dataset.currencyOutsideBound = 'true';
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.currency-dropdown')) {
+                closeAll(null);
+            }
+        });
+    }
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initCurrencyDropdown);
+} else {
+    initCurrencyDropdown();
+}
+
+/* Prevent TomSelect .active from looking stuck on mouse hover/open */
+(function initTomSelectKeyboardTracking() {
+    if (document.body.dataset.tsKeyboardBound === 'true') return;
+    document.body.dataset.tsKeyboardBound = 'true';
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        const wrapper = e.target && e.target.closest ? e.target.closest('.ts-wrapper') : null;
+        if (wrapper) wrapper.classList.add('ts-keyboard-nav');
+    });
+
+    const clearKeyboardNav = (e) => {
+        const wrapper = e.target && e.target.closest ? e.target.closest('.ts-wrapper') : null;
+        if (wrapper) wrapper.classList.remove('ts-keyboard-nav');
+    };
+
+    document.addEventListener('mousemove', clearKeyboardNav, { passive: true });
+    document.addEventListener('mousedown', clearKeyboardNav, { passive: true });
+})();

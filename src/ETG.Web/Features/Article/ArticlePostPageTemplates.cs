@@ -51,6 +51,7 @@ public class ArticlePostPageTemplateController(
     ITaxonomyRetriever taxonomyRetriever,
     IContentQueryExecutor queryExecutor,
     IContentQueryExecutionOptionsCreator queryOptionsCreator,
+    IContentRetriever contentRetriever,
     IWebsiteChannelContext channelContext,
     ITourPricingService pricingService,
     WebPageMetaService metaService) : Controller
@@ -104,7 +105,7 @@ public class ArticlePostPageTemplateController(
         var breadcrumbBuilder = new ContentItemQueryBuilder()
             .ForContentType(ContentPage.CONTENT_TYPE_NAME, config => config
                 .ForWebsite(channelContext.WebsiteChannelName)
-                .Where(w => w.WhereEquals("WebPageUrlPath", "articles"))
+                .Where(w => w.WhereEquals("WebPageUrlPath", "blog"))
                 .TopN(1));
         var breadcrumbTask = queryExecutor.GetMappedWebPageResult<ContentPage>(breadcrumbBuilder);
 
@@ -126,7 +127,35 @@ public class ArticlePostPageTemplateController(
 
             if (toursList.Any())
             {
-                var bulkPrices = await pricingService.GetPricesBulkAsync(toursList);
+                var countryGuids = toursList
+                    .SelectMany(t =>
+                        (t.TourPrimaryCountry ?? Enumerable.Empty<WebPageRelatedItem>())
+                        .Concat(t.TourSubCountries ?? Enumerable.Empty<WebPageRelatedItem>()))
+                    .Where(c => c != null && c.WebPageGuid != Guid.Empty)
+                    .Select(c => c.WebPageGuid)
+                    .Distinct()
+                    .ToArray();
+
+                var bulkPricesTask = pricingService.GetPricesBulkAsync(toursList);
+                var destinationsTask = countryGuids.Length > 0
+                    ? contentRetriever.RetrievePagesByGuids<Destination>(countryGuids)
+                    : Task.FromResult<IEnumerable<Destination>>([]);
+
+                await Task.WhenAll(bulkPricesTask, destinationsTask);
+
+                var bulkPrices = await bulkPricesTask;
+                var destinationLookup = (await destinationsTask)
+                    .GroupBy(d => d.SystemFields.WebPageItemGUID)
+                    .ToDictionary(
+                        g => g.Key,
+                        g =>
+                        {
+                            var dest = g.First();
+                            return !string.IsNullOrWhiteSpace(dest.DestinationName)
+                                ? dest.DestinationName.Trim()
+                                : (dest.DestinationHeading?.Trim() ?? string.Empty);
+                        });
+
                 var tempCards = new List<(TourSummaryViewModel ViewModel, decimal SortPrice)>();
 
                 foreach (var tour in toursList)
@@ -206,11 +235,7 @@ public class ArticlePostPageTemplateController(
                                 ? mediaFile.LegacyMediaFileTitle.Trim()
                                 : (tour.TourName ?? string.Empty)));
 
-                    string badge = !string.IsNullOrWhiteSpace(tour.TourDestinationCity)
-                        ? tour.TourDestinationCity.ToUpperInvariant()
-                        : (!string.IsNullOrWhiteSpace(tour.TourDepartureCity)
-                            ? tour.TourDepartureCity.ToUpperInvariant()
-                            : string.Empty);
+                    string badge = ResolveTourBadge(tour, destinationLookup);
 
                     string tourPath = string.Empty;
                     try
@@ -267,7 +292,7 @@ public class ArticlePostPageTemplateController(
                         SectionId = "article-tours",
                         Tours = finalTourViewModels,
                         HideViewAllButton = false,
-                        ViewAllUrl = "/tours",
+                        ViewAllUrl = "/search",
                         ViewAllButtonLabel = "VIEW ALL"
                     };
                 }
@@ -442,6 +467,40 @@ public class ArticlePostPageTemplateController(
         catch { }
 
         return DateTime.MinValue;
+    }
+
+    
+    private static string ResolveTourBadge(
+        ETG.Core.Content.Tour tour,
+        IReadOnlyDictionary<Guid, string> destinationLookup)
+    {
+        var primaryCountryGuid = tour.TourPrimaryCountry?
+            .FirstOrDefault(c => c != null && c.WebPageGuid != Guid.Empty)?
+            .WebPageGuid ?? Guid.Empty;
+
+        if (primaryCountryGuid != Guid.Empty &&
+            destinationLookup.TryGetValue(primaryCountryGuid, out var primaryCountryName) &&
+            !string.IsNullOrWhiteSpace(primaryCountryName))
+        {
+            return primaryCountryName.Trim().ToUpperInvariant();
+        }
+
+        var subCountryName = (tour.TourSubCountries ?? [])
+            .Where(c => c != null && c.WebPageGuid != Guid.Empty)
+            .Select(c => destinationLookup.TryGetValue(c.WebPageGuid, out var name) ? name?.Trim() : null)
+            .FirstOrDefault(name => !string.IsNullOrWhiteSpace(name));
+
+        if (!string.IsNullOrWhiteSpace(subCountryName))
+        {
+            return subCountryName.ToUpperInvariant();
+        }
+
+        if (!string.IsNullOrWhiteSpace(tour.TourDepartureCity))
+        {
+            return tour.TourDepartureCity.Trim().ToUpperInvariant();
+        }
+
+        return string.Empty;
     }
 }
 

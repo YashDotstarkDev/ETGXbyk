@@ -3,17 +3,38 @@
 
 @if (Model.Currencies.Any())
 {
-    <select class="currency-select"
-            name="currency"
-            onchange="window.location.href='/change-currency?currency=' + this.value + '&returnUrl=' + encodeURIComponent(window.location.pathname + window.location.search)">
-        @foreach (var currency in Model.Currencies)
-        {
-            <option value="@currency"
-                    selected="@(currency == Model.CurrentCurrency)">
-                @currency
-            </option>
-        }
-    </select>
+    var currentCurrency = string.IsNullOrWhiteSpace(Model.CurrentCurrency)
+        ? Model.Currencies.First()
+        : Model.CurrentCurrency;
+
+    <div class="currency-dropdown" data-current-currency="@currentCurrency">
+        <button type="button"
+                class="currency-dropdown__trigger"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                aria-label="Select currency (@currentCurrency)">
+            <span class="currency-dropdown__value">@currentCurrency</span>
+            <svg class="currency-dropdown__chevron" width="11" height="7" viewBox="0 0 11 7" fill="none" aria-hidden="true">
+                <path d="M1 1.25L5.5 5.75L10 1.25" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+        </button>
+
+        <ul class="currency-dropdown__menu" role="listbox" aria-label="Currencies">
+            @foreach (var currency in Model.Currencies)
+            {
+                var isSelected = string.Equals(currency, currentCurrency, StringComparison.OrdinalIgnoreCase);
+                <li role="presentation">
+                    <button type="button"
+                            role="option"
+                            aria-selected="@(isSelected ? "true" : "false")"
+                            class="currency-dropdown__option @(isSelected ? "is-selected" : string.Empty)"
+                            data-currency="@currency">
+                        @currency
+                    </button>
+                </li>
+            }
+        </ul>
+    </div>
 
     @* SEO Crawler Links (Satisfies SEO requirement: Currency links to #) *@
     <span class="d-none" aria-hidden="true">

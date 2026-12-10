@@ -567,44 +567,20 @@ IMediator mediator,
     }
 
     private static ETG.DiscountAndOffer? GetActiveTourDiscount(
-    IEnumerable<ETG.DiscountAndOfferFolder>? folders)
-    {
-        if (folders == null)
+     IEnumerable<ETG.DiscountAndOffer>? discounts)
+     {
+        if (discounts == null)
         {
             return null;
         }
 
         var today = DateTime.UtcNow.Date;
 
-        foreach (var folder in folders)
-        {
-            if (folder == null)
-            {
-                continue;
-            }
-
-            var discount = folder.SelectedDiscountAndOffers?
-                .FirstOrDefault(item =>
-                    item != null &&
-                    item.DiscountIsOnSaleNow &&
-                    item.DiscountExpiry.Date >= today);
-
-            if (discount != null)
-            {
-                return discount;
-            }
-
-            var nestedDiscount = GetActiveTourDiscount(
-                folder.SelectedDiscountAndOfferFolders);
-
-            if (nestedDiscount != null)
-            {
-                return nestedDiscount;
-            }
-        }
-
-        return null;
-    }
+        return discounts.FirstOrDefault(item =>
+            item != null &&
+            item.DiscountIsOnSaleNow &&
+            item.DiscountExpiry.Date >= today);
+    } 
 
     private async Task<PromotionInfo?> GetTourPromotions(string tourCode)
     {

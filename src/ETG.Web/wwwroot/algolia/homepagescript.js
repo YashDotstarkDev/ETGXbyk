@@ -239,7 +239,7 @@
                 queryParts.push(baseIndex + '[refinementList][destination][0]=' + encodeURIComponent(formatDisplayName(destination)));
             }
             if (experience && experience !== 'all') {
-                queryParts.push(baseIndex + '[refinementList][experience][0]=' + encodeURIComponent(formatDisplayName(experience)));
+                queryParts.push(baseIndex + '[refinementList][experiences][0]=' + encodeURIComponent(formatDisplayName(experience)));
             }
 
             window.location.href = '/search?' + queryParts.join('&');

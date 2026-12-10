@@ -131,12 +131,14 @@ public class ProductsWidget(
         }
 
         var badge = !string.IsNullOrWhiteSpace(primaryCountryName)
-                    ? primaryCountryName.ToUpperInvariant()
-                    : !string.IsNullOrWhiteSpace(tour.TourDestinationCity)
-                    ? tour.TourDestinationCity.ToUpperInvariant()
-                    : !string.IsNullOrWhiteSpace(tour.TourDepartureCity)
-                    ? tour.TourDepartureCity.ToUpperInvariant()
-                    : string.Empty;
+            ? primaryCountryName.ToUpperInvariant()
+            : !string.IsNullOrWhiteSpace(tour.TourPrimaryCountryOverride)
+            ? tour.TourPrimaryCountryOverride.Trim().ToUpperInvariant()
+            : !string.IsNullOrWhiteSpace(tour.TourDestinationCity)
+            ? tour.TourDestinationCity.ToUpperInvariant()
+            : !string.IsNullOrWhiteSpace(tour.TourDepartureCity)
+            ? tour.TourDepartureCity.ToUpperInvariant()
+            : string.Empty;
 
         var daysLabel = tour.TourNights > 0
             ? $"{tour.TourNights + 1} DAYS"

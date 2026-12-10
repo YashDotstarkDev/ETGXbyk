@@ -1,9 +1,9 @@
 @using CMS.Helpers
 @using CMS.Helpers.Internal
+@using CMS.Websites
 @using Kentico.Forms.Web.Mvc
 @using ETG.Web.Components.FormBuilder.ReCaptcha
 @inject ETG.Web.Infrastructure.CaptchaValidator CaptchaValidator
-@inject Microsoft.Extensions.Options.IOptions<ETG.Web.Infrastructure.ReCaptchaSettings> CaptchaOptions
 
 @model object?
 
@@ -12,12 +12,11 @@
     bool isFormComponent = formComponent != null;
     bool isFormBuilder = isFormComponent && VirtualContext.ItemIsSet(VirtualContext.PARAM_FORM_BUILDER_URL);
 
-    // 1. Resolve Site Key from Channel Settings first, fallback to appsettings
+    // 1. Resolve Site Key and Version exclusively from Kentico Channel Settings (Admin UI)
     var siteKey = CaptchaValidator.GetSiteKey();
-    if (string.IsNullOrWhiteSpace(siteKey))
-    {
-        siteKey = CaptchaOptions.Value.SiteKey;
-    }
+    var version = CaptchaValidator.GetReCaptchaVersion();
+    bool isV2 = version == ReCaptchaVersion.ReCaptchaV2;
+    string versionStr = isV2 ? "2" : "3";
 
     bool areKeysConfigured = !string.IsNullOrWhiteSpace(siteKey) && (isFormComponent ? formComponent.AreKeysConfigured : CaptchaValidator.AreKeysConfigured());
 
@@ -60,14 +59,13 @@
 @if (isFormBuilder)
 {
     <div>
-        @Html.Kentico().InfoMessage("reCAPTCHA will be displayed correctly when the form is placed on a page within a website channel. Ensure Channel settings or appsettings have reCAPTCHA configured.")
+        @Html.Kentico().InfoMessage("reCAPTCHA will be displayed correctly when the form is placed on a page within a website channel. Ensure Channel settings have reCAPTCHA configured.")
     </div>
 }
 else
 {
     @if (areKeysConfigured)
     {
-
         @if (isFormComponent)
         {
             <script type="module">
@@ -77,6 +75,7 @@ else
                     fieldName: 'g-recaptcha-response',
                     actionName: '@actionName',
                     siteKey: '@siteKey',
+                    version: '@versionStr',
                     onSubmit: function (event, token) {
                         window.kentico?.updatableFormHelper?.submitForm(event);
                     }
@@ -98,7 +97,14 @@ else
             <script>
                 if (window.grecaptcha == null && !document.querySelector('script[src*="google.com/recaptcha/api.js"]')) {
                     const s = document.createElement("script");
-                    s.src = "https://www.google.com/recaptcha/api.js?render=@siteKey";
+                    @if (isV2)
+                    {
+                        @:s.src = "https://www.google.com/recaptcha/api.js";
+                    }
+                    else
+                    {
+                        @:s.src = "https://www.google.com/recaptcha/api.js?render=@siteKey";
+                    }
                     s.async = true;
                     s.defer = true;
                     document.head.appendChild(s);
@@ -106,9 +112,19 @@ else
             </script>
         }
 
-        <input id="@tokenHiddenId" type="hidden" name="g-recaptcha-response" value="" />
-        <input id="@actionHiddenId" type="hidden" name="g-recaptcha-action" value="@actionName" />
-        <div id="@recaptchaDivId" class="recaptcha" data-site-key="@siteKey" data-action="@actionName"></div>
+        @if (isV2)
+        {
+            <!-- reCAPTCHA v2 Checkbox Widget -->
+            <div id="@recaptchaDivId" class="g-recaptcha my-3" data-sitekey="@siteKey" data-version="2"></div>
+            <input id="@tokenHiddenId" type="hidden" name="g-recaptcha-response" value="" />
+        }
+        else
+        {
+            <!-- reCAPTCHA v3 Invisible -->
+            <input id="@tokenHiddenId" type="hidden" name="g-recaptcha-response" value="" />
+            <input id="@actionHiddenId" type="hidden" name="g-recaptcha-action" value="@actionName" />
+            <div id="@recaptchaDivId" class="recaptcha" data-site-key="@siteKey" data-action="@actionName" data-version="3"></div>
+        }
     }
     else
     {

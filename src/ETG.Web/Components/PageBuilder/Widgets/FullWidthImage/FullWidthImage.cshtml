@@ -1,15 +1,15 @@
 @using ETG.Web.Components.PageBuilder.Widgets.FullWidthImage
 @model FullWidthImageWidgetViewModel
 
-<div class="widget full-width-image" data-widget="full-width-image">
+<div class="widget full-width-image position-relative container p-0" data-widget="full-width-image">
     <div class="image">
         @if (!string.IsNullOrEmpty(Model.Image?.LegacyMediaFileAsset?.Url))
         {
-            <img src="@Model.Image.Imgixify(1920, 600)"
-                 srcset="@Model.Image.ImgixSrcset(1920, 600, new[] { 1 })"
+            <img src="@Model.Image.Imgixify(1200, 650)"
+                 srcset="@Model.Image.ImgixSrcset(1200, 650, new[] { 1 })"
                  sizes="100vw"
-                 width="1920"
-                 height="600"
+                 width="1200"
+                 height="650"
                  class="lazyload w-100 img-fluid"
                  loading="lazy" 
                  alt="@(string.IsNullOrEmpty(Model.Caption) ? (Model.Image.LegacyMediaFileTitle ?? "Full Width Image") : Model.Caption)" />

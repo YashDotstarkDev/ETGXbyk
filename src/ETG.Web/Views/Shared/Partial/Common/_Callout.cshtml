@@ -67,12 +67,10 @@
 
                 @if (!string.IsNullOrWhiteSpace(detail.Path))
                 {
-                    <div class="view-all-btn text-center text-md-center">
                         <a href="@detail.Path"
-                           class="link-pink d-none d-md-inline-block">
+                       class="view-all-btn text-center text-md-center d-none d-md-inline-block">
                             @detail.Heading
                         </a>
-                    </div>
                 }
             </div>
 
@@ -96,12 +94,10 @@
 
                 @if (!string.IsNullOrWhiteSpace(detail.Path))
                 {
-                    <div class="text-center d-md-none">
-                        <a href="@detail.Path"
-                           class="link-pink d-inline-block mt-3">
-                            READ MORE
-                        </a>
-                    </div>
+                    <a href="@detail.Path"
+                       class="view-all-btn text-center text-md-center d-inline-block d-md-none mt-3">
+                        @detail.Heading
+                    </a>
                 }
             </div>
 

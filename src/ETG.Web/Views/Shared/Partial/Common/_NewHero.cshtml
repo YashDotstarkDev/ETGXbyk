@@ -1,0 +1,176 @@
+@using System.Collections.Generic
+@using System.Linq
+@using System.Text.RegularExpressions
+@using ETG.Core.Models
+@model HeroViewModel
+
+@if (Model is null)
+{
+    return;
+}
+
+@{
+    var slides = new List<HeroGalleryImageItem>();
+
+    if (!string.IsNullOrWhiteSpace(Model.HeroImageUrl))
+    {
+        slides.Add(new HeroGalleryImageItem(
+            Model.HeroImageUrl,
+            Model.HeroImageAltText,
+            string.IsNullOrWhiteSpace(Model.HeroCaption) ? Model.HeroAccreditation : Model.HeroCaption,
+            string.IsNullOrWhiteSpace(Model.HeroImageAccreditation) ? Model.HeroAccreditation : Model.HeroImageAccreditation
+        ));
+    }
+
+    if (Model.GalleryImages is { Count: > 0 })
+    {
+        foreach (var img in Model.GalleryImages)
+        {
+            if (!string.IsNullOrWhiteSpace(img.ImageUrl) &&
+                !slides.Any(s => string.Equals(s.ImageUrl, img.ImageUrl, StringComparison.OrdinalIgnoreCase)))
+            {
+                slides.Add(img);
+            }
+        }
+    }
+
+    var isSlider = slides.Count > 1;
+}
+
+@if (isSlider)
+{
+    <partial name="~/Views/Shared/Partial/Common/_Hero.cshtml" model="Model" />
+    return;
+}
+
+@{
+    var isRichText = !string.IsNullOrWhiteSpace(Model.Heading) &&
+                     Model.Heading.Contains('<') && Model.Heading.Contains('>');
+
+    var words = !isRichText
+        ? (Model.Heading ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        : Array.Empty<string>();
+
+    var headingBeforeLastWord = words.Length > 1
+        ? string.Join(" ", words.Take(words.Length - 1))
+        : "";
+
+    var pinkWord = words.LastOrDefault() ?? "";
+
+    var plainHeadingText = isRichText
+        ? Regex.Replace(Regex.Replace(Model.Heading!, "<.*?>", " "), @"\s+", " ").Trim()
+        : (Model.Heading ?? "");
+
+    var plainWords = isRichText
+        ? plainHeadingText.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        : words;
+
+    var alreadyHasPink = isRichText && Model.Heading!.Contains("text-pink", StringComparison.OrdinalIgnoreCase);
+
+    var formattedRichTextHeading = isRichText
+        ? (!alreadyHasPink && plainWords.Length > 1
+            ? Regex.Replace(
+                Model.Heading!,
+                "(?i)(?<=\\s|^|>)([\\w\\-'’]+)([.,!?]?\\s*(?:&nbsp;)*(?:</[^>]+>|\\s|<br\\s*/?>|&nbsp;)*$)",
+                "<span class=\"text-pink\" style=\"font-family: 'Plus Jakarta Sans', sans-serif;\">$1</span>$2")
+            : Model.Heading)
+        : "";
+
+    var singleSlide = slides.FirstOrDefault();
+
+    var captionText = singleSlide?.HeroImageAccreditation;
+    if (string.IsNullOrWhiteSpace(captionText))
+    {
+        captionText = !string.IsNullOrWhiteSpace(singleSlide?.Caption)
+            ? singleSlide.Caption
+            : (!string.IsNullOrWhiteSpace(Model.HeroImageAccreditation)
+                ? Model.HeroImageAccreditation
+                : Model.HeroAccreditation);
+    }
+
+    var eyebrowText = !string.IsNullOrWhiteSpace(Model.HeadingText)
+        ? Model.HeadingText
+        : Model.HeroCaption;
+}
+
+<section class="hero tahiti-hero"
+         aria-label="@($"{plainHeadingText} hero banner")">
+
+    @if (!string.IsNullOrWhiteSpace(captionText))
+    {
+        <div class="caption-top">
+            <i class="bi bi-geo-alt"></i>
+            @captionText
+        </div>
+    }
+
+    @if (singleSlide is not null && !string.IsNullOrWhiteSpace(singleSlide.ImageUrl))
+    {
+        <picture>
+            <source media="(max-width: 767px)"
+                    srcset="@singleSlide.ImageUrl.ImgixSrcset(768, 960, null)"
+                    width="768"
+                    height="960" />
+            <img src="@singleSlide.ImageUrl.Imgixify(1920, 600)"
+                 srcset="@singleSlide.ImageUrl.ImgixSrcset(1920, 600, new[] { 1 })"
+                 width="1920"
+                 height="600"
+                 alt="@(string.IsNullOrWhiteSpace(singleSlide.AltText) ? Model.HeroImageAltText : singleSlide.AltText)"
+                 class="hero-bg"
+                 fetchpriority="high"
+                 loading="eager"
+                 decoding="async" />
+        </picture>
+    }
+
+    @if (Model.DisableOverlay != true)
+    {
+        <div class="hero-overlay"></div>
+    }
+
+    <div class="container text-white">
+        <div class="tahiti-hero__content">
+            @if (!string.IsNullOrWhiteSpace(eyebrowText))
+            {
+                <span class="tahiti-hero__eyebrow">
+                    @eyebrowText
+                </span>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.Heading))
+            {
+                @if (isRichText)
+                {
+                    <style>
+                        .hero-heading p { display: inline; margin: 0; padding: 0; font: inherit; color: inherit; }
+                    </style>
+                }
+                <h1 class="tahiti-hero__title hero-heading">
+                    @if (isRichText)
+                    {
+                        @Html.Raw(formattedRichTextHeading)
+                    }
+                    else if (words.Length > 1)
+                    {
+                        @headingBeforeLastWord
+                        <text> </text><span class="text-pink" style="font-family: 'Plus Jakarta Sans', sans-serif;">@pinkWord</span>
+                    }
+                    else
+                    {
+                        @Model.Heading
+                    }
+                </h1>
+            }
+
+            <a href="@(string.IsNullOrWhiteSpace(Model.HeroCtaBtnUrl) ? Model.HeroContactUsPath : Model.HeroCtaBtnUrl)"
+               class="tahiti-hero__cta">
+                <i class="bi bi-chat-square-text"
+                   aria-hidden="true"></i>
+                @(string.IsNullOrWhiteSpace(Model.HeroCtaBtnText)
+                    ? "SPEAK TO A SPECIALIST"
+                    : Model.HeroCtaBtnText)
+            </a>
+        </div>
+    </div>
+</section>
+

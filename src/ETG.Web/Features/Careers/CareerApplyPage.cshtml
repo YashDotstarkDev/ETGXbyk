@@ -293,7 +293,10 @@
 
             if (!isValid) return;
 
-            if (submitButton) submitButton.disabled = true;
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.classList.add("is-loading");
+            }
 
             try {
                 // Fetch token using recaptcha.js
@@ -342,7 +345,10 @@
                     errorMessage.classList.remove("d-none");
                 }
             } finally {
-                if (submitButton) submitButton.disabled = false;
+                if (submitButton) {
+                    submitButton.disabled = false;
+                    submitButton.classList.remove("is-loading");
+                }
             }
         });
     });

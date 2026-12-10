@@ -36,7 +36,7 @@ public class SingleColumnWidget : ViewComponent
 
     private static Result<SingleColumnWidgetViewModel, ComponentErrorViewModel> Validate(SingleColumnWidgetProperties props)
     {
-        if (props == null || string.IsNullOrWhiteSpace(props.Content))
+        if (props == null)
         {
             return Result.Failure<SingleColumnWidgetViewModel, ComponentErrorViewModel>(
                 new ComponentErrorViewModel(NAME, ComponentType.Widget, "No content has been set for this widget."));

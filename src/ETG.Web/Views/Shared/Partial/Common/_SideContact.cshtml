@@ -83,7 +83,7 @@
             }
 
             <a href="https://calendly.com/entiretravelgroup/30mins"
-               class="btn btn-pink px-4 m-0 text-white fw-bold w-100 calendry-button"
+               class="btn btn-pink px-4 m-0 text-white fw-bold w-100 calendly-button"
                data-link="https://calendly.com/entiretravelgroup/30mins"
                style="border-radius: 4px; font-size: 0.85rem;
                       padding: 6px 24px;">
@@ -103,3 +103,34 @@
         </div>
     </div>
 }
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        document.querySelectorAll(".calendly-button").forEach(function(button) {
+            button.addEventListener("click", function(e) {
+                e.preventDefault();
+
+                var calendlyUrl = button.getAttribute("data-link");
+
+                if (!calendlyUrl || !calendlyUrl.trim()) {
+                    console.warn("Calendly URL is missing from data-link attribute.");
+                    return;
+                }
+
+                if (
+                    typeof window.Calendly === "undefined" ||
+                    typeof window.Calendly.showPopupWidget !== "function"
+                ) {
+                    console.warn("Calendly is not loaded.");
+                    return;
+                }
+
+                try {
+                    window.Calendly.showPopupWidget(calendlyUrl);
+                } catch (error) {
+                    console.error("Unable to open Calendly popup:", error);
+                }
+            });
+        });
+    });
+</script>

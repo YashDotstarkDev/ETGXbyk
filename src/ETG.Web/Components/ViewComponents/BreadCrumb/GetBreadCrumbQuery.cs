@@ -76,7 +76,7 @@ public static class GetBreadCrumbQuery
                 new BreadCrumbViewModel.BreadCrumbItem
                 {
                     Label = landingLabel,
-                    Url = "/articles",
+                    Url = "/blog",
                     IsCurrentPage = false
                 });
 

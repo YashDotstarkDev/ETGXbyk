@@ -249,7 +249,7 @@ namespace ETG.Core.Content
 		/// <summary>
 		/// TourDiscountAndOffer.
 		/// </summary>
-		public IEnumerable<DiscountAndOfferFolder> TourDiscountAndOffer { get; set; }
+		public IEnumerable<DiscountAndOffer> TourDiscountAndOffer { get; set; }
 
 
 		/// <summary>
@@ -376,6 +376,10 @@ namespace ETG.Core.Content
         /// </summary>
         public string TourTravelSubjectLine { get; set; }
 
+        /// <summary>
+        /// TourTravelSubjectLine.
+        /// </summary>
+        public string TourPeaceOfMindSection { get; set; }
 
         /// <summary>
         /// Selecteddocumentlinkfolders.

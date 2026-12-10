@@ -98,7 +98,7 @@ else if (discount != null)
             FROM @priceInfo.CurrencyCode <del>@priceInfo.OriginalPrice</del>
         </div>
     }
-    @if (priceInfo.CurrentPrice > 0)
+    else
     {
         <div class="widget-price-from">
             FROM

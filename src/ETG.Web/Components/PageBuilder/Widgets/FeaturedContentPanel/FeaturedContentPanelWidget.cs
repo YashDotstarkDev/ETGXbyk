@@ -34,10 +34,13 @@ public class FeaturedContentPanelWidget(IContentRetriever contentRetriever) : Vi
     public async Task<IViewComponentResult> InvokeAsync(ComponentViewModel<FeaturedContentPanelProperties> cvm)
     {
         var props = cvm.Properties;
+        var imageGuids = (props.Images ?? []).Select(i => i.Identifier).ToList();
 
-        var image = await contentRetriever
-            .RetrieveContentByGuids<MediaFile>(props.Images.Select(i => i.Identifier))
-            .TryFirst();
+        var image = imageGuids.Count > 0
+            ? await contentRetriever
+                .RetrieveContentByGuids<MediaFile>(imageGuids)
+                .TryFirst()
+            : Maybe<MediaFile>.None;
 
         return Validate(props, image)
             .Match(
@@ -47,7 +50,7 @@ public class FeaturedContentPanelWidget(IContentRetriever contentRetriever) : Vi
 
     private static Result<FeaturedContentPanelWidgetViewModel, ComponentErrorViewModel> Validate(FeaturedContentPanelProperties props, Maybe<MediaFile> image)
     {
-        if (props.Images.FirstOrDefault() is null)
+        if (props.Images?.FirstOrDefault() is null)
         {
             return Result.Failure<FeaturedContentPanelWidgetViewModel, ComponentErrorViewModel>(
                 new ComponentErrorViewModel(NAME, ComponentType.Widget, "No image has been selected."));

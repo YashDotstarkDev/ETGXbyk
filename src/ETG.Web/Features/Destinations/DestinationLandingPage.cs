@@ -66,7 +66,7 @@ public sealed class DestinationLandingPageController(
                 new MainDestinationsQuery(
                     data.WebPage,
                     websiteChannelContext.WebsiteChannelName,
-                    container.SystemFields.WebPageItemTreePath),
+                     "/Destination-Folder"),
                 cancellationToken);
 
             // Categories now come from the tags on each destination.

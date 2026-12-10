@@ -275,8 +275,16 @@ public static class ImgixExtensions
     /// <summary>
     /// Generates a Low-Quality Image Placeholder (LQIP) URL for blur-up lazy loading, default width=3 matching K13.
     /// </summary>
-    public static string ImgixifyLowRes(this string? url, int width = 30, int blur = 30) =>
-        url.Imgixify(width: width) + (blur > 0 ? $"&blur={blur}" : string.Empty);
+    public static string ImgixifyLowRes(this string? url, int width = 30, int blur = 30)
+    {
+        var imgixUrl = url.Imgixify(width: width);
+        if (string.IsNullOrWhiteSpace(imgixUrl) || !IsEnabled || string.IsNullOrWhiteSpace(ImgixDomain) || !imgixUrl.Contains('?'))
+        {
+            return imgixUrl;
+        }
+
+        return blur > 0 ? $"{imgixUrl}&blur={blur}" : imgixUrl;
+    }
 
     /// <summary>
     /// Generates a DPR-based srcset string (e.g. 1x, 2x) for retina and responsive displays.

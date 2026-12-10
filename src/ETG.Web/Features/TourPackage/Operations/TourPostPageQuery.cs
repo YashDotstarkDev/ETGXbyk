@@ -105,12 +105,12 @@ public class TourPostPageQueryHandler(
                 linkedItemsDepth: 2,
                 cancellationToken);
 
-        var discountFoldersTask =
-            LoadContentItems<DiscountAndOfferFolder>(
-                DiscountAndOfferFolder.CONTENT_TYPE_NAME,
-                GetContentItemGuids(tour.TourDiscountAndOffer),
-                linkedItemsDepth: 4,
-                cancellationToken);
+        var discountsTask =
+      LoadContentItems<DiscountAndOffer>(
+          DiscountAndOffer.CONTENT_TYPE_NAME,
+          GetContentItemGuids(tour.TourDiscountAndOffer),
+          linkedItemsDepth: 1,   // was 4 only because of nested folders
+          cancellationToken);
 
         var faqFoldersTask =
             LoadContentItems<Folder>(
@@ -130,7 +130,7 @@ public class TourPostPageQueryHandler(
             roomUpgradeFoldersTask,
             faqFoldersTask,
             tourUpgradesFoldersTask,
-            discountFoldersTask);
+            discountsTask);
 
         tour.SelectedImageFolders =
             imageFoldersTask.Result;
@@ -157,7 +157,8 @@ public class TourPostPageQueryHandler(
             roomUpgradeFoldersTask.Result;
 
         tour.TourDiscountAndOffer =
-            discountFoldersTask.Result;
+            discountsTask.Result;
+
 
         tour.SelectedTourUpgradesFolders =
     tourUpgradesFoldersTask.Result;

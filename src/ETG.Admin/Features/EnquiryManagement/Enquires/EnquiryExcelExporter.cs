@@ -21,9 +21,15 @@ internal static class EnquiryExcelExporter
         "UTM source", "UTM term", "Last updated date"
     };
 
+    private static readonly string[] ColumnLetters =
+    {
+        "A", "B", "C", "D", "E", "F", "G", "H", "I", "J",
+        "K", "L", "M", "N", "O", "P", "Q", "R", "S"
+    };
+
     internal static byte[] Build(IEnumerable<EnquiryDto> rows, CancellationToken token)
     {
-        using var output = new MemoryStream();
+        using var output = new MemoryStream(65536);
         using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
         {
             WritePart(zip, "[Content_Types].xml", """
@@ -66,8 +72,8 @@ internal static class EnquiryExcelExporter
                   <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
                 </styleSheet>
                 """);
-            using var stream = zip.CreateEntry("xl/worksheets/sheet1.xml").Open();
-            using var xml = XmlWriter.Create(stream, new XmlWriterSettings { Encoding = new UTF8Encoding(false) });
+            using var stream = zip.CreateEntry("xl/worksheets/sheet1.xml", CompressionLevel.Fastest).Open();
+            using var xml = XmlWriter.Create(stream, new XmlWriterSettings { Encoding = new UTF8Encoding(false), CheckCharacters = false });
             xml.WriteStartDocument();
             xml.WriteStartElement("worksheet", SheetNamespace);
             xml.WriteStartElement("sheetViews", SheetNamespace);
@@ -93,20 +99,32 @@ internal static class EnquiryExcelExporter
             xml.WriteStartElement("sheetData", SheetNamespace);
             WriteRow(xml, 1, Headers, header: true);
             int rowNumber = 1;
+            var cellValues = new string[Headers.Length];
             foreach (var row in rows)
             {
                 token.ThrowIfCancellationRequested();
                 if (++rowNumber > 1048576)
                     throw new InvalidOperationException("The Excel worksheet row limit was exceeded.");
-                WriteRow(xml, rowNumber, new[]
-                {
-                    row.ItemId.ToString(CultureInfo.InvariantCulture), row.FormInserted,
-                    row.PreferredDestination, row.Status, row.ConsultantName,
-                    row.FirstName, row.LastName, row.Email, row.Phone,
-                    row.PreferredContactMethod, row.PreferredExperience, row.TourName,
-                    row.TourCode, row.UTMCampaign, row.UTMContent, row.UTMMedium,
-                    row.UTMSource, row.UTMTerm, row.FormUpdated
-                }, header: false);
+                cellValues[0] = row.ItemId.ToString(CultureInfo.InvariantCulture);
+                cellValues[1] = row.FormInserted;
+                cellValues[2] = row.PreferredDestination;
+                cellValues[3] = row.Status;
+                cellValues[4] = row.ConsultantName;
+                cellValues[5] = row.FirstName;
+                cellValues[6] = row.LastName;
+                cellValues[7] = row.Email;
+                cellValues[8] = row.Phone;
+                cellValues[9] = row.PreferredContactMethod;
+                cellValues[10] = row.PreferredExperience;
+                cellValues[11] = row.TourName;
+                cellValues[12] = row.TourCode;
+                cellValues[13] = row.UTMCampaign;
+                cellValues[14] = row.UTMContent;
+                cellValues[15] = row.UTMMedium;
+                cellValues[16] = row.UTMSource;
+                cellValues[17] = row.UTMTerm;
+                cellValues[18] = row.FormUpdated;
+                WriteRow(xml, rowNumber, cellValues, header: false);
             }
             xml.WriteEndElement();
             xml.WriteStartElement("autoFilter", SheetNamespace);
@@ -118,12 +136,13 @@ internal static class EnquiryExcelExporter
 
     private static void WriteRow(XmlWriter xml, int index, string[] values, bool header)
     {
+        string rowIndexText = index.ToString(CultureInfo.InvariantCulture);
         xml.WriteStartElement("row", SheetNamespace);
-        xml.WriteAttributeString("r", index.ToString(CultureInfo.InvariantCulture));
+        xml.WriteAttributeString("r", rowIndexText);
         for (int i = 0; i < values.Length; i++)
         {
             xml.WriteStartElement("c", SheetNamespace);
-            xml.WriteAttributeString("r", $"{(char)('A' + i)}{index}");
+            xml.WriteAttributeString("r", string.Concat(ColumnLetters[i], rowIndexText));
             if (header) xml.WriteAttributeString("s", "1");
             if (i == 0 && !header)
             {
@@ -146,7 +165,32 @@ internal static class EnquiryExcelExporter
 
     private static string CleanXml(string text)
     {
-        var result = new StringBuilder();
+        if (string.IsNullOrEmpty(text))
+        {
+            return string.Empty;
+        }
+
+        // Fast path: avoid StringBuilder and per-rune string allocations for normal text.
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            bool valid = c == '\t' || c == '\n' || c == '\r'
+                || (c >= 0x20 && c <= 0xD7FF)
+                || (c >= 0xE000 && c <= 0xFFFD);
+            if (!valid)
+            {
+                return CleanXmlSlow(text);
+            }
+        }
+
+        if (text.Length > 32767)
+            throw new InvalidOperationException("An export cell exceeds Excel's text limit.");
+        return text;
+    }
+
+    private static string CleanXmlSlow(string text)
+    {
+        var result = new StringBuilder(text.Length);
         foreach (var rune in text.EnumerateRunes())
         {
             int value = rune.Value;
@@ -164,7 +208,7 @@ internal static class EnquiryExcelExporter
 
     private static void WritePart(ZipArchive zip, string path, string content)
     {
-        using var writer = new StreamWriter(zip.CreateEntry(path).Open(), new UTF8Encoding(false));
+        using var writer = new StreamWriter(zip.CreateEntry(path, CompressionLevel.Fastest).Open(), new UTF8Encoding(false));
         writer.Write(content);
     }
 }

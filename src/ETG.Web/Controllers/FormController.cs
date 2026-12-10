@@ -75,6 +75,17 @@ public class FormController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SubscribeNow([FromForm] SubscribeNowViewModel model)
     {
+        // Honeypot check
+        if (!string.IsNullOrWhiteSpace(model.Friend))
+        {
+            logger.LogWarning("Honeypot validation failed for Subscribe Now.");
+            return BadRequest(new
+            {
+                success = false,
+                message = "Please check your details."
+            });
+        }
+
         if (!ModelState.IsValid)
         {
             var error = ModelState[nameof(model.EmailAddress)]?.Errors
@@ -164,10 +175,19 @@ public class FormController : Controller
             return BadRequest();
         }
 
-        var (isCaptchaValid, captchaError) = await ValidateRecaptcha("tour_enquire_submit");
+        // Honeypot check
+        if (!string.IsNullOrWhiteSpace(model.Form.Friend))
+        {
+            logger.LogWarning("Honeypot validation failed for Tour Enquiry.");
+            model.Form.ErrorMessage = "Please enter valid values.";
+            return await ReturnEnquireView(model);
+        }
+
+        // 1. Validate reCAPTCHA
+        var (isCaptchaValid, captchaError, captchaErrorCode) = await ValidateRecaptcha("tour_enquire_submit");
         if (!isCaptchaValid)
         {
-            logger.LogWarning("Tour enquiry failed reCAPTCHA validation: {Error}", captchaError);
+            logger.LogWarning("Tour enquiry failed reCAPTCHA validation: {Error} (Code: {Code})", captchaError, captchaErrorCode);
             model.Form.ErrorMessage = captchaError;
             return await ReturnEnquireView(model);
         }
@@ -237,11 +257,6 @@ public class FormController : Controller
             }
         }
 
-        if (string.IsNullOrWhiteSpace(model.Form.Message))
-        {
-            model.Form.ErrorMessage = "Please enter your questions or comments.";
-            return await ReturnEnquireView(model);
-        }
         var enquireItem = new EnquireItem
         {
             Firstname = model.Form.FirstName.Trim(),
@@ -263,7 +278,7 @@ public class FormController : Controller
             DepartureDate = model.Form.DepartureDate,
             ReturnDate = model.Form.ReturnDate,
             SubscribeToNewsletter = model.Form.SubscribeToNewsletter,
-            Message = model.Form.Message
+            Message = model.Form.Message?.Trim() ?? string.Empty
         };
         var tourUrl = model.Form.TourLink;
         enquireItem.TourLink = tourUrl;
@@ -407,6 +422,17 @@ enquireItem.SubscribeToNewsletter.ToString(),
             });
         }
 
+        // Honeypot check
+        if (!string.IsNullOrWhiteSpace(model.Form.Friend))
+        {
+            logger.LogWarning("Honeypot validation failed for Generic Enquiry.");
+            return Json(new
+            {
+                success = false,
+                message = "Please enter valid values."
+            });
+        }
+
         var errors = new Dictionary<string, string>();
 
         if (string.IsNullOrWhiteSpace(model.Form.FirstName))
@@ -451,10 +477,10 @@ enquireItem.SubscribeToNewsletter.ToString(),
             });
         }
 
-        var (isCaptchaValid, captchaError) = await ValidateRecaptcha("generic_enquire_submit");
+        var (isCaptchaValid, captchaError, captchaErrorCode) = await ValidateRecaptcha("generic_enquire_submit");
         if (!isCaptchaValid)
         {
-            return Json(new { success = false, message = captchaError });
+            return Json(new { success = false, message = captchaError, errorCode = captchaErrorCode });
         }
 
         if (string.Equals(model.Form.FirstName.Trim(), model.Form.LastName.Trim(), StringComparison.OrdinalIgnoreCase))
@@ -592,11 +618,11 @@ enquireItem.SubscribeToNewsletter.ToString(),
 
         try
         {
-            var (isCaptchaValid, captchaError) = await ValidateRecaptcha("contact_us_submit");
+            var (isCaptchaValid, captchaError, captchaErrorCode) = await ValidateRecaptcha("contact_us_submit");
             if (!isCaptchaValid)
             {
-                logger.LogWarning("Contact Us enquiry failed reCAPTCHA validation: {Error}", captchaError);
-                return Json(new { success = false, message = captchaError });
+                logger.LogWarning("Contact Us enquiry failed reCAPTCHA validation: {Error} (Code: {Code})", captchaError, captchaErrorCode);
+                return Json(new { success = false, message = captchaError, errorCode = captchaErrorCode });
             }
 
             var errors = new Dictionary<string, string>();
@@ -818,10 +844,10 @@ enquireItem.SubscribeToNewsletter.ToString(),
 
         try
         {
-            var (isCaptchaValid, captchaError) = await ValidateRecaptcha("career_apply_submit");
+            var (isCaptchaValid, captchaError, captchaErrorCode) = await ValidateRecaptcha("career_apply_submit");
             if (!isCaptchaValid)
             {
-                return Json(new { success = false, message = captchaError });
+                return Json(new { success = false, message = captchaError, errorCode = captchaErrorCode });
             }
 
             var errors = new Dictionary<string, string>();
@@ -942,18 +968,29 @@ enquireItem.SubscribeToNewsletter.ToString(),
 
     #endregion
 
-    private async Task<(bool IsValid, string ErrorMessage)> ValidateRecaptcha(string expectedAction)
+    private async Task<(bool IsValid, string ErrorMessage, string? ErrorCode)> ValidateRecaptcha(string expectedAction)
     {
         var httpContext = _httpContextAccessor.HttpContext;
         if (httpContext == null)
         {
-            return (false, "Unable to validate reCAPTCHA.");
+            return (false, "Unable to validate reCAPTCHA.", "no_http_context");
         }
 
         var responseToken = httpContext.Request.Form["g-recaptcha-response"].FirstOrDefault();
         var result = await _captchaValidator.ValidateCaptcha(responseToken, expectedAction);
 
-        return (result.IsSuccess, result.ErrorMessage ?? string.Empty);
+        if (!result.IsSuccess)
+        {
+            logger.LogWarning(
+                "reCAPTCHA validation failed for action '{Action}'. Error: '{Error}', Code: '{Code}', Score: {Score}, Hostname: '{Hostname}'",
+                expectedAction,
+                result.ErrorMessage,
+                result.ErrorCode,
+                result.Score,
+                result.Hostname);
+        }
+
+        return (result.IsSuccess, result.ErrorMessage ?? string.Empty, result.ErrorCode);
     }
     private static bool HasVowel(string? input) =>
         !string.IsNullOrWhiteSpace(input) && input.Any(c => "aeiouyAEIOUY".Contains(c));

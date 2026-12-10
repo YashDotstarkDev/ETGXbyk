@@ -135,7 +135,7 @@
                     {
                         @Html.Raw(i == post.Categories.Count - 1 ? " and " : ", ")
                     }
-                    <a href="/articles?category=@cat.ToLower()"
+                    <a href="/blog?category=@cat.ToLower()"
                        style="color: #6c757d; text-decoration: none;">@cat</a>
                 }
             }
@@ -188,7 +188,7 @@
             @* Header *@
             <div class="d-flex justify-content-between align-items-end mb-4 title-div">
                 <h2 class="section-title">Related Cruise Experiences</h2>
-                <a href="/articles" class="view-all-btn">View All</a>
+                <a href="/blog" class="view-all-btn">View All</a>
             </div>
 
             @* Subtitle *@
@@ -235,7 +235,7 @@
             if (!heading.id) {
                 heading.id = 'toc-section-' + (index + 1);
             }
-            heading.style.scrollMarginTop = '100px';
+            heading.style.scrollMarginTop = '20px';
 
             var li = document.createElement('li');
             li.className = 'mb-2';

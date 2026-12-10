@@ -1,16 +1,25 @@
 /**
- * Loads the Google reCAPTCHA v3 script dynamically if not already loaded.
+ * Loads the Google reCAPTCHA script dynamically if not already loaded.
+ * Supports both v2 and v3 based on the version parameter.
  * @param {string} siteKey
+ * @param {string} version - "2" or "3"
  * @returns {Promise<void>}
  */
-function loadGoogleRecaptchaScript(siteKey) {
+function loadGoogleRecaptchaScript(siteKey, version = "3") {
   return new Promise((resolve) => {
-    if (window.grecaptcha && window.grecaptcha.execute) {
-      resolve();
-      return;
+    if (version === "2") {
+      if (window.grecaptcha && typeof window.grecaptcha.getResponse === "function") {
+        resolve();
+        return;
+      }
+    } else {
+      if (window.grecaptcha && typeof window.grecaptcha.execute === "function") {
+        resolve();
+        return;
+      }
     }
 
-    if (!siteKey) {
+    if (!siteKey && version !== "2") {
       resolve();
       return;
     }
@@ -18,10 +27,14 @@ function loadGoogleRecaptchaScript(siteKey) {
     const existingScript = document.querySelector('script[src*="google.com/recaptcha/api.js"]');
     if (existingScript) {
       if (window.grecaptcha) {
-        window.grecaptcha.ready(() => resolve());
+        if (typeof window.grecaptcha.ready === "function") {
+          window.grecaptcha.ready(() => resolve());
+        } else {
+          resolve();
+        }
       } else {
         existingScript.addEventListener("load", () => {
-          if (window.grecaptcha) {
+          if (window.grecaptcha && typeof window.grecaptcha.ready === "function") {
             window.grecaptcha.ready(() => resolve());
           } else {
             resolve();
@@ -32,17 +45,21 @@ function loadGoogleRecaptchaScript(siteKey) {
     }
 
     const script = document.createElement("script");
-    script.src = `https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(siteKey)}`;
+    script.src = version === "2"
+      ? "https://www.google.com/recaptcha/api.js"
+      : `https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(siteKey)}`;
     script.async = true;
     script.defer = true;
     script.onload = () => {
-      if (window.grecaptcha) {
+      console.debug("[reCAPTCHA] Google reCAPTCHA script loaded successfully.");
+      if (window.grecaptcha && typeof window.grecaptcha.ready === "function") {
         window.grecaptcha.ready(() => resolve());
       } else {
         resolve();
       }
     };
-    script.onerror = () => {
+    script.onerror = (e) => {
+      console.error("[reCAPTCHA] Failed to load Google reCAPTCHA script from Google servers. Verify your network, firewall, or ad-blocker.", e);
       resolve();
     };
     document.head.appendChild(script);
@@ -51,12 +68,22 @@ function loadGoogleRecaptchaScript(siteKey) {
 
 /**
  * Validates reCAPTCHA and returns the token.
- * @param {string} action - The reCAPTCHA v3 action name (e.g. 'contact_us_submit')
+ * Supports both reCAPTCHA v2 (checkbox) and v3 (invisible/score-based).
+ * @param {string} action - The reCAPTCHA action name (e.g. 'contact_us_submit')
  * @param {string} [siteKey] - Optional Google site key. Falls back to DOM data attributes or meta tag.
- * @returns {Promise<string>} Token string, or empty string if disabled/failed.
+ * @returns {Promise<string>} Token string, or empty string if disabled/not completed.
  */
 export async function validateCaptcha(action = "submit", siteKey = "") {
   let resolvedSiteKey = siteKey;
+  let version = "3";
+
+  // Check version from DOM
+  const versionEl = document.querySelector('[data-version]');
+  if (versionEl) {
+    version = versionEl.getAttribute('data-version') || "3";
+  } else if (document.querySelector('.g-recaptcha')) {
+    version = "2";
+  }
 
   if (!resolvedSiteKey) {
     const meta = document.querySelector('meta[name="captchaSiteKey"]');
@@ -74,28 +101,56 @@ export async function validateCaptcha(action = "submit", siteKey = "") {
 
   // If no site key is configured (e.g. dev environment), resolve empty token gracefully
   if (!resolvedSiteKey) {
+    console.warn("[reCAPTCHA] No SiteKey found in DOM or parameters. Captcha validation skipped.");
     return "";
   }
 
   try {
-    await loadGoogleRecaptchaScript(resolvedSiteKey);
+    await loadGoogleRecaptchaScript(resolvedSiteKey, version);
 
     const grecaptcha = window.grecaptcha;
-    if (!grecaptcha || typeof grecaptcha.execute !== "function") {
+    if (!grecaptcha) {
+      console.error("[reCAPTCHA] window.grecaptcha is undefined after loading script. Ad-blocker or network error likely.");
+      return "";
+    }
+
+    // For reCAPTCHA v2 (Checkbox)
+    if (version === "2") {
+      if (typeof grecaptcha.getResponse === "function") {
+        const response = grecaptcha.getResponse() || "";
+        if (!response) {
+          console.warn("[reCAPTCHA] reCAPTCHA v2 checkbox has not been completed by the user.");
+        }
+        return response;
+      }
+      return "";
+    }
+
+    // For reCAPTCHA v3 (Invisible)
+    if (typeof grecaptcha.execute !== "function") {
+      console.error("[reCAPTCHA] grecaptcha.execute is not a function. Possible version mismatch.");
       return "";
     }
 
     return await new Promise((resolve) => {
       grecaptcha.ready(async () => {
         try {
+          console.debug("[reCAPTCHA] Executing grecaptcha for action: '" + action + "' (SiteKey: " + resolvedSiteKey.substring(0, 8) + "...)");
           const token = await grecaptcha.execute(resolvedSiteKey, { action });
+          if (!token) {
+            console.warn("[reCAPTCHA] grecaptcha.execute returned empty token for action: '" + action + "'.");
+          } else {
+            console.debug("[reCAPTCHA] Successfully generated token (length: " + token.length + ") for action: '" + action + "'.");
+          }
           resolve(token || "");
         } catch (err) {
+          console.error("[reCAPTCHA] grecaptcha.execute threw an error for action '" + action + "':", err);
           resolve("");
         }
       });
     });
   } catch (err) {
+    console.error("[reCAPTCHA] Unexpected error during validateCaptcha:", err);
     return "";
   }
 }
@@ -109,6 +164,7 @@ export function initCaptcha({
   fieldName = "g-recaptcha-response",
   actionName = "submit",
   siteKey = "",
+  version = "",
   onValidate = () => true,
   onSubmit = () => {}
 }) {
@@ -116,10 +172,17 @@ export function initCaptcha({
     (formElemID ? document.getElementById(formElemID) || document.querySelector(`#${formElemID}`) : null) ||
     (fieldElemID ? document.getElementById(fieldElemID)?.closest("form") : null) ||
     document.querySelector(`input[name="${fieldName}"]`)?.closest("form") ||
-    document.querySelector(".recaptcha")?.closest("form");
+    document.querySelector(".recaptcha, .g-recaptcha")?.closest("form");
 
   if (!(formEl instanceof HTMLFormElement)) {
     return;
+  }
+
+  let resolvedVersion = version;
+  if (!resolvedVersion) {
+    resolvedVersion =
+      formEl.querySelector('[data-version]')?.getAttribute('data-version') ||
+      (formEl.querySelector('.g-recaptcha') ? "2" : "3");
   }
 
   // Resolve site key if not provided directly
@@ -135,7 +198,7 @@ export function initCaptcha({
 
   // Pre-load reCAPTCHA script in the background so it's ready when user submits
   if (resolvedSiteKey) {
-    loadGoogleRecaptchaScript(resolvedSiteKey);
+    loadGoogleRecaptchaScript(resolvedSiteKey, resolvedVersion);
   }
 
   formEl.addEventListener("submit", async function (event) {
@@ -168,7 +231,7 @@ export function initCaptcha({
     }
 
     // 4. Trigger the custom submit callback or standard form submit
-    formEl.dispatchEvent(new CustomEvent("captchaReady", { detail: { token, action: actionName } }));
+    formEl.dispatchEvent(new CustomEvent("captchaReady", { detail: { token, action: actionName, version: resolvedVersion } }));
 
     if (typeof onSubmit === "function") {
       onSubmit(event, token);

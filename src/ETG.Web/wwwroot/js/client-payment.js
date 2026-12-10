@@ -66,7 +66,7 @@
                     if (!hasErrors) {
                         hasErrors = true;
                         firstInvalid = $field;
-                        showError(errorMsg);
+                        // showError(errorMsg);
                     }
                 }
             }
@@ -76,6 +76,7 @@
             checkField(!lastName, $('#payment-lastname'), 'Please enter last name.');
             checkField(!email || !validateEmail(email), $('#payment-email'), 'Please enter a valid email address.');
             checkField(!invoiceRef, $('#payment-invoiceref'), 'Please enter your Invoice Booking Reference (e.g. ETG123456).');
+            checkField(!phone, $('#payment-phone'), 'Please enter contact number. (e.g.+33148643543).');
             checkField(isNaN(amount) || amount <= 0, $('#payment-amount'), 'Please enter a valid payment amount greater than $0.00.');
             checkField(!acceptTerms, $('#payment-accept-terms'), 'Please agree to the Terms & Conditions and Payment Conditions to proceed.');
 

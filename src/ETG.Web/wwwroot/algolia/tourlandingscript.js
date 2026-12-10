@@ -1,17 +1,17 @@
 (function () {
     var container = document.getElementById('algolia-landing');
-    if (!container) return; 
+    if (!container) return;
 
-    var APP_ID    = container.dataset.algoliaAppId;
-    var API_KEY   = container.dataset.algoliaSearchKey;
-    var INDEX     = container.dataset.algoliaIndex;
+    var APP_ID = container.dataset.algoliaAppId;
+    var API_KEY = container.dataset.algoliaSearchKey;
+    var INDEX = container.dataset.algoliaIndex;
 
     if (!APP_ID || !API_KEY || !INDEX) return;
 
     // Track user interaction to drop from=homepage or from=404page once user touches search
     var userHasInteracted = false;
-    ['click', 'change', 'input'].forEach(function(evt) {
-        document.addEventListener(evt, function(e) {
+    ['click', 'change', 'input'].forEach(function (evt) {
+        document.addEventListener(evt, function (e) {
             if (e.target.closest('#algolia-landing, .search-bar-wrap, #search-sidebar, #search-main')) {
                 userHasInteracted = true;
             }
@@ -23,9 +23,12 @@
     var currencyCode = convEl ? (convEl.getAttribute('data-currency') || 'AUD') : 'AUD';
     var currencySymbol = convEl ? (convEl.getAttribute('data-symbol') || '$') : '$';
     var conversionRate = convEl ? (parseFloat(convEl.getAttribute('data-rate')) || 1) : 1;
-    var appliesDiscount = convEl ? (convEl.getAttribute('data-discount') === 'true') : true;
+    // Strict Kentico 13 Parity: Discounts and On-Sale only apply to AUD and NZD.
+    // For USD, EUR, GBP, or any other currency in future, appliesDiscount is strictly false.
+    var isAudOrNzd = (currencyCode === 'AUD' || currencyCode === 'NZD');
+    var appliesDiscount = isAudOrNzd && (convEl ? (convEl.getAttribute('data-discount') === 'true') : true);
 
-    var convertPrice = function(audPrice) {
+    var convertPrice = function (audPrice) {
         if (!audPrice || isNaN(audPrice)) return 0;
         if (conversionRate === 1) return Math.round(audPrice);
         return Math.ceil(audPrice * conversionRate);
@@ -46,7 +49,7 @@
         if (!val || !list) return false;
         var fVal = formatDisplayName(val).toLowerCase();
         var uVal = val.replace(/\s+/g, '').toLowerCase();
-        return list.some(function(item) {
+        return list.some(function (item) {
             var fItem = formatDisplayName(item).toLowerCase();
             var uItem = item.replace(/\s+/g, '').toLowerCase();
             return fItem === fVal || uItem === uVal;
@@ -72,19 +75,38 @@
             variants.push(formatted);
         }
 
-        return variants.map(function(v) {
+        return variants.map(function (v) {
             return attr + ':' + v;
         });
     }
 
+    function sanitizeFacetFilters(facetFilters) {
+        if (!facetFilters) return facetFilters;
+        if (!appliesDiscount && Array.isArray(facetFilters)) {
+            return facetFilters.filter(function (item) {
+                if (typeof item === 'string') {
+                    return item.toLowerCase().indexOf('on sale') === -1;
+                }
+                if (Array.isArray(item)) {
+                    return item.every(function (sub) {
+                        return typeof sub === 'string' && sub.toLowerCase().indexOf('on sale') === -1;
+                    });
+                }
+                return true;
+            });
+        }
+        return facetFilters;
+    }
+
     function expandFacetFilters(facetFilters) {
         if (!facetFilters) return facetFilters;
+        facetFilters = sanitizeFacetFilters(facetFilters);
         if (Array.isArray(facetFilters)) {
-            return facetFilters.map(function(item) {
+            return facetFilters.map(function (item) {
                 if (Array.isArray(item)) {
                     var inner = [];
-                    item.forEach(function(sub) {
-                        expandFilterItem(sub).forEach(function(v) {
+                    item.forEach(function (sub) {
+                        expandFilterItem(sub).forEach(function (v) {
                             if (inner.indexOf(v) === -1) inner.push(v);
                         });
                     });
@@ -128,17 +150,17 @@
     function getInitialParam(attribute) {
         const urlParams = new URLSearchParams(window.location.search);
         const attrLower = attribute.toLowerCase();
-        const k13Key = attrLower === 'destinations' ? 'destination' : (attrLower === 'experiences' ? 'experience' : attribute);
+        const k13Key = attrLower === 'destinations' ? 'destination' : (attrLower === 'experiences' ? 'experiences' : attribute);
 
         for (const [k, v] of urlParams.entries()) {
             const decKey = decodeURIComponent(k).toLowerCase();
             if (decKey.includes('[refinementlist][' + k13Key.toLowerCase() + ']') ||
-                (attrLower === 'experiences' && (decKey.includes('[refinementlist][experiences]') || decKey.includes('[refinementlist][startcity]'))) ||
+                (attrLower === 'experiences' && decKey.includes('[refinementlist][startcity]')) ||
                 decKey.includes('[menu][' + attrLower + ']')) {
                 return v;
             }
         }
-        return urlParams.get(attribute) || urlParams.get(attrLower) || urlParams.get(k13Key) || null;
+        return null;
     }
 
     function getInitialQuery() {
@@ -164,6 +186,7 @@
     }
 
     function getInitialOnSale() {
+        if (!appliesDiscount) return false;
         const urlParams = new URLSearchParams(window.location.search);
         for (const [k, v] of urlParams.entries()) {
             const decKey = decodeURIComponent(k).toLowerCase();
@@ -189,8 +212,8 @@
     // Initialize Algolia client with automatic facet filter expansion for spaced & unspaced compatibility
     var rawSearchClient = algoliasearch(APP_ID, API_KEY);
     var searchClient = {
-        search: function(requests) {
-            var transformed = (requests || []).map(function(req) {
+        search: function (requests) {
+            var transformed = (requests || []).map(function (req) {
                 var copy = Object.assign({}, req);
                 if (copy.params) {
                     copy.params = transformParams(copy.params);
@@ -199,9 +222,9 @@
             });
             return rawSearchClient.search(transformed);
         },
-        searchForFacetValues: function(requests) {
+        searchForFacetValues: function (requests) {
             if (typeof rawSearchClient.searchForFacetValues === 'function') {
-                var transformed = (requests || []).map(function(req) {
+                var transformed = (requests || []).map(function (req) {
                     var copy = Object.assign({}, req);
                     if (copy.params) {
                         copy.params = transformParams(copy.params);
@@ -212,10 +235,10 @@
             }
             return Promise.resolve([]);
         },
-        initIndex: function(name) {
+        initIndex: function (name) {
             var idx = rawSearchClient.initIndex(name);
             var originalSearch = idx.search.bind(idx);
-            idx.search = function(query, args) {
+            idx.search = function (query, args) {
                 var copyArgs = Object.assign({}, args);
                 if (copyArgs && copyArgs.facetFilters) {
                     copyArgs.facetFilters = expandFacetFilters(copyArgs.facetFilters);
@@ -255,7 +278,7 @@
     }
     if (initOnSale || (initTravelStyles && initTravelStyles.length)) {
         initialUiState[searchIndex].refinementList = {};
-        if (initOnSale) {
+        if (initOnSale && appliesDiscount) {
             initialUiState[searchIndex].refinementList.MoreOptions = ['On Sale'];
         }
         if (initTravelStyles && initTravelStyles.length) {
@@ -269,7 +292,7 @@
     var expDestCache = {};
     var isSyncingDropdowns = false;
 
-    var fetchExperiencesForDestination = function(dest, callback) {
+    var fetchExperiencesForDestination = function (dest, callback) {
         if (!dest || dest === 'all') {
             callback(masterExperiences);
             return;
@@ -280,18 +303,18 @@
             return;
         }
         masterIndex.search('', { facetFilters: [['Destinations:' + formattedDest]], facets: ['Experiences'], hitsPerPage: 0 })
-            .then(function(res) {
+            .then(function (res) {
                 const list = Object.keys((res.facets && res.facets['Experiences']) || {}).sort();
                 destExpCache[formattedDest] = list;
                 callback(list);
             })
-            .catch(function(err) {
+            .catch(function (err) {
                 console.warn('Error fetching experiences for ' + dest, err);
                 callback(masterExperiences);
             });
     }
 
-    var fetchDestinationsForExperience = function(exp, callback) {
+    var fetchDestinationsForExperience = function (exp, callback) {
         if (!exp || exp === 'all') {
             callback(masterDestinations);
             return;
@@ -302,42 +325,46 @@
             return;
         }
         masterIndex.search('', { facetFilters: [['Experiences:' + formattedExp]], facets: ['Destinations'], hitsPerPage: 0 })
-            .then(function(res) {
+            .then(function (res) {
                 const list = Object.keys((res.facets && res.facets['Destinations']) || {}).sort();
                 expDestCache[formattedExp] = list;
                 callback(list);
             })
-            .catch(function(err) {
+            .catch(function (err) {
                 console.warn('Error fetching destinations for ' + exp, err);
                 callback(masterDestinations);
             });
     }
 
-    var updateTomSelect = function(selectId, list, activeVal, defaultText) {
+    var updateTomSelect = function (selectId, list, activeVal, defaultText) {
         const el = document.querySelector(selectId);
         if (!el || !el.tomselect) return;
         const ts = el.tomselect;
 
         const newOptions = {};
         newOptions['all'] = { value: 'all', text: defaultText };
-        (list || []).forEach(function(item) {
+        (list || []).forEach(function (item) {
             var formatted = formatDisplayName(item);
             newOptions[formatted] = { value: formatted, text: formatted };
         });
 
-        const curKeys = Object.keys(ts.options).filter(function(k) { return k !== 'all'; }).sort().join('|');
-        const newKeys = Object.keys(newOptions).filter(function(k) { return k !== 'all'; }).sort().join('|');
+        const formattedActive = formatDisplayName(activeVal);
+        if (formattedActive && formattedActive !== 'all' && !newOptions[formattedActive]) {
+            newOptions[formattedActive] = { value: formattedActive, text: formattedActive };
+        }
+
+        const curKeys = Object.keys(ts.options).filter(function (k) { return k !== 'all'; }).sort().join('|');
+        const newKeys = Object.keys(newOptions).filter(function (k) { return k !== 'all'; }).sort().join('|');
         if (curKeys !== newKeys) {
             isSyncingDropdowns = true;
             ts.clear(true);
             ts.clearOptions();
-            Object.keys(newOptions).forEach(function(k) {
+            Object.keys(newOptions).forEach(function (k) {
                 ts.addOption(newOptions[k]);
             });
             ts.refreshOptions(false);
             isSyncingDropdowns = false;
         }
-        const formattedActive = formatDisplayName(activeVal);
         const targetVal = (formattedActive && newOptions[formattedActive]) ? formattedActive : 'all';
         if (ts.getValue() !== targetVal) {
             isSyncingDropdowns = true;
@@ -354,7 +381,7 @@
                 cleanUrlOnDispose: false
             }),
             stateMapping: {
-                stateToRoute: function(uiState) {
+                stateToRoute: function (uiState) {
                     const indexUiState = uiState[searchIndex] || {};
                     const route = {};
                     const indexRoute = {};
@@ -368,7 +395,7 @@
                         refinementList.destination = [formatDisplayName(indexUiState.menu.Destinations)];
                     }
                     if (indexUiState.menu && indexUiState.menu.Experiences) {
-                        refinementList.experience = [formatDisplayName(indexUiState.menu.Experiences)];
+                        refinementList.experiences = [formatDisplayName(indexUiState.menu.Experiences)];
                     }
                     if (indexUiState.refinementList) {
                         if (indexUiState.refinementList.TravelStyles && indexUiState.refinementList.TravelStyles.length) {
@@ -388,7 +415,7 @@
                     if (indexUiState.refinementList && indexUiState.refinementList.MoreOptions) {
                         const more = indexUiState.refinementList.MoreOptions;
                         const toggle = {};
-                        if (more.indexOf('On Sale') !== -1) toggle['options.onSale'] = 'true';
+                        if (appliesDiscount && more.indexOf('On Sale') !== -1) toggle['options.onSale'] = 'true';
                         if (more.indexOf('Freedom of choice') !== -1) toggle['options.freedomOfChoice'] = 'true';
                         if (more.indexOf('Peace of mind') !== -1) toggle['options.peaceOfMind'] = 'true';
                         if (more.indexOf('Sustainable Travel') !== -1) toggle['options.safeTravels'] = 'true';
@@ -436,7 +463,7 @@
 
                     return route;
                 },
-                routeToState: function(routeState) {
+                routeToState: function (routeState) {
                     if (!routeState) return {};
                     const indexRoute = routeState[searchIndex] || {};
                     const indexUiState = {};
@@ -451,9 +478,6 @@
                     if (indexRoute.refinementList) {
                         dest = indexRoute.refinementList.destination || indexRoute.refinementList.Destinations;
                     }
-                    if (!dest) {
-                        dest = routeState.destination || routeState.destinations || routeState.Destinations;
-                    }
                     if (dest) {
                         const destVal = Array.isArray(dest) ? dest[0] : dest;
                         indexUiState.menu.Destinations = formatDisplayName(destVal);
@@ -461,10 +485,7 @@
 
                     let exp = null;
                     if (indexRoute.refinementList) {
-                        exp = indexRoute.refinementList.experience || indexRoute.refinementList.experiences || indexRoute.refinementList.Experiences || indexRoute.refinementList.startCity;
-                    }
-                    if (!exp) {
-                        exp = routeState.experience || routeState.experiences || routeState.Experiences || routeState.startCity;
+                        exp = indexRoute.refinementList.experiences || indexRoute.refinementList.Experiences || indexRoute.refinementList.startCity;
                     }
                     if (exp) {
                         const expVal = Array.isArray(exp) ? exp[0] : exp;
@@ -509,7 +530,7 @@
                     const toggle = indexRoute.toggle || routeState.toggle;
                     if (toggle) {
                         const moreOptions = [];
-                        if (toggle['options.onSale']) moreOptions.push('On Sale');
+                        if (appliesDiscount && toggle['options.onSale']) moreOptions.push('On Sale');
                         if (toggle['options.freedomOfChoice']) moreOptions.push('Freedom of choice');
                         if (toggle['options.peaceOfMind']) moreOptions.push('Peace of mind');
                         if (toggle['options.safeTravels']) moreOptions.push('Sustainable Travel');
@@ -517,11 +538,16 @@
                             indexUiState.refinementList.MoreOptions = moreOptions;
                         }
                     }
-                    if (routeState.onsale === 'true' || routeState.onSale === 'true') {
+                    if (appliesDiscount && (routeState.onsale === 'true' || routeState.onSale === 'true')) {
                         indexUiState.refinementList.MoreOptions = indexUiState.refinementList.MoreOptions || [];
                         if (!indexUiState.refinementList.MoreOptions.includes('On Sale')) {
                             indexUiState.refinementList.MoreOptions.push('On Sale');
                         }
+                    }
+                    if (!appliesDiscount && indexUiState.refinementList && indexUiState.refinementList.MoreOptions) {
+                        indexUiState.refinementList.MoreOptions = indexUiState.refinementList.MoreOptions.filter(function (o) {
+                            return o.toLowerCase() !== 'on sale';
+                        });
                     }
 
                     const page = indexRoute.page || routeState.page;
@@ -562,22 +588,22 @@
     });
 
     var customSearchBox = instantsearch.connectors.connectSearchBox(
-        function(renderOptions, isFirstRender) {
+        function (renderOptions, isFirstRender) {
             const { query, refine, widgetParams } = renderOptions;
             const input = document.querySelector(widgetParams.container);
             if (!input) return;
 
             if (isFirstRender) {
                 let debounceTimer = null;
-                input.addEventListener('input', function(e) {
+                input.addEventListener('input', function (e) {
                     userHasInteracted = true;
                     const val = e.target.value;
                     clearTimeout(debounceTimer);
-                    debounceTimer = setTimeout(function() {
+                    debounceTimer = setTimeout(function () {
                         refine(val);
                     }, 300);
                 });
-                input.addEventListener('keydown', function(e) {
+                input.addEventListener('keydown', function (e) {
                     if (e.key === 'Enter') {
                         e.preventDefault();
                         userHasInteracted = true;
@@ -594,7 +620,7 @@
     );
 
     var customDropdown = instantsearch.connectors.connectMenu(
-        function(renderOptions, isFirstRender) {
+        function (renderOptions, isFirstRender) {
             const { items, refine, widgetParams, helper } = renderOptions;
             const selectEl = document.querySelector(widgetParams.container);
             if (!selectEl) return;
@@ -611,7 +637,7 @@
             const ts = selectEl.tomselect;
 
             let activeValue = null;
-            const refinedItem = items.find(function(i) { return i.isRefined; });
+            const refinedItem = items.find(function (i) { return i.isRefined; });
             if (refinedItem) {
                 activeValue = refinedItem.value;
             } else if (helper && typeof helper.getHierarchicalFacetBreadcrumb === 'function') {
@@ -630,7 +656,7 @@
             }
 
             if (isFirstRender) {
-                const handleSelection = function(val) {
+                const handleSelection = function (val) {
                     if (isSyncingDropdowns) return;
                     userHasInteracted = true;
 
@@ -638,14 +664,14 @@
 
                     // Immediately update the OTHER dropdown dynamically so invalid options never appear
                     if (widgetParams.attribute === 'Destinations') {
-                        fetchExperiencesForDestination(formattedVal, function(expList) {
+                        fetchExperiencesForDestination(formattedVal, function (expList) {
                             const curExpEl = document.querySelector('#searchbox-experience');
                             const curExp = curExpEl && curExpEl.tomselect ? curExpEl.tomselect.getValue() : null;
                             const targetExp = (curExp && listContains(expList, curExp)) ? curExp : 'all';
                             updateTomSelect('#searchbox-experience', expList, targetExp, 'Select experience');
                         });
                     } else if (widgetParams.attribute === 'Experiences') {
-                        fetchDestinationsForExperience(formattedVal, function(destList) {
+                        fetchDestinationsForExperience(formattedVal, function (destList) {
                             const curDestEl = document.querySelector('#searchbox-destination');
                             const curDest = curDestEl && curDestEl.tomselect ? curDestEl.tomselect.getValue() : null;
                             const targetDest = (curDest && listContains(destList, curDest)) ? curDest : 'all';
@@ -666,11 +692,11 @@
                 };
 
                 if (ts) {
-                    ts.on('change', function(val) {
+                    ts.on('change', function (val) {
                         handleSelection(val);
                     });
                 } else {
-                    selectEl.addEventListener('change', function(e) {
+                    selectEl.addEventListener('change', function (e) {
                         handleSelection(e.target.value);
                     });
                 }
@@ -695,14 +721,14 @@
     );
 
     var customRangeSlider = instantsearch.connectors.connectRange(
-        function(renderOptions, isFirstRender) {
+        function (renderOptions, isFirstRender) {
             const { range, start, refine, widgetParams } = renderOptions;
             const containerEl = document.querySelector(widgetParams.container);
             if (!containerEl) return;
-            
+
             let min = (range && typeof range.min === 'number' && isFinite(range.min)) ? range.min : widgetParams.defaultMin;
             let max = (range && typeof range.max === 'number' && isFinite(range.max)) ? range.max : widgetParams.defaultMax;
-            
+
             if (min >= max) {
                 max = min + 1;
             }
@@ -718,20 +744,20 @@
             }
 
             if (isFirstRender) {
-                containerEl.innerHTML = 
+                containerEl.innerHTML =
                     '<div class="dual-slider-wrap">' +
-                      '<div class="range-slider-container">' +
-                        '<div class="slider-track"></div>' +
-                        '<div class="slider-fill"></div>' +
-                        '<input type="range" class="range-min">' +
-                        '<input type="range" class="range-max">' +
-                      '</div>' +
-                      '<div class="d-flex justify-content-between text-muted small mt-2">' +
-                        '<span class="val-min"></span>' +
-                        '<span class="val-max"></span>' +
-                      '</div>' +
+                    '<div class="range-slider-container">' +
+                    '<div class="slider-track"></div>' +
+                    '<div class="slider-fill"></div>' +
+                    '<input type="range" class="range-min">' +
+                    '<input type="range" class="range-max">' +
+                    '</div>' +
+                    '<div class="d-flex justify-content-between text-muted small mt-2">' +
+                    '<span class="val-min"></span>' +
+                    '<span class="val-max"></span>' +
+                    '</div>' +
                     '</div>';
-                
+
                 const minInput = containerEl.querySelector('.range-min');
                 const maxInput = containerEl.querySelector('.range-max');
                 const fill = containerEl.querySelector('.slider-fill');
@@ -776,7 +802,7 @@
                     updateTrackAndLabels();
 
                     clearTimeout(debounceTimer);
-                    debounceTimer = setTimeout(function() {
+                    debounceTimer = setTimeout(function () {
                         const rMin = parseInt(minInput.min, 10);
                         const rMax = parseInt(minInput.max, 10);
                         const finalMin = vMin <= rMin ? undefined : vMin;
@@ -810,6 +836,57 @@
         }
     );
 
+    function syncSortViewSelectWidget(containerSelector, items, currentValue, ariaLabel, modifierClass, onSelect) {
+        var container = document.querySelector(containerSelector);
+        if (!container) return;
+
+        var selectEl = container.querySelector('select');
+        if (!selectEl) {
+            selectEl = document.createElement('select');
+            selectEl.className = 'form-select shadow-sm';
+            selectEl.setAttribute('aria-label', ariaLabel);
+            items.forEach(function (opt) {
+                var optionEl = document.createElement('option');
+                optionEl.value = String(opt.value);
+                optionEl.textContent = opt.label;
+                if (String(opt.value) === String(currentValue)) optionEl.selected = true;
+                selectEl.appendChild(optionEl);
+            });
+            container.innerHTML = '';
+            container.appendChild(selectEl);
+        }
+
+        if (window.TomSelect && !selectEl.tomselect) {
+            var ts = new TomSelect(selectEl, {
+                create: false,
+                controlInput: null,
+                searchField: [],
+                maxOptions: 50,
+                wrapperClass: 'ts-wrapper sort-view-ts-wrapper ' + modifierClass
+            });
+            ts.on('change', function (val) {
+                if (selectEl._isSyncing) return;
+                onSelect(val);
+            });
+        } else if (!selectEl._changeBound) {
+            selectEl._changeBound = true;
+            selectEl.addEventListener('change', function () {
+                onSelect(this.value);
+            });
+        }
+
+        var strVal = String(currentValue);
+        if (selectEl.tomselect) {
+            if (selectEl.tomselect.getValue() !== strVal) {
+                selectEl._isSyncing = true;
+                selectEl.tomselect.setValue(strVal, true);
+                selectEl._isSyncing = false;
+            }
+        } else {
+            selectEl.value = strVal;
+        }
+    }
+
     search.addWidgets([
         instantsearch.widgets.configure({
             disableTypoToleranceOnAttributes: ['TourCode'],
@@ -822,13 +899,22 @@
         instantsearch.widgets.stats({
             container: '#stats-container',
             templates: {
-                text: function(options) {
+                text: function (options) {
                     return '<div class="text-dark search-result-count">Showing <span class="fw-bold">' + options.nbHits + '</span> results</div>';
                 }
             }
         }),
 
-        instantsearch.widgets.sortBy({
+        instantsearch.connectors.connectSortBy(function (renderOptions) {
+            syncSortViewSelectWidget(
+                renderOptions.widgetParams.container,
+                renderOptions.options || [],
+                renderOptions.currentRefinement,
+                'Sort results',
+                'sort-view-ts-wrapper--sort',
+                function (val) { renderOptions.refine(val); }
+            );
+        })({
             container: '#sort-by',
             items: [
                 { label: 'Price lowest to highest', value: INDEX },
@@ -839,17 +925,27 @@
                 { label: 'Alphabetical z to a', value: INDEX + '_alpha_desc' },
                 { label: 'Duration lowest to highest', value: INDEX + '_duration_asc' },
                 { label: 'Duration highest to lowest', value: INDEX + '_duration_desc' }
-            ],
-            cssClasses: { select: 'form-select sort-view-select shadow-sm' }
+            ]
         }),
 
-        instantsearch.widgets.hitsPerPage({
+        instantsearch.connectors.connectHitsPerPage(function (renderOptions) {
+            var items = renderOptions.items || [];
+            var refinedItem = items.find(function (i) { return i.isRefined; }) || items[0];
+            var currentVal = refinedItem ? String(refinedItem.value) : '30';
+            syncSortViewSelectWidget(
+                renderOptions.widgetParams.container,
+                items,
+                currentVal,
+                'Results per page',
+                'sort-view-ts-wrapper--view',
+                function (val) { renderOptions.refine(parseInt(val, 10)); }
+            );
+        })({
             container: '#hits-per-page',
             items: [
                 { label: '30', value: 30, default: true },
                 { label: '60', value: 60 }
-            ],
-            cssClasses: { select: 'form-select sort-view-select shadow-sm' }
+            ]
         }),
 
         instantsearch.widgets.refinementList({
@@ -859,24 +955,24 @@
             sortBy: ['isRefined', 'name:asc'],
             showMore: true,
             showMoreLimit: 1000,
-            cssClasses: { 
-                list: 'list-unstyled m-0', 
+            cssClasses: {
+                list: 'list-unstyled m-0',
                 item: 'm-0 p-0',
-                showMore: 'text-pink text-decoration-underline small fw-semibold mt-2 mb-2 show-more-btn border-0 bg-transparent p-0',
+                showMore: 'text-pink  small fw-semibold mt-2 mb-2 show-more-btn border-0 bg-transparent p-0',
                 disabledShowMore: 'd-none'
             },
             templates: {
-                item: function(data) {
+                item: function (data) {
                     var formattedLabel = formatDisplayName(data.label);
                     return '<div class="d-flex justify-content-between align-items-center mb-2 filter-item w-100 gap-2" style="cursor:pointer;">' +
-                           '<div class="form-check m-0 me-2 flex-grow-1">' +
-                           '<input class="form-check-input custom-checkbox" type="checkbox" ' + (data.isRefined ? 'checked' : '') + ' style="pointer-events:none;">' +
-                           '<label class="form-check-label text-muted" style="cursor:pointer;">' + formattedLabel + '</label>' +
-                           '</div>' +
-                           '<span class="text-muted small flex-shrink-0 ms-2">' + data.count + '</span>' +
-                           '</div>';
+                        '<div class="form-check m-0 me-2 flex-grow-1">' +
+                        '<input class="form-check-input custom-checkbox" type="checkbox" ' + (data.isRefined ? 'checked' : '') + ' style="pointer-events:none;">' +
+                        '<label class="form-check-label text-muted" style="cursor:pointer;">' + formattedLabel + '</label>' +
+                        '</div>' +
+                        '<span class="text-muted small flex-shrink-0 ms-2">' + data.count + '</span>' +
+                        '</div>';
                 },
-                showMoreText: function(data) {
+                showMoreText: function (data) {
                     return data.isShowingMore ? 'Show Less' : 'Show More';
                 }
             }
@@ -889,26 +985,26 @@
             showMore: true,
             showMoreLimit: 1000,
             sortBy: ['isRefined', 'name:asc'],
-            transformItems: function(items) {
-                return items.filter(function(item) {
+            transformItems: function (items) {
+                return items.filter(function (item) {
                     return item.label && item.label.trim() !== '';
                 });
             },
-            cssClasses: { 
-                list: 'list-unstyled m-0', 
+            cssClasses: {
+                list: 'list-unstyled m-0',
                 item: 'm-0 p-0',
-                showMore: 'text-pink text-decoration-underline small fw-semibold mt-2 mb-2 show-more-btn border-0 bg-transparent p-0',
+                showMore: 'text-pink  small fw-semibold mt-2 mb-2 show-more-btn border-0 bg-transparent p-0',
                 disabledShowMore: 'd-none'
             },
             templates: {
-                item: function(data) {
+                item: function (data) {
                     var formattedLabel = formatDisplayName(data.label);
                     return '<div class="form-check mb-2 filter-item w-100" style="cursor:pointer;">' +
-                           '<input class="form-check-input custom-checkbox" type="checkbox" ' + (data.isRefined ? 'checked' : '') + ' style="pointer-events:none;">' +
-                           '<label class="form-check-label text-muted" style="cursor:pointer;">' + formattedLabel + '</label>' +
-                           '</div>';
+                        '<input class="form-check-input custom-checkbox" type="checkbox" ' + (data.isRefined ? 'checked' : '') + ' style="pointer-events:none;">' +
+                        '<label class="form-check-label text-muted" style="cursor:pointer;">' + formattedLabel + '</label>' +
+                        '</div>';
                 },
-                showMoreText: function(data) {
+                showMoreText: function (data) {
                     return data.isShowingMore ? 'Show Less' : 'Show More';
                 }
             }
@@ -921,26 +1017,26 @@
             showMore: true,
             showMoreLimit: 1000,
             sortBy: ['isRefined', 'name:asc'],
-            transformItems: function(items) {
-                return items.filter(function(item) {
+            transformItems: function (items) {
+                return items.filter(function (item) {
                     return item.label && item.label.trim() !== '';
                 });
             },
-            cssClasses: { 
-                list: 'list-unstyled m-0', 
+            cssClasses: {
+                list: 'list-unstyled m-0',
                 item: 'm-0 p-0',
-                showMore: 'text-pink text-decoration-underline small fw-semibold mt-2 mb-2 show-more-btn border-0 bg-transparent p-0',
+                showMore: 'text-pink  small fw-semibold mt-2 mb-2 show-more-btn border-0 bg-transparent p-0',
                 disabledShowMore: 'd-none'
             },
             templates: {
-                item: function(data) {
+                item: function (data) {
                     var formattedLabel = formatDisplayName(data.label);
                     return '<div class="form-check mb-2 filter-item w-100" style="cursor:pointer;">' +
-                           '<input class="form-check-input custom-checkbox" type="checkbox" ' + (data.isRefined ? 'checked' : '') + ' style="pointer-events:none;">' +
-                           '<label class="form-check-label text-muted" style="cursor:pointer;">' + formattedLabel + '</label>' +
-                           '</div>';
+                        '<input class="form-check-input custom-checkbox" type="checkbox" ' + (data.isRefined ? 'checked' : '') + ' style="pointer-events:none;">' +
+                        '<label class="form-check-label text-muted" style="cursor:pointer;">' + formattedLabel + '</label>' +
+                        '</div>';
                 },
-                showMoreText: function(data) {
+                showMoreText: function (data) {
                     return data.isShowingMore ? 'Show Less' : 'Show More';
                 }
             }
@@ -953,27 +1049,29 @@
             showMore: true,
             showMoreLimit: 1000,
             sortBy: ['isRefined', 'name:asc'],
-            transformItems: function(items) {
-                return items.filter(function(item) {
+            transformItems: function (items) {
+                return items.filter(function (item) {
                     var val = (item.value || '').toLowerCase().trim();
                     var lbl = (item.label || '').toLowerCase().trim();
+                    // On Sale filter checkbox is only visible for AUD and NZD; hidden for USD, EUR, GBP & future currencies
+                    if (!appliesDiscount && (val === 'on sale' || lbl === 'on sale')) return false;
                     return val !== 'book now' && lbl !== 'book now';
                 });
             },
-            cssClasses: { 
-                list: 'list-unstyled m-0', 
+            cssClasses: {
+                list: 'list-unstyled m-0',
                 item: 'm-0 p-0',
-                showMore: 'text-pink text-decoration-underline small fw-semibold mt-2 mb-2 show-more-btn border-0 bg-transparent p-0',
+                showMore: 'text-pink  small fw-semibold mt-2 mb-2 show-more-btn border-0 bg-transparent p-0',
                 disabledShowMore: 'd-none'
             },
             templates: {
-                item: function(data) {
+                item: function (data) {
                     return '<div class="form-check mb-2 filter-item w-100" style="cursor:pointer;">' +
-                           '<input class="form-check-input custom-checkbox" type="checkbox" ' + (data.isRefined ? 'checked' : '') + ' style="pointer-events:none;">' +
-                           '<label class="form-check-label text-muted" style="cursor:pointer;">' + data.label + '</label>' +
-                           '</div>';
+                        '<input class="form-check-input custom-checkbox" type="checkbox" ' + (data.isRefined ? 'checked' : '') + ' style="pointer-events:none;">' +
+                        '<label class="form-check-label text-muted" style="cursor:pointer;">' + data.label + '</label>' +
+                        '</div>';
                 },
-                showMoreText: function(data) {
+                showMoreText: function (data) {
                     return data.isShowingMore ? 'Show Less' : 'Show More';
                 }
             }
@@ -987,9 +1085,9 @@
             cssClasses: { button: 'btn btn-clear btn-outline-secondary w-100 h-100 py-2' }
         }),
 
-                instantsearch.widgets.pagination({
+        instantsearch.widgets.pagination({
             container: '#pagination',
-            padding: (function() {
+            padding: (function () {
                 if (typeof window === 'undefined') return 3;
                 var isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
                 var w = Math.min(window.innerWidth || 9999, (window.screen && window.screen.width) || 9999);
@@ -998,13 +1096,13 @@
             cssClasses: { list: 'pagination custom-pagination justify-content-center m-0', item: 'page-item', link: 'page-link', selectedItem: 'active' }
         }),
 
-       instantsearch.widgets.hits({
+        instantsearch.widgets.hits({
             container: '#hits',
             cssClasses: { list: 'row g-4 list-unstyled m-0 p-0', item: 'col-12 col-md-6 col-lg-4' },
             templates: {
-                item: function(hit) {
+                item: function (hit) {
                     var iconsMarkup = '';
-                    
+
                     if (hit.PriceInclusions && Array.isArray(hit.PriceInclusions) && hit.PriceInclusions.length > 0) {
                         var svgMap = {
                             "flights": {
@@ -1024,7 +1122,7 @@
                                 svg: '<svg width="18" height="21" viewBox="0 0 18 21" fill="none" xmlns="http://www.w3.org/2000/svg">\r\n <path d="M2.79205 14.2773C2.79205 13.7732 3.17983 13.3466 3.72273 13.3466C4.22685 13.3466 4.65341 13.7732 4.65341 14.2773C4.65341 14.8202 4.22685 15.208 3.72273 15.208C3.17983 15.208 2.79205 14.8202 2.79205 14.2773ZM14.5807 14.2773C14.5807 14.8202 14.1541 15.208 13.65 15.208C13.1071 15.208 12.7193 14.8202 12.7193 14.2773C12.7193 13.7732 13.1071 13.3466 13.65 13.3466C14.1541 13.3466 14.5807 13.7732 14.5807 14.2773ZM17.0625 3.38054C17.2952 3.69077 17.3727 4.03977 17.3727 4.35V15.5182C17.3727 16.4489 16.8686 17.2632 16.1318 17.6898V19.8614C16.1318 20.2104 15.8216 20.4818 15.5114 20.4818C15.1624 20.4818 14.8909 20.2104 14.8909 19.8614V18H2.48182V19.8614C2.48182 20.2104 2.17159 20.4818 1.86136 20.4818C1.51236 20.4818 1.24091 20.2104 1.24091 19.8614V17.6898C0.465341 17.2632 0 16.4489 0 15.5182V4.35C0 4.03977 0.0387784 3.65199 0.310227 3.34176C1.24091 2.21719 3.87784 0.627273 8.68636 0.627273C13.8051 0.627273 16.1706 2.17841 17.0625 3.38054ZM1.24091 4.35H16.1318C16.1318 4.19489 16.093 4.15611 16.0543 4.11733C15.4726 3.38054 13.5724 1.86818 8.68636 1.86818C4.11051 1.86818 1.90014 3.38054 1.27969 4.15611C1.24091 4.15611 1.24091 4.19489 1.24091 4.35ZM1.24091 5.59091V10.5545H16.1318V5.59091H1.24091ZM16.1318 11.7955H1.24091V15.5182C1.24091 16.2162 1.78381 16.7591 2.48182 16.7591H14.8909C15.5501 16.7591 16.1318 16.2162 16.1318 15.5182V11.7955Z" fill="#CA568E"></path>\r\n </svg>'
                             }
                         };
-                        hit.PriceInclusions.forEach(function(inclusion) {
+                        hit.PriceInclusions.forEach(function (inclusion) {
                             var key = inclusion.toLowerCase().trim();
                             var item = svgMap[key];
                             if (item) {
@@ -1042,7 +1140,10 @@
 
                     var rawPrice = hit.Price || 0;
                     var rawOrig = hit.OriginalPrice || 0;
-                    var currentPriceNum = convertPrice(rawPrice);
+                    // For non-AUD/NZD currencies (USD, EUR, GBP, etc.), discounts do not apply:
+                    // Display the full original price, not the discounted sale price
+                    var effectiveAudPrice = (!appliesDiscount && rawOrig > 0) ? rawOrig : rawPrice;
+                    var currentPriceNum = convertPrice(effectiveAudPrice);
                     var originalPriceNum = convertPrice(rawOrig);
                     var hasDiscount = appliesDiscount && (hit.HasDiscount || (rawOrig > 0 && rawPrice < rawOrig));
                     var isSaleActive = hasDiscount && originalPriceNum > currentPriceNum;
@@ -1057,9 +1158,9 @@
                         if (isSaleActive) {
                             var saveAmount = originalPriceNum - currentPriceNum;
                             originalPriceMarkup = '<div class="original-price-wrap">' +
-                                                    '<div class="original-price text-uppercase">' + fromLabel + '<del>' + originalPriceNum.toLocaleString() + '</del></div>' +
-                                                    '<span class="sale-pill-1">SAVE: ' + currencySymbol + saveAmount.toLocaleString() + '</span>' +
-                                                  '</div>';
+                                '<div class="original-price text-uppercase">' + fromLabel + '<del>' + originalPriceNum.toLocaleString() + '</del></div>' +
+                                '<span class="sale-pill-1">SAVE: ' + currencySymbol + saveAmount.toLocaleString() + '</span>' +
+                                '</div>';
                         } else {
                             originalPriceMarkup = '<div class="original-price text-uppercase">' + fromLabel + '</div>';
                         }
@@ -1080,30 +1181,30 @@
                     }
 
                     return '<a href="' + (hit.Url || '#') + '" class="product-card-vertical h-100 text-decoration-none">' +
-                             '<div class="img-wrap">' +
-                               '<img loading="lazy" src="' + (hit.ImageUrl || '') + '" alt="' + imageAlt + '">' +
-                               (badgeText ? '<span class="card-badge">' + badgeText + '</span>' : '') +
-                             '</div>' +
-                             '<div class="card-body-content flex-grow-1 d-flex flex-column">' +
-                               '<h3 class="card-title text-dark">' + title + '</h3>' +
-                               '<p class="card-desc three-line-desc text-muted">' + desc + '</p>' +
-                               '<div class="' + priceBlockClass + '">' +
-                                 originalPriceMarkup +
-                                 currentPriceMarkup +
-                                 priceNoteMarkup +
-                                 (iconsMarkup ? '<div class="card-icons text-pink">' + iconsMarkup + '</div>' : '') +
-                               '</div>' +
-                             '</div>' +
-                           '</a>';
+                        '<div class="img-wrap">' +
+                        '<img loading="lazy" src="' + (hit.ImageUrl || '') + '" alt="' + imageAlt + '">' +
+                        (badgeText ? '<span class="card-badge">' + badgeText + '</span>' : '') +
+                        '</div>' +
+                        '<div class="card-body-content flex-grow-1 d-flex flex-column">' +
+                        '<h3 class="card-title text-dark">' + title + '</h3>' +
+                        '<p class="card-desc three-line-desc text-muted">' + desc + '</p>' +
+                        '<div class="' + priceBlockClass + '">' +
+                        originalPriceMarkup +
+                        currentPriceMarkup +
+                        priceNoteMarkup +
+                        (iconsMarkup ? '<div class="card-icons text-pink">' + iconsMarkup + '</div>' : '') +
+                        '</div>' +
+                        '</div>' +
+                        '</a>';
                 },
                 empty: '<div class="col-12 text-center py-5 text-muted" style="font-size: 1.1rem;">No results found.</div>'
             }
         })
     ]);
 
-    search.on('render', function() {
+    search.on('render', function () {
         var results = search.helper.lastResults;
-        
+
         // Dynamically remove Show More button if facet data has 4 or fewer items (e.g. Alaska with 3-4 items)
         var facetWidgets = [
             { sel: '#refinement-travel-style', attr: 'TravelStyles' },
@@ -1112,7 +1213,7 @@
             { sel: '#refinement-more-options', attr: 'MoreOptions' }
         ];
 
-        facetWidgets.forEach(function(fw) {
+        facetWidgets.forEach(function (fw) {
             var el = document.querySelector(fw.sel);
             if (!el) return;
             var btn = el.querySelector('.show-more-btn, button[class*="showMore"]');
@@ -1151,7 +1252,7 @@
         var activeExp = (uiState.menu && uiState.menu.Experiences) || null;
 
         // 1. Update Experience dropdown based on activeDest
-        fetchExperiencesForDestination(activeDest, function(expList) {
+        fetchExperiencesForDestination(activeDest, function (expList) {
             if (userHasInteracted && activeDest && activeExp && !listContains(expList, activeExp)) {
                 // Incompatible experience selected for this destination -> clear it to prevent 0 results!
                 if (search.renderState && search.renderState[searchIndex] && search.renderState[searchIndex].menu && search.renderState[searchIndex].menu.Experiences) {
@@ -1163,7 +1264,7 @@
         });
 
         // 2. Update Destination dropdown based on activeExp
-        fetchDestinationsForExperience(activeExp, function(destList) {
+        fetchDestinationsForExperience(activeExp, function (destList) {
             if (userHasInteracted && activeExp && activeDest && !listContains(destList, activeDest)) {
                 // Incompatible destination selected for this experience -> clear it to prevent 0 results!
                 if (search.renderState && search.renderState[searchIndex] && search.renderState[searchIndex].menu && search.renderState[searchIndex].menu.Destinations) {
@@ -1174,42 +1275,42 @@
             updateTomSelect('#searchbox-destination', destList, activeDest, 'Select destination');
         });
 
-        var trimPaginationOnMobile = function() {
-        var container = document.getElementById('pagination');
-        if (!container) return;
-        var list = container.querySelector('.pagination');
-        if (!list) return;
+        var trimPaginationOnMobile = function () {
+            var container = document.getElementById('pagination');
+            if (!container) return;
+            var list = container.querySelector('.pagination');
+            if (!list) return;
 
-        var isMobile = (window.innerWidth < 992) || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-        var items = Array.from(list.querySelectorAll('.page-item'));
+            var isMobile = (window.innerWidth < 992) || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            var items = Array.from(list.querySelectorAll('.page-item'));
 
-        if (!isMobile) {
-            items.forEach(function(el) { el.style.display = ''; });
-            return;
+            if (!isMobile) {
+                items.forEach(function (el) { el.style.display = ''; });
+                return;
+            }
+
+            var numItems = items.filter(function (el) {
+                return /^\d+$/.test(el.textContent.trim());
+            });
+
+            if (numItems.length <= 3) return;
+
+            var activeNumIdx = numItems.findIndex(function (el) { return el.classList.contains('active'); });
+            if (activeNumIdx === -1) activeNumIdx = 0;
+
+            var startIdx = Math.max(0, Math.min(activeNumIdx - 1, numItems.length - 3));
+            var endIdx = startIdx + 2;
+
+            numItems.forEach(function (el, i) {
+                if (i >= startIdx && i <= endIdx) {
+                    el.style.display = '';
+                } else {
+                    el.style.display = 'none';
+                }
+            });
         }
 
-        var numItems = items.filter(function(el) {
-            return /^\d+$/.test(el.textContent.trim());
-        });
-
-        if (numItems.length <= 3) return;
-
-        var activeNumIdx = numItems.findIndex(function(el) { return el.classList.contains('active'); });
-        if (activeNumIdx === -1) activeNumIdx = 0;
-
-        var startIdx = Math.max(0, Math.min(activeNumIdx - 1, numItems.length - 3));
-        var endIdx = startIdx + 2;
-
-        numItems.forEach(function(el, i) {
-            if (i >= startIdx && i <= endIdx) {
-                el.style.display = '';
-            } else {
-                el.style.display = 'none';
-            }
-        });
-    }
-
-    window.addEventListener('resize', trimPaginationOnMobile);
+        window.addEventListener('resize', trimPaginationOnMobile);
 
         var nbHits = results ? results.nbHits : 0;
         var hitsPerPage = results ? results.hitsPerPage : 30;
@@ -1236,7 +1337,7 @@
 
     // Fetch master facet values for Destinations and Experiences so dropdown options are always populated
     masterIndex.search('', { facets: ['Destinations', 'Experiences'], hitsPerPage: 0 })
-        .then(function(res) {
+        .then(function (res) {
             const destFacets = (res.facets && res.facets['Destinations']) || {};
             const expFacets = (res.facets && res.facets['Experiences']) || {};
 
@@ -1247,22 +1348,22 @@
             const activeDest = (uiState.menu && uiState.menu.Destinations) || null;
             const activeExp = (uiState.menu && uiState.menu.Experiences) || null;
 
-            fetchExperiencesForDestination(activeDest, function(expList) {
+            fetchExperiencesForDestination(activeDest, function (expList) {
                 updateTomSelect('#searchbox-experience', expList, activeExp, 'Select experience');
             });
 
-            fetchDestinationsForExperience(activeExp, function(destList) {
+            fetchDestinationsForExperience(activeExp, function (destList) {
                 updateTomSelect('#searchbox-destination', destList, activeDest, 'Select destination');
             });
         })
-        .catch(function(err) {
+        .catch(function (err) {
             console.warn('Master facet preload error:', err);
         });
 
     // FIND button form submit handler on search page
     const searchForm = document.querySelector('.search-bar-wrap form');
     if (searchForm) {
-        searchForm.addEventListener('submit', function(e) {
+        searchForm.addEventListener('submit', function (e) {
             e.preventDefault();
             userHasInteracted = true;
             const kwEl = document.querySelector('#searchbox-keyword');
@@ -1315,13 +1416,13 @@ function closeFilterSlider() {
         }
     } catch (err) { }
     el.classList.remove('show');
-    document.querySelectorAll('.offcanvas-backdrop').forEach(function(b) { b.remove(); });
+    document.querySelectorAll('.offcanvas-backdrop').forEach(function (b) { b.remove(); });
     document.body.classList.remove('modal-open');
     document.body.style.removeProperty('overflow');
     document.body.style.removeProperty('padding-right');
 }
 
-document.addEventListener('click', function(e) {
+document.addEventListener('click', function (e) {
     if (!e.target) return;
     if (e.target.closest('#clear-refinements-mobile')) {
         setTimeout(closeFilterSlider, 150);

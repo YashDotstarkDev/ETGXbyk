@@ -99,7 +99,7 @@
 
                     <div class="col-md-3">
                         <a href="@(string.IsNullOrWhiteSpace(tiles[0].CtaUrl) ? "#" : tiles[0].CtaUrl)" class="dest-tile dest-tall">
-                            <img loading="lazy" src="@tiles[0].ImageUrl.Imgixify(w0, h0)" srcset="@tiles[0].ImageUrl.ImgixSrcset(w0, h0, null)" sizes="(min-width:768px) 25vw, 100vw" width="@w0" height="@h0" alt="@tiles[0].Caption" style="aspect-ratio: 278 / 433;" />
+                            <img loading="lazy" src="@tiles[0].ImageUrl.Imgixify(w0, h0)" srcset="@tiles[0].ImageUrl.ImgixSrcset(w0, h0, null)" sizes="(min-width:768px) 25vw, 100vw" width="@w0" height="@h0" alt="@tiles[0].Caption" style="aspect-ratio: 278 / 433; filter: brightness(@(Model.Brightness)%);" />
                             <span class="dest-label">@Cap(tiles[0].Caption)</span>
                         </a>
                     </div>
@@ -111,7 +111,7 @@
                                 var (w, h) = GetDimensions(tile.Dimensions, 278, 248);
                                 <div class="col-6">
                                     <a href="@(string.IsNullOrWhiteSpace(tile.CtaUrl) ? "#" : tile.CtaUrl)" class="dest-tile">
-                                        <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" sizes="(min-width:768px) 25vw, 50vw" width="@w" height="@h" alt="@tile.Caption" />
+                                        <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" sizes="(min-width:768px) 25vw, 50vw" width="@w" height="@h" alt="@tile.Caption" style="filter: brightness(@(Model.Brightness)%);" />
                                         <span class="dest-label">@Cap(tile.Caption)</span>
                                     </a>
                                 </div>
@@ -121,7 +121,7 @@
 
                     <div class="col-md-3">
                         <a href="@(string.IsNullOrWhiteSpace(tiles[5].CtaUrl) ? "#" : tiles[5].CtaUrl)" class="dest-tile dest-tall">
-                            <img loading="lazy" src="@tiles[5].ImageUrl.Imgixify(w5, h5)" srcset="@tiles[5].ImageUrl.ImgixSrcset(w5, h5, null)" sizes="(min-width:768px) 25vw, 100vw" width="@w5" height="@h5" alt="@tiles[5].Caption" />
+                            <img loading="lazy" src="@tiles[5].ImageUrl.Imgixify(w5, h5)" srcset="@tiles[5].ImageUrl.ImgixSrcset(w5, h5, null)" sizes="(min-width:768px) 25vw, 100vw" width="@w5" height="@h5" alt="@tiles[5].Caption" style="filter: brightness(@(Model.Brightness)%);" />
                             <span class="dest-label">@Cap(tiles[5].Caption)</span>
                         </a>
                     </div>
@@ -134,7 +134,7 @@
                         var (w, h) = GetDimensions(tile.Dimensions, 278, 248);
                         <div class="@GetColClass(i, count)">
                             <a href="@(string.IsNullOrWhiteSpace(tile.CtaUrl) ? "#" : tile.CtaUrl)" class="dest-tile">
-                                <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" width="@w" height="@h" alt="@tile.Caption" />
+                                <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" width="@w" height="@h" alt="@tile.Caption" style="filter: brightness(@(Model.Brightness)%);" />
                                 <span class="dest-label">@Cap(tile.Caption)</span>
                             </a>
                         </div>

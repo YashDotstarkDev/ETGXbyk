@@ -70,11 +70,17 @@ namespace ETG.Core.Content
 		/// </summary>
 		public string ExperienceHeroImageAccreditation { get; set; }
 
+        public string HeroCtaBtnText { get; set; }
 
-		/// <summary>
-		/// ExperienceHeading.
-		/// </summary>
-		public string ExperienceHeading { get; set; }
+        public string HeadingText { get; set; }
+
+
+        public string HeroCtaBtnUrl { get; set; }
+
+        /// <summary>
+        /// ExperienceHeading.
+        /// </summary>
+        public string ExperienceHeading { get; set; }
 
 
 		/// <summary>

@@ -57,7 +57,7 @@
                         <div class="col">
                             @if (Model.TileType == TileTypeOptions.TilesAreLinks)
                             {
-                                <a href="@(string.IsNullOrWhiteSpace(tile.CtaUrl) ? "#" : tile.CtaUrl)" class="home-featured-card">
+                                <a href="@(string.IsNullOrWhiteSpace(tile.CtaUrl) ? tile.ExternalUrl : tile.CtaUrl)" class="home-featured-card">
                                     <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" sizes="(min-width:992px) 17vw, (min-width:768px) 33vw, 50vw" width="@w" height="@h" alt="@Cap(tile.Caption)" />
                                     <div class="home-featured-overlay"></div>
 
@@ -144,7 +144,7 @@
                         <div class="col-6 col-sm-6 col-lg-3 text-center">
                             @if (Model.TileType == TileTypeOptions.TilesAreLinks)
                             {
-                                <a href="@(string.IsNullOrWhiteSpace(tile.CtaUrl) ? "#" : tile.CtaUrl)" class="style-tile">
+                                <a href="@(string.IsNullOrWhiteSpace(tile.CtaUrl) ? tile.ExternalUrl : tile.CtaUrl)" class="style-tile">
                                     <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" sizes="(min-width:992px) 17vw, (min-width:768px) 33vw, 50vw" width="@w" height="@h" alt="@Cap(tile.Caption)" />
                                     <p>@Cap(tile.Caption)</p>
                                 </a>
@@ -182,7 +182,7 @@
                         <div class="col-12 col-sm-6 col-lg-3">
                             @if (Model.TileType == TileTypeOptions.TilesAreLinks)
                             {
-                                <a href="@(string.IsNullOrWhiteSpace(tile.CtaUrl) ? "#" : tile.CtaUrl)" class="text-decoration-none">
+                                <a href="@(string.IsNullOrWhiteSpace(tile.CtaUrl) ? tile.ExternalUrl : tile.CtaUrl)" class="text-decoration-none">
                                     <article class="card-tile">
                                         <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" sizes="(min-width:992px) 17vw, (min-width:768px) 33vw, 50vw" width="@w" height="@h" alt="@Cap(tile.Caption)" />
                                         <div class="card-tile-overlay">

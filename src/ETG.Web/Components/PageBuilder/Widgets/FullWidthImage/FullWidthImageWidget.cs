@@ -34,19 +34,26 @@ public class FullWidthImageWidget(IContentRetriever contentRetriever) : ViewComp
     {
         var props = cvm.Properties;
 
-        var image = await contentRetriever
-            .RetrieveContentByGuids<MediaFile>(props.Image.Select(i => i.Identifier))
-            .TryFirst();
+        var imageRefs = props.Image?.ToList() ?? [];
 
-        return Validate(props, image)
+        var image = imageRefs.Count > 0
+            ? await contentRetriever
+                .RetrieveContentByGuids<MediaFile>(imageRefs.Select(i => i.Identifier))
+                .TryFirst()
+            : Maybe<MediaFile>.None;
+
+        return Validate(props, imageRefs, image)
             .Match(
                 vm => View("~/Components/PageBuilder/Widgets/FullWidthImage/FullWidthImage.cshtml", vm),
                 vm => View("~/Components/ComponentError.cshtml", vm));
     }
 
-    private static Result<FullWidthImageWidgetViewModel, ComponentErrorViewModel> Validate(FullWidthImageProperties props, Maybe<MediaFile> image)
+    private static Result<FullWidthImageWidgetViewModel, ComponentErrorViewModel> Validate(
+        FullWidthImageProperties props,
+        IReadOnlyList<ContentItemReference> imageRefs,
+        Maybe<MediaFile> image)
     {
-        if (props.Image.FirstOrDefault() is null)
+        if (imageRefs.Count == 0)
         {
             return Result.Failure<FullWidthImageWidgetViewModel, ComponentErrorViewModel>(
                 new ComponentErrorViewModel(NAME, ComponentType.Widget, "No image has been selected."));
@@ -91,6 +98,6 @@ public class FullWidthImageWidgetViewModel : BaseWidgetViewModel
     public FullWidthImageWidgetViewModel(ImageAssetViewModel image, FullWidthImageProperties props)
     {
         Image = image;
-        Caption = props.Caption;
+        Caption = props.Caption ?? "";
     }
 }

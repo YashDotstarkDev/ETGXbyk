@@ -4,26 +4,29 @@
 @model GoogleReviewsWidgetViewModel
 
 @{
-    var displayedReviews = Model.Reviews.Reviews
-    .Where(r => !string.IsNullOrWhiteSpace(r.Text))
-    .Take(4)
-    .ToList();
+    var reviewsList = Model.Reviews?.Reviews ?? [];
+    var displayedReviews = reviewsList
+        .Where(r => r != null && !string.IsNullOrWhiteSpace(r.Text))
+        .Take(4)
+        .ToList();
 
-double avg = Math.Clamp(Model.Reviews.Totals.AverageRating, 0, 5);
-int fullStars = (int)Math.Floor(avg);
-double fraction = avg - fullStars;
-bool halfStar = false;
+    var totals = Model.Reviews?.Totals;
+    double avg = totals != null ? Math.Clamp(totals.AverageRating, 0, 5) : 5.0;
+    int reviewCount = totals?.ReviewCount ?? 0;
+    int fullStars = (int)Math.Floor(avg);
+    double fraction = avg - fullStars;
+    bool halfStar = false;
 
-if (fraction > 0.5)
-{
-    fullStars++;          // e.g. 4.9 -> 5 full stars
-}
-else if (fraction > 0)
-{
-    halfStar = true;      // e.g. 4.1 - 4.5 -> 4 full + half
-}
+    if (fraction > 0.5)
+    {
+        fullStars++;          // e.g. 4.9 -> 5 full stars
+    }
+    else if (fraction > 0)
+    {
+        halfStar = true;      // e.g. 4.1 - 4.5 -> 4 full + half
+    }
 
-int emptyStars = 5 - fullStars - (halfStar ? 1 : 0);
+    int emptyStars = 5 - fullStars - (halfStar ? 1 : 0);
 }
 
 <section class="section-pad bg-white" aria-labelledby="testimonials-title">
@@ -72,8 +75,8 @@ int emptyStars = 5 - fullStars - (halfStar ? 1 : 0);
 
       <p class="text-muted small mb-0">
         @avg.ToString("0.0") Stars |
-        @Model.Reviews.Totals.ReviewCount
-        Review@(Model.Reviews.Totals.ReviewCount == 1 ? "" : "s")
+        @reviewCount
+        Review@(reviewCount == 1 ? "" : "s")
       </p>
     </div>
 

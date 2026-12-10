@@ -1,4 +1,4 @@
-﻿using CMS.OnlineForms;
+using CMS.OnlineForms;
 using ETG.Core.Content.Forms;
 using ETG.Web.Services;
 using ETG.Web.Services.Email;
@@ -36,6 +36,10 @@ public class SubscribeNowViewModel
         ErrorMessage = "Please select Yes or No.")]
     public string IsTravelAgent { get; set; } = string.Empty;
 
+    // Honeypot field
+    public string? Friend { get; set; }
+
+    // Optional: supplied by the page, omitted by the footer.
     public string? FirstName { get; set; }
 
     public string? LastName { get; set; }

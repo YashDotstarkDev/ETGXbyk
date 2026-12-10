@@ -137,9 +137,11 @@ public sealed class TourPdfProvider(
                 "HTML rendered. TourCode: {TourCode}, Length: {Length}", tourCode, html.Length);
 
             // Replace tilde and root-relative paths with absolute URLs
-            // so ABCpdf Chrome86 can fetch all local assets (CSS, images, fonts).
-            // Uses regex to catch every src="/..." and href="/..." in one pass.
+            // so the HTML-to-PDF renderer can fetch all assets cleanly.
+            // Inline local wwwroot stylesheets and local images to avoid self-HTTP loopback calls.
             html = RewriteRelativeUrls(html, baseUrl);
+            html = StripNonPrintableTags(html);
+            html = await PreparePdfHtmlAsync(html, baseUrl, cancellationToken);
 
             // Generate PDF from HTML string
             var stream = await pdfGenerator.GeneratePdfFromHtmlAsync(
@@ -213,7 +215,8 @@ public sealed class TourPdfProvider(
 
         var viewDictionary = new ViewDataDictionary(
             new EmptyModelMetadataProvider(),
-            new ModelStateDictionary()) { Model = model };
+            new ModelStateDictionary())
+        { Model = model };
 
         var tempData = new TempDataDictionary(httpContext, tempDataProvider);
 
@@ -228,8 +231,8 @@ public sealed class TourPdfProvider(
         Tour tour,
         CancellationToken cancellationToken)
     {
-        var tourTypeProvider   = serviceProvider.GetRequiredService<IInfoProvider<TourTypeInfo>>();
-        var contentRetriever   = serviceProvider.GetRequiredService<IContentRetriever>();
+        var tourTypeProvider = serviceProvider.GetRequiredService<IInfoProvider<TourTypeInfo>>();
+        var contentRetriever = serviceProvider.GetRequiredService<IContentRetriever>();
 
 
         var tourTypeCodeNames = tour.TourTypes?
@@ -250,7 +253,7 @@ public sealed class TourPdfProvider(
                 .ToList();
         }
 
-        var experiences  = await GetExperiencesAsync(tour.TourExperiences, cancellationToken);
+        var experiences = await GetExperiencesAsync(tour.TourExperiences, cancellationToken);
         var destinations = await GetDestinationsAsync(tour.TourPrimaryCountry, contentRetriever);
 
         var partnershipFolders = new List<Folder>();
@@ -276,11 +279,11 @@ public sealed class TourPdfProvider(
 
         return new TourPageTemplateViewModel
         {
-            Tour             = tour,
-            Experiences      = experiences,
-            Destinations     = destinations,
+            Tour = tour,
+            Experiences = experiences,
+            Destinations = destinations,
             PartnershipFolders = partnershipFolders,
-            TourTypeNames    = tourTypeNames,
+            TourTypeNames = tourTypeNames,
         };
     }
 
@@ -350,5 +353,215 @@ public sealed class TourPdfProvider(
             m => $"url('{baseUrl}{m.Groups[1].Value}')");
 
         return html;
+    }
+
+    /// <summary>
+    /// Strips non-printable tags (script, iframe, video) from the PDF HTML
+    /// so ABCpdf Chrome86 does not stall on scripts or embedded media.
+    /// </summary>
+    private static string StripNonPrintableTags(string html) =>
+        Regex.Replace(
+            html,
+            @"<(script|iframe|video)\b[^>]*>.*?</\1>",
+            string.Empty,
+            RegexOptions.IgnoreCase | RegexOptions.Singleline);
+
+    private async Task<string> PreparePdfHtmlAsync(
+        string html,
+        string baseUrl,
+        CancellationToken cancellationToken)
+    {
+        var webRoot = environment.WebRootPath;
+        if (string.IsNullOrWhiteSpace(webRoot) || !Directory.Exists(webRoot))
+        {
+            return html;
+        }
+
+        var normalizedBaseUrl = baseUrl.TrimEnd('/');
+        var matches = Regex.Matches(
+            html,
+            @"<link\b[^>]*>",
+            RegexOptions.IgnoreCase | RegexOptions.Singleline);
+
+        if (matches.Count > 0)
+        {
+            var sb = new System.Text.StringBuilder(html.Length);
+            var lastIndex = 0;
+
+            foreach (Match match in matches)
+            {
+                var tag = match.Value;
+                if (!Regex.IsMatch(tag, @"rel\s*=\s*[""']stylesheet[""']", RegexOptions.IgnoreCase))
+                {
+                    continue;
+                }
+
+                var hrefMatch = Regex.Match(tag, @"href\s*=\s*[""']([^""']+)[""']", RegexOptions.IgnoreCase);
+                if (!hrefMatch.Success)
+                {
+                    continue;
+                }
+
+                var href = hrefMatch.Groups[1].Value;
+                var localRelativePath = ResolveLocalWwwRootPath(href, normalizedBaseUrl);
+                if (localRelativePath == null)
+                {
+                    continue;
+                }
+
+                var diskPath = Path.GetFullPath(Path.Combine(webRoot, localRelativePath.Replace('/', Path.DirectorySeparatorChar)));
+                if (!diskPath.StartsWith(Path.GetFullPath(webRoot), StringComparison.OrdinalIgnoreCase) || !File.Exists(diskPath))
+                {
+                    continue;
+                }
+
+                var css = await File.ReadAllTextAsync(diskPath, cancellationToken);
+                var cssDir = Path.GetDirectoryName(localRelativePath)?.Replace('\\', '/') ?? string.Empty;
+                var cssBaseUrl = string.IsNullOrEmpty(cssDir) ? normalizedBaseUrl : $"{normalizedBaseUrl}/{cssDir}";
+
+                // Inline local font/asset url(...) inside CSS as data URIs (avoiding localhost/loopback TLS hangs),
+                // falling back to absolute URL if the file is not found on disk.
+                css = Regex.Replace(
+                    css,
+                    @"url\(\s*(['""]?)(?!(?:data:|https?:|//|/|#))([^'""\)\s]+)\1\s*\)",
+                    m =>
+                    {
+                        var relRef = m.Groups[2].Value.TrimStart('/');
+                        var cleanRel = relRef.Split('?', '#')[0];
+                        var candidatePath = string.IsNullOrEmpty(cssDir)
+                            ? cleanRel
+                            : $"{cssDir}/{cleanRel}";
+                        var assetDiskPath = Path.GetFullPath(Path.Combine(webRoot, candidatePath.Replace('/', Path.DirectorySeparatorChar)));
+
+                        if (assetDiskPath.StartsWith(Path.GetFullPath(webRoot), StringComparison.OrdinalIgnoreCase) &&
+                            File.Exists(assetDiskPath))
+                        {
+                            var assetExt = Path.GetExtension(assetDiskPath).ToLowerInvariant();
+                            var assetMime = assetExt switch
+                            {
+                                ".woff2" => "font/woff2",
+                                ".woff" => "font/woff",
+                                ".ttf" => "font/ttf",
+                                ".eot" => "application/vnd.ms-fontobject",
+                                ".svg" => "image/svg+xml",
+                                ".png" => "image/png",
+                                ".jpg" or ".jpeg" => "image/jpeg",
+                                _ => null
+                            };
+
+                            if (assetMime != null)
+                            {
+                                var assetBytes = File.ReadAllBytes(assetDiskPath);
+                                return $"url('data:{assetMime};base64,{Convert.ToBase64String(assetBytes)}')";
+                            }
+                        }
+
+                        return $"url('{cssBaseUrl}/{relRef}')";
+                    },
+                    RegexOptions.IgnoreCase);
+
+                sb.Append(html, lastIndex, match.Index - lastIndex);
+                sb.Append("<style>");
+                sb.Append(css);
+                sb.Append("</style>");
+                lastIndex = match.Index + match.Length;
+            }
+
+            if (lastIndex > 0)
+            {
+                sb.Append(html, lastIndex, html.Length - lastIndex);
+                html = sb.ToString();
+            }
+        }
+
+        // Inline local /images/... assets (such as the header logo with spaces) as base64 data URIs.
+        var imgMatches = Regex.Matches(
+            html,
+            @"<img\b[^>]*\bsrc\s*=\s*[""']([^""']+)[""'][^>]*>",
+            RegexOptions.IgnoreCase | RegexOptions.Singleline);
+
+        if (imgMatches.Count > 0)
+        {
+            var imgSb = new System.Text.StringBuilder(html.Length);
+            var imgLastIndex = 0;
+
+            foreach (Match imgMatch in imgMatches)
+            {
+                var srcGroup = imgMatch.Groups[1];
+                var localRelativePath = ResolveLocalWwwRootPath(srcGroup.Value, normalizedBaseUrl);
+                if (localRelativePath == null)
+                {
+                    continue;
+                }
+
+                var diskPath = Path.GetFullPath(Path.Combine(webRoot, localRelativePath.Replace('/', Path.DirectorySeparatorChar)));
+                if (!diskPath.StartsWith(Path.GetFullPath(webRoot), StringComparison.OrdinalIgnoreCase) || !File.Exists(diskPath))
+                {
+                    continue;
+                }
+
+                var ext = Path.GetExtension(diskPath).ToLowerInvariant();
+                var mimeType = ext switch
+                {
+                    ".png" => "image/png",
+                    ".jpg" or ".jpeg" => "image/jpeg",
+                    ".gif" => "image/gif",
+                    ".webp" => "image/webp",
+                    ".svg" => "image/svg+xml",
+                    _ => null
+                };
+
+                if (mimeType == null)
+                {
+                    continue;
+                }
+
+                var bytes = await File.ReadAllBytesAsync(diskPath, cancellationToken);
+                var dataUri = $"data:{mimeType};base64,{Convert.ToBase64String(bytes)}";
+
+                imgSb.Append(html, imgLastIndex, srcGroup.Index - imgLastIndex);
+                imgSb.Append(dataUri);
+                imgLastIndex = srcGroup.Index + srcGroup.Length;
+            }
+
+            if (imgLastIndex > 0)
+            {
+                imgSb.Append(html, imgLastIndex, html.Length - imgLastIndex);
+                html = imgSb.ToString();
+            }
+        }
+
+        return html;
+    }
+
+    private static string? ResolveLocalWwwRootPath(string url, string normalizedBaseUrl)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return null;
+        }
+
+        string pathPart;
+        if (url.StartsWith(normalizedBaseUrl + "/", StringComparison.OrdinalIgnoreCase))
+        {
+            pathPart = url.Substring(normalizedBaseUrl.Length);
+        }
+        else if (url.StartsWith("/", StringComparison.Ordinal) && !url.StartsWith("//", StringComparison.Ordinal))
+        {
+            pathPart = url;
+        }
+        else
+        {
+            return null;
+        }
+
+        var queryIndex = pathPart.IndexOf('?');
+        if (queryIndex >= 0)
+        {
+            pathPart = pathPart.Substring(0, queryIndex);
+        }
+
+        var trimmed = Uri.UnescapeDataString(pathPart).TrimStart('/');
+        return string.IsNullOrWhiteSpace(trimmed) ? null : trimmed;
     }
 }

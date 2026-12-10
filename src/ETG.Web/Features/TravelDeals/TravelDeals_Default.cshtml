@@ -1,0 +1,141 @@
+@using ETG.Web.Features.TravelDeals
+@using ETG.Core.Models
+@using System.Linq
+@model TravelDealsViewModel
+
+@{
+    var vm = Model;
+    var heading = vm.Heading?.Trim() ?? "Our Best Holiday & Travel Deals";
+    var headingParts = heading.Split(' ', System.StringSplitOptions.RemoveEmptyEntries);
+    var headingPrefix = headingParts.Length > 1 ? string.Join(" ", headingParts.Take(headingParts.Length - 1)) : "";
+    var headingHighlight = headingParts.LastOrDefault() ?? "Deals";
+    var hasHeroImage = Model.Hero != null && !string.IsNullOrWhiteSpace(Model.Hero.HeroImageUrl);
+}
+
+<!-- PERFORMANCE: Preconnect resource hints for Algolia & jsDelivr CDNs -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
+@if (!string.IsNullOrWhiteSpace(vm.ApplicationId))
+{
+    <link rel="preconnect" href="https://@(vm.ApplicationId)-dsn.algolia.net" crossorigin />
+    <link rel="dns-prefetch" href="https://@(vm.ApplicationId)-dsn.algolia.net" />
+}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/instantsearch.css@7/themes/reset-min.css" />
+
+<!-- ============ MAIN CONTENT ============ -->
+<main class="travel-deals-page pb-5"
+      id="algolia-deals"
+      data-algolia-app-id="@vm.ApplicationId"
+      data-algolia-search-key="@vm.SearchKey"
+      data-algolia-index="@vm.TourIndexName">
+
+    <!-- 1. Breadcrumbs (Existing Senior ViewComponent) -->
+    <vc:bread-crumb />
+
+    <!-- 2. Hero Section (Reusing Shared Partial from ArticleLandingPage) -->
+    @if (hasHeroImage)
+    {
+        <partial name="~/Views/Shared/Partial/Common/_Hero.cshtml" model="Model.Hero" />
+    }
+    else
+    {
+        <!-- Fallback Title if no hero image is assigned in CMS -->
+        <div class="container text-center py-4 py-md-5">
+            <h1 class="search-title">
+                @if (!string.IsNullOrWhiteSpace(headingPrefix))
+                {
+                    @headingPrefix
+                    <span> </span>
+                }
+                <span class="text-pink">@headingHighlight</span>
+            </h1>
+        </div>
+    }
+
+    <!-- 3. Horizontal Filter Bar (Reusing Exact HTML & CSS classes from Tour Landing) -->
+    <div class="container mb-5 mt-4">
+        <div class="row justify-content-center">
+            <div class="col-lg-12">
+                <div class="mx-auto search-bar-wrap">
+                    <form class="d-flex flex-column flex-md-row gap-3 m-0" onsubmit="event.preventDefault();">
+
+                        <!-- Destination Dropdown -->
+                        <div class="flex-grow-1 search-field-wrap">
+                            <label class="d-block text-muted text-uppercase search-field-label">By Destination</label>
+                            <select id="searchbox-destination" class="form-select border-0 p-0 shadow-none bg-transparent fw-medium text-dark search-field-input search-filter-select">
+                                <option value="all">See All</option>
+                            </select>
+                        </div>
+
+                        <!-- Experience Dropdown -->
+                        <div class="flex-grow-1 search-field-wrap">
+                            <label class="d-block text-muted text-uppercase search-field-label">By Experience</label>
+                            <select id="searchbox-experience" class="form-select border-0 p-0 shadow-none bg-transparent fw-medium text-dark search-field-input search-filter-select">
+                                <option value="all">See All</option>
+                            </select>
+                        </div>
+
+                        <!-- Duration Dropdown -->
+                        <div class="flex-grow-1 search-field-wrap">
+                            <label class="d-block text-muted text-uppercase search-field-label">By Duration</label>
+                            <select id="searchbox-duration" class="form-select border-0 p-0 shadow-none bg-transparent fw-medium text-dark search-field-input search-filter-select">
+                                <option value="all">See All</option>
+                            </select>
+                        </div>
+
+                        <!-- Per Person Price Range Slider -->
+                        <div class="flex-grow-1 search-field-wrap" style="min-width: 220px;">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="d-block text-muted text-uppercase search-field-label mb-0">Per person price range</label>
+                                <span class="small fw-bold text-pink"><span class="from-value"></span> - <span class="to-value"></span></span>
+                            </div>
+                            <div id="range-slider-price"></div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Sort & View Bar (Reusing Exact HTML & CSS classes from Tour Landing) -->
+    <div class="container mb-5">
+        <div class="row border-bottom pb-3">
+            <div class="col-12 d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+                <div class="d-flex align-items-center">
+                    <h4 class="mb-0 fw-bold d-inline-flex align-items-center" id="deal_stats"></h4>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-3 gap-md-4">
+                    <div class="d-flex align-items-center gap-2">
+                        <label class="text-muted small mb-0 fw-semibold">Sort by:</label>
+                        <div id="sort-by"></div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <label class="text-muted small mb-0 fw-semibold">View:</label>
+                        <div id="hits-per-page"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Deals Cards Grid (Exact Kentico 13 Card UI) -->
+    <div class="container mb-5">
+        <div class="deals">
+            <div id="deal_hits"></div>
+        </div>
+
+        <!-- 6. Bottom Pagination (Reusing Exact Search Pagination from Tour Landing) -->
+        <nav id="pagination-nav" aria-label="Search results pages" class="mt-5 mb-4">
+            <div id="pagination" class="d-flex justify-content-center"></div>
+        </nav>
+    </div>
+</main>
+
+@section Scripts
+{
+    <!-- Algolia InstantSearch & Travel Deals Script -->
+    <script defer src="https://cdn.jsdelivr.net/npm/algoliasearch@4/dist/algoliasearch-lite.umd.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/instantsearch.js@4/dist/instantsearch.production.min.js"></script>
+    <script defer src="~/minified/js/traveldealsscript.min.js" asp-append-version="true"></script>
+}

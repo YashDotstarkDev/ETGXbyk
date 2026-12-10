@@ -49,18 +49,17 @@ public class CaptchaValidator : IRecaptchaSettingsProvider
             var channelSettings = GetCurrentChannelCaptchaSettings();
             if (channelSettings != null)
             {
-                if (!string.IsNullOrWhiteSpace(channelSettings.WebsiteCaptchaSettingsReCaptchaSiteKey))
-                {
-                    _options.Value.SiteKey = channelSettings.WebsiteCaptchaSettingsReCaptchaSiteKey.Trim();
-                }
-                if (!string.IsNullOrWhiteSpace(channelSettings.WebsiteCaptchaSettingsReCaptchaSecretKey))
-                {
-                    _options.Value.SecretKey = channelSettings.WebsiteCaptchaSettingsReCaptchaSecretKey.Trim();
-                }
-                if (channelSettings.WebsiteCaptchaSettingsReCaptchaThreshold > 0)
-                {
-                    _options.Value.ScoreThreshold = channelSettings.WebsiteCaptchaSettingsReCaptchaThreshold;
-                }
+                _options.Value.SiteKey = channelSettings.WebsiteCaptchaSettingsReCaptchaSiteKey?.Trim() ?? string.Empty;
+                _options.Value.SecretKey = channelSettings.WebsiteCaptchaSettingsReCaptchaSecretKey?.Trim() ?? string.Empty;
+                _options.Value.ScoreThreshold = channelSettings.WebsiteCaptchaSettingsReCaptchaThreshold > 0
+                    ? channelSettings.WebsiteCaptchaSettingsReCaptchaThreshold
+                    : 0.5;
+                _options.Value.Version = channelSettings.WebsiteCaptchaSettingsReCaptchaVersion;
+                _options.Value.IsValidationDisabled = !AreKeysConfigured();
+            }
+            else
+            {
+                _options.Value.IsValidationDisabled = true;
             }
         }
         catch
@@ -96,98 +95,63 @@ public class CaptchaValidator : IRecaptchaSettingsProvider
     }
 
     /// <summary>
-    /// Resolves Site Key from Channel Settings first, falling back to appsettings.
+    /// Resolves reCAPTCHA version (v2 vs v3) exclusively from Kentico Channel Settings (Admin UI).
+    /// </summary>
+    public ReCaptchaVersion GetReCaptchaVersion()
+    {
+        var channelSettings = GetCurrentChannelCaptchaSettings();
+        if (channelSettings != null)
+        {
+            return channelSettings.WebsiteCaptchaSettingsReCaptchaVersion;
+        }
+
+        return _options?.Value.Version ?? ReCaptchaVersion.ReCaptchaV3;
+    }
+
+    /// <summary>
+    /// Resolves Site Key directly and exclusively from Kentico Channel Settings (Admin UI).
     /// </summary>
     public string GetSiteKey()
     {
-        // 1. Channel Settings (Admin UI)
         var channelSettings = GetCurrentChannelCaptchaSettings();
-        if (!string.IsNullOrWhiteSpace(channelSettings?.WebsiteCaptchaSettingsReCaptchaSiteKey))
-        {
-            return channelSettings.WebsiteCaptchaSettingsReCaptchaSiteKey.Trim();
-        }
-
-        // 2. Fallback to appsettings / IConfiguration
-        var configKey = _configuration?["ReCaptcha:SiteKey"]
-                     ?? _configuration?["RecaptchaV3SiteKey"]
-                     ?? _options?.Value.SiteKey;
-
-        return configKey?.Trim() ?? string.Empty;
+        return channelSettings?.WebsiteCaptchaSettingsReCaptchaSiteKey?.Trim() ?? string.Empty;
     }
 
     /// <summary>
-    /// Resolves Secret Key from Channel Settings first, falling back to appsettings.
+    /// Resolves Secret Key directly and exclusively from Kentico Channel Settings (Admin UI).
     /// </summary>
     public string GetSecretKey()
     {
-        // 1. Channel Settings (Admin UI)
         var channelSettings = GetCurrentChannelCaptchaSettings();
-        if (!string.IsNullOrWhiteSpace(channelSettings?.WebsiteCaptchaSettingsReCaptchaSecretKey))
-        {
-            return channelSettings.WebsiteCaptchaSettingsReCaptchaSecretKey.Trim();
-        }
-
-        // 2. Fallback to appsettings / IConfiguration
-        var configSecret = _configuration?["ReCaptcha:SecretKey"]
-                        ?? _configuration?["RecaptchaV3SecretKey"]
-                        ?? _options?.Value.SecretKey;
-
-        return configSecret?.Trim() ?? string.Empty;
+        return channelSettings?.WebsiteCaptchaSettingsReCaptchaSecretKey?.Trim() ?? string.Empty;
     }
 
     /// <summary>
-    /// Resolves Score Threshold from Channel Settings first, falling back to appsettings, defaulting to 0.5.
+    /// Resolves Score Threshold from Kentico Channel Settings (Admin UI), defaulting to 0.5.
     /// </summary>
     public double GetScoreThreshold()
     {
-        // 1. Channel Settings (Admin UI)
         var channelSettings = GetCurrentChannelCaptchaSettings();
         if (channelSettings != null && channelSettings.WebsiteCaptchaSettingsReCaptchaThreshold > 0)
         {
             return channelSettings.WebsiteCaptchaSettingsReCaptchaThreshold;
         }
 
-        // 2. Fallback to appsettings / IConfiguration
-        var configThreshold = _configuration?["ReCaptcha:ScoreThreshold"]
-                           ?? _configuration?["CMSRecaptchaV3Threshold"];
-        if (!string.IsNullOrWhiteSpace(configThreshold) &&
-            double.TryParse(configThreshold, NumberStyles.Any, CultureInfo.InvariantCulture, out var parsedThreshold) &&
-            parsedThreshold > 0)
-        {
-            return parsedThreshold;
-        }
-
-        if (_options?.Value.ScoreThreshold > 0)
-        {
-            return _options.Value.ScoreThreshold;
-        }
-
-        // 3. System Default (matches Kentico admin default: 0.5)
         return 0.5;
     }
 
     /// <summary>
     /// Determines whether captcha validation is disabled.
+    /// Fully dynamic: Validation is enabled (returns false) if keys are fetched from Kentico Admin,
+    /// and disabled (returns true) if keys are not configured.
     /// </summary>
     public bool IsValidationDisabled()
     {
-        if (_options?.Value.IsValidationDisabled == true)
-        {
-            return true;
-        }
-
-        var configVal = _configuration?["ReCaptcha:IsValidationDisabled"]
-                     ?? _configuration?["RecaptchaSkipValidation"];
-        if (bool.TryParse(configVal, out var disabled))
-        {
-            return disabled;
-        }
-
-        return false;
+        return !AreKeysConfigured();
     }
 
     /// <summary>
-    /// Indicates whether both Site Key and Secret Key are configured.
+    /// Indicates whether both Site Key and Secret Key are configured in Kentico Channel Settings.
     /// </summary>
     public bool AreKeysConfigured()
     {
@@ -200,6 +164,7 @@ public class CaptchaValidator : IRecaptchaSettingsProvider
     public string SiteKey => GetSiteKey();
     public string SecretKey => GetSecretKey();
     public double ScoreThreshold => GetScoreThreshold();
+    public ReCaptchaVersion Version => GetReCaptchaVersion();
 
     public async Task<CaptchaValidationResult> ValidateCaptcha(ICaptchaClientResponse clientResponse, CancellationToken cancellationToken = default)
     {
@@ -219,13 +184,28 @@ public class CaptchaValidator : IRecaptchaSettingsProvider
         var secret = GetSecretKey();
         if (string.IsNullOrWhiteSpace(secret))
         {
-            return new() { IsSuccess = false, ErrorMessage = "reCAPTCHA is not configured." };
+            _logger?.LogError("reCAPTCHA validation attempted but Secret Key is missing or empty in Kentico Channel settings. WebsiteChannelID: {ChannelID}", _websiteChannelContext?.WebsiteChannelID);
+            return new()
+            {
+                IsSuccess = false,
+                ErrorCode = "missing_secret_key",
+                ErrorMessage = "reCAPTCHA is not configured."
+            };
         }
 
         if (string.IsNullOrWhiteSpace(token))
         {
-            return new() { IsSuccess = false, ErrorMessage = "Please complete the reCAPTCHA verification." };
+            _logger?.LogWarning("reCAPTCHA validation received an empty token for action '{Action}'.", expectedAction);
+            return new()
+            {
+                IsSuccess = false,
+                ErrorCode = "empty_token",
+                ErrorMessage = "Please complete the reCAPTCHA verification."
+            };
         }
+
+        var version = GetReCaptchaVersion();
+        bool isV2 = version == ReCaptchaVersion.ReCaptchaV2;
 
         try
         {
@@ -251,66 +231,164 @@ public class CaptchaValidator : IRecaptchaSettingsProvider
 
             if (response is null)
             {
-                return new() { IsSuccess = false, ErrorMessage = "Could not validate captcha." };
+                _logger?.LogError("reCAPTCHA response from Google was null or could not be deserialized. Raw data: {RawData}", data);
+                return new()
+                {
+                    IsSuccess = false,
+                    ErrorCode = "null_response",
+                    ErrorMessage = "Could not validate captcha."
+                };
             }
 
             if (!response.IsSuccess)
             {
+                var rawErrorCode = response.ErrorMessages.FirstOrDefault() ?? "verification_failed";
+                var friendlyMessage = MapGoogleErrorMessage(rawErrorCode);
+
+                _logger?.LogWarning(
+                    "Google reCAPTCHA siteverify rejected token. ErrorCode: '{ErrorCode}', AllErrorCodes: [{ErrorCodes}], Hostname: '{Hostname}', ChannelId: {ChannelId}, SiteKeyPrefix: '{SiteKeyPrefix}...', Action: '{Action}', RawResponse: {RawResponse}",
+                    rawErrorCode,
+                    string.Join(", ", response.ErrorMessages),
+                    response.Hostname,
+                    _websiteChannelContext?.WebsiteChannelID,
+                    SiteKey.Length > 8 ? SiteKey[..8] : SiteKey,
+                    expectedAction,
+                    data);
+
                 return new()
                 {
                     IsSuccess = false,
-                    ErrorMessage = response.ErrorMessages.FirstOrDefault() ?? "reCAPTCHA verification failed.",
+                    ErrorCode = rawErrorCode,
+                    ErrorMessage = friendlyMessage,
+                    Hostname = response.Hostname,
                     Score = response.Score,
                     Action = response.Action
                 };
             }
 
+            // For reCAPTCHA v2 (Checkbox / Invisible v2):
+            // Google does not return a score or action. Once isSuccess is true, verification is complete.
+            if (isV2)
+            {
+                _logger?.LogInformation(
+                    "reCAPTCHA v2 verified successfully. Hostname: '{Hostname}'",
+                    response.Hostname);
+
+                return new()
+                {
+                    IsSuccess = true,
+                    Score = 1.0,
+                    Action = expectedAction,
+                    Hostname = response.Hostname
+                };
+            }
+
+            // For reCAPTCHA v3:
+            // Verify action name if provided
             if (!string.IsNullOrWhiteSpace(expectedAction) &&
                 !string.Equals(response.Action, expectedAction, StringComparison.OrdinalIgnoreCase))
             {
+                _logger?.LogWarning(
+                    "reCAPTCHA action mismatch: expected '{ExpectedAction}', but Google returned '{ActualAction}'. Hostname: '{Hostname}'",
+                    expectedAction,
+                    response.Action,
+                    response.Hostname);
+
                 return new()
                 {
                     IsSuccess = false,
+                    ErrorCode = "action_mismatch",
                     ErrorMessage = "Invalid reCAPTCHA action.",
+                    Hostname = response.Hostname,
                     Score = response.Score,
                     Action = response.Action
                 };
             }
 
+            // Verify score against configured threshold
             var threshold = GetScoreThreshold();
             if (response.Score < threshold)
             {
+                _logger?.LogWarning(
+                    "reCAPTCHA score {Score} is below configured threshold {Threshold} for action '{Action}'. Hostname: '{Hostname}'",
+                    response.Score,
+                    threshold,
+                    expectedAction,
+                    response.Hostname);
+
                 return new()
                 {
                     IsSuccess = false,
+                    ErrorCode = "score_below_threshold",
                     ErrorMessage = "reCAPTCHA score verification failed.",
+                    Hostname = response.Hostname,
                     Score = response.Score,
                     Action = response.Action
                 };
             }
+
+            _logger?.LogInformation(
+                "reCAPTCHA v3 verified successfully for action '{Action}'. Score: {Score}, Hostname: '{Hostname}'",
+                expectedAction,
+                response.Score,
+                response.Hostname);
 
             return new()
             {
                 IsSuccess = true,
                 Score = response.Score,
-                Action = response.Action
+                Action = response.Action,
+                Hostname = response.Hostname
             };
         }
         catch (OperationCanceledException oce) when (!cancellationToken.IsCancellationRequested)
         {
             _logger?.LogWarning(oce, "reCAPTCHA verification request to Google timed out after {Timeout}s.", DefaultTimeout.TotalSeconds);
-            return new() { IsSuccess = false, ErrorMessage = "reCAPTCHA verification timed out. Please try again." };
+            return new()
+            {
+                IsSuccess = false,
+                ErrorCode = "timeout",
+                ErrorMessage = "reCAPTCHA verification timed out. Please try again."
+            };
         }
         catch (OperationCanceledException oce)
         {
             _logger?.LogWarning(oce, "reCAPTCHA verification was cancelled by the caller.");
-            return new() { IsSuccess = false, ErrorMessage = "reCAPTCHA verification was cancelled." };
+            return new()
+            {
+                IsSuccess = false,
+                ErrorCode = "cancelled",
+                ErrorMessage = "reCAPTCHA verification was cancelled."
+            };
         }
         catch (Exception ex)
         {
             _logger?.LogError(ex, "Unable to verify reCAPTCHA with Google.");
-            return new() { IsSuccess = false, ErrorMessage = "Unable to verify reCAPTCHA with Google." };
+            return new()
+            {
+                IsSuccess = false,
+                ErrorCode = "server_exception",
+                ErrorMessage = "Unable to verify reCAPTCHA with Google."
+            };
         }
+    }
+
+    /// <summary>
+    /// Maps raw Google reCAPTCHA error codes to helpful, user-friendly messages.
+    /// </summary>
+    public static string MapGoogleErrorMessage(string? errorCode)
+    {
+        return errorCode switch
+        {
+            "browser-error" => "Security verification could not be completed by your browser. Please ensure your domain is whitelisted in Google reCAPTCHA, disable any blocking extensions, or refresh and try again.",
+            "timeout-or-duplicate" => "Security verification token expired. Please submit the form again.",
+            "invalid-input-secret" => "reCAPTCHA Secret Key is invalid. Please verify the credentials in Kentico Channel settings.",
+            "missing-input-secret" => "reCAPTCHA Secret Key is missing in Kentico Channel settings.",
+            "invalid-input-response" => "Invalid security token. Please refresh the page and try again.",
+            "missing-input-response" => "Please complete the security verification.",
+            "bad-request" => "Security verification request was invalid. Please try again.",
+            _ => "Security verification failed. Please try again."
+        };
     }
 
     /// <summary>
@@ -335,12 +413,12 @@ public class CaptchaValidator : IRecaptchaSettingsProvider
         catch (OperationCanceledException oce)
         {
             _logger?.LogWarning(oce, "Synchronous reCAPTCHA validation timed out or was cancelled.");
-            return new() { IsSuccess = false, ErrorMessage = "reCAPTCHA verification timed out. Please try again." };
+            return new() { IsSuccess = false, ErrorCode = "timeout", ErrorMessage = "reCAPTCHA verification timed out. Please try again." };
         }
         catch (Exception ex)
         {
             _logger?.LogError(ex, "Synchronous reCAPTCHA validation failed with unexpected exception.");
-            return new() { IsSuccess = false, ErrorMessage = "Unable to verify reCAPTCHA with Google." };
+            return new() { IsSuccess = false, ErrorCode = "server_exception", ErrorMessage = "Unable to verify reCAPTCHA with Google." };
         }
     }
 
@@ -348,6 +426,12 @@ public class CaptchaValidator : IRecaptchaSettingsProvider
     {
         [JsonProperty("success")]
         public bool IsSuccess { get; set; }
+
+        [JsonProperty("challenge_ts")]
+        public string? ChallengeTs { get; set; }
+
+        [JsonProperty("hostname")]
+        public string? Hostname { get; set; }
 
         [JsonProperty("error-codes")]
         public List<string> ErrorMessages { get; set; } = [];
@@ -369,6 +453,8 @@ public class CaptchaValidationResult
 {
     public bool IsSuccess { get; set; }
     public string? ErrorMessage { get; set; }
+    public string? ErrorCode { get; set; }
+    public string? Hostname { get; set; }
     public double Score { get; set; }
     public string? Action { get; set; }
 }
