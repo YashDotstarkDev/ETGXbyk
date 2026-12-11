@@ -17,7 +17,7 @@
                         {
                             <tr>
                                 <td align="center" valign="top">
-                                    <img class="em_full_img" src="@Model.image" alt="" border="0" width="600" style="max-width:600px; display:block; font-size:16px; line-height:20px; font-weight:bold; color:#000000; font-family:Arial,sans-serif;" />
+                                    <img class="em_full_img" src="@Model.image" alt="" border="0" width="600" style="max-width:600px; display:block; font-size:16px; line-height:20px; font-weight:bold; color:#000000; font-family:Arial,sans-serif; border-radius:12px;" />
                                 </td>
                             </tr>
                         }
@@ -31,7 +31,7 @@
                                             @if (!string.IsNullOrWhiteSpace(Model.heading))
                                             {
                                                 <tr>
-                                                    <td class="em_defaultlink em_font20" align="center" valign="top" style="font-size: 24px; line-height: 28px; font-family: Arial, sans-serif; color:#333333; letter-spacing: 0.5px; text-transform: uppercase; font-weight:600; padding-bottom:18px;">
+                                                    <td class="em_defaultlink em_font20" align="center" valign="top" style="font-size: 24px; line-height: 28px; font-family:Plus Jakarta Sans,sans-serif; color:#333333; letter-spacing: 0.5px; text-transform: uppercase; font-weight:600; padding-bottom:18px;">
                                                         @Model.heading
                                                     </td>
                                                 </tr>
@@ -39,7 +39,7 @@
                                             @if (!string.IsNullOrWhiteSpace(Model.copy))
                                             {
                                                 <tr>
-                                                    <td class="em_defaultlink em_font18 em_pbottom" align="center" valign="top" style="font-size:20px; line-height:28px; font-family: Arial, sans-serif; color:#333333; letter-spacing: 0.5px; width:400px; padding-bottom:23px;">
+                                                    <td class="em_defaultlink em_font18 em_pbottom" align="center" valign="top" style="font-size:20px; line-height:28px; font-family:Plus Jakarta Sans, sans-serif; color:#333333; letter-spacing: 0.5px; width:400px; padding-bottom:23px;">
                                                         @((MarkupString)Model.copy)
                                                     </td>
                                                 </tr>
@@ -48,7 +48,7 @@
                                             {
                                                 <tr>
                                                     <td align="center" valign="top">
-                                                        <table align="center" bgcolor="#ca568e" border="0" cellspacing="0" cellpadding="0" style="background-color:#ca568e; border-radius:30px;">
+                                                        <table align="center" bgcolor="#ca568e" border="0" cellspacing="0" cellpadding="0" style="background-color:#ca568e; border-radius:12px;">
                                                             <tbody>
                                                                 <tr>
                                                                     <td align="center" valign="middle" height="42" style="height:42px; font-size:14px; color:#ffffff; font-family:Arial, sans-serif; text-transform:uppercase; padding:0px 55px; font-weight:600; letter-spacing: 0.5px;">

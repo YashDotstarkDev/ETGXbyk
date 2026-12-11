@@ -17,17 +17,7 @@
                            cellspacing="0" cellpadding="0"
                            class="em_wrapper"
                            style="width:540px;max-width:540px;margin:0 auto;">
-                        <tbody>
-                            <!-- Configured heading -->
-                            @if (!string.IsNullOrWhiteSpace(Model.heading))
-                            {
-                                <tr>
-                                    <td align="left"
-                                        style="font-family:Arial,sans-serif;font-size:18px;line-height:24px;font-weight:bold;color:#ffffff;text-transform:uppercase;padding-bottom:12px;">
-                                        @Model.heading
-                                    </td>
-                                </tr>
-                            }
+                        <tbody>                            
 
                             <!-- Selected tour image -->
                             @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
@@ -41,12 +31,21 @@
                                             <img src="@(Model.ImageUrl.Imgixify(540, 405))"
                                                  alt="@Model.ImageAlt"
                                                  width="540" border="0"
-                                                 style="display:block;width:100%;max-width:540px;height:auto;margin:0 auto;" />
+                                                 style="display:block;width:100%;max-width:540px;height:auto;margin:0 auto; border-radius:12px 12px 0 0;" />
                                         </a>
                                     </td>
                                 </tr>
                             }
-
+                            <!-- Configured heading -->
+                            @if (!string.IsNullOrWhiteSpace(Model.heading))
+                            {
+                                <tr>
+                                    <td align="left"
+                                        style="font-family:Plus Jakarta Sans,sans-serif;font-size:18px;line-height:24px;font-weight:bold;color:#C85089;text-transform:uppercase;padding-bottom:12px;">
+                                        <strong>@Model.heading</strong>
+                                    </td>
+                                </tr>
+                            }
                             <!-- Tour title -->
                             <tr>
                                 <td align="left"
@@ -187,7 +186,8 @@
                                                 @if (icon is not null)
                                                 {
                                                     <span style="padding-right:8px;">
-                                                        @icon.Label
+                                                        @((Microsoft.AspNetCore.Components.MarkupString)(icon.FaClass ?? ""))
+
                                                     </span>
                                                 }
                                             }
@@ -227,16 +227,14 @@
                             {
                                 <tr>
                                     <td align="left" style="padding-top:20px;">
-                                        <table align="left" border="0"
-                                               cellspacing="0" cellpadding="0">
+                                        <table align="left" border="0" cellspacing="0" cellpadding="0"
+                                               role="presentation">
                                             <tbody>
                                                 <tr>
-                                                    <td align="center"
-                                                        bgcolor="#CA568E"
-                                                        style="background-color:#CA568E;border-radius:24px;padding:10px 26px;">
-                                                        <a href="@Model.EnquiryUrl"
-                                                           target="_blank"
-                                                           style="font-family:Arial,sans-serif;font-size:13px;line-height:18px;font-weight:bold;color:#ffffff;text-decoration:none;text-transform:uppercase;">
+                                                    <td align="center" bgcolor="#C85089"
+                                                        style="background-color:#C85089;border-radius:6px;">
+                                                        <a href="@Model.EnquiryUrl" target="_blank"
+                                                           style="display:inline-block;padding:10px 24px;font-family:Arial,sans-serif;font-size:13px;line-height:18px;font-weight:700;color:#ffffff;text-decoration:none;text-transform:uppercase;">
                                                             @Model.ctaCopy
                                                         </a>
                                                     </td>

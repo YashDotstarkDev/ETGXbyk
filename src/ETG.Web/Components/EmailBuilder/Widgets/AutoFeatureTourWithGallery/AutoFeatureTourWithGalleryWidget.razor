@@ -22,7 +22,7 @@
                             {
                                 <tr>
                                     <td align="left"
-                                        style="font-family:Arial,sans-serif;font-size:18px;line-height:24px;font-weight:bold;color:#ffffff;text-transform:uppercase;padding-bottom:12px;">
+                                        style="font-family:Plus Jakarta Sans,sans-serif;font-size:18px;line-height:24px;font-weight:bold;color:#ffffff;text-transform:uppercase;padding-bottom:12px;">
                                         @Model.heading
                                     </td>
                                 </tr>
@@ -42,7 +42,7 @@
                                                 <img src="@Model.ImageUrl"
                                                      alt="@Model.ImageAlt"
                                                      width="540" border="0"
-                                                     style="display:block;width:100%;max-width:540px;height:auto;margin:0 auto;" />
+                                                     style="display:block;width:100%;max-width:540px;height:auto;margin:0 auto; border-radius:12px;" />
                                             </a>
                                         }
                                         else
@@ -50,7 +50,7 @@
                                             <img src="@Model.ImageUrl"
                                                  alt="@Model.ImageAlt"
                                                  width="540" border="0"
-                                                 style="display:block;width:100%;max-width:540px;height:auto;margin:0 auto;" />
+                                                 style="display:block;width:100%;max-width:540px;height:auto;margin:0 auto; border-radius:12px;" />
                                         }
                                     </td>
                                 </tr>
@@ -70,7 +70,7 @@
                                                         <img src="@galleryImg"
                                                              alt=""
                                                              width="174" border="0"
-                                                             style="display:block;width:100%;max-width:174px;height:auto;" />
+                                                             style="display:block;width:100%;max-width:174px;height:auto;border-radius:12px;" />
                                                     </td>
                                                 }
                                             </tr>
@@ -228,9 +228,9 @@
                                             @if (!string.IsNullOrWhiteSpace(Model.EnquiryUrl) && !string.IsNullOrWhiteSpace(Model.ctaCopy))
                                             {
                                                 <td align="right" valign="middle">
-                                                    <table align="right" border="0" cellspacing="0" cellpadding="0">
+                                                    <table align="right" border="0" cellspacing="0" cellpadding="0" style="border-collapse: collapse;">
                                                         <tr>
-                                                            <td align="center" bgcolor="#CA568E" style="background-color:#CA568E;border-radius:24px;padding:10px 24px;">
+                                                            <td align="center" bgcolor="#CA568E" style="background-color:#CA568E;border-radius:12px;padding:10px 24px;">
                                                                 <a href="@Model.EnquiryUrl"
                                                                    target="_blank"
                                                                    style="font-family:Arial,sans-serif;font-size:13px;line-height:18px;font-weight:bold;color:#ffffff;text-decoration:none;text-transform:uppercase;display:block;">

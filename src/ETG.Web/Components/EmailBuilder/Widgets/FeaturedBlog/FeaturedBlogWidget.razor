@@ -5,22 +5,22 @@
           <td align="center" valign="top"><table align="center" width="800" border="0" cellspacing="0" cellpadding="0" style="width: 800px;" class="em_wrapper">
               <tbody>
                 <tr>
-                  <td align="center" valign="top" style="padding: 0px 130px;" class="em_aside24"><table width="100%" border="0" cellspacing="0" cellpadding="0" align="center">
+                  <td align="center" valign="top" style="padding: 0px 130px;" class="em_aside24"><table width="100%" border="0" cellspacing="0" cellpadding="0" align="center" style="border-collapse:separate;">
                       <tbody>
                         @if (!string.IsNullOrWhiteSpace(Model.MainHeading))
                         {
                         <tr>
-                          <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 23px; line-height:25px; font-weight: 800; color: #333333; text-transform: uppercase; padding-bottom: 27px;">@Model.MainHeading</td>
+                          <td align="left" valign="top" class="em_defaultlink" style="font-family: Plus Jakarta Sans,sans-serif; font-size: 23px; line-height:25px; font-weight: 800; color: #333333; text-transform: uppercase; padding-bottom: 27px;">@Model.MainHeading</td>
                         </tr>
                         }
                         @if (!string.IsNullOrWhiteSpace(Model.Image))
                         {
                         <tr>
-                          <td align="center" valign="top" class="em_full_img"><img src="@Model.Image" width="540" alt="" border="0" style="display: block; max-width: 540px;"/></td>
+                          <td align="center" valign="top" class="em_full_img"><img src="@Model.Image" width="540" alt="" border="0" style="display: block; max-width: 540px; border-radius: 12px 12px 0px 0px;"/></td>
                         </tr>
                         }
                         <tr>
-                          <td align="center" valign="top" bgcolor="#ffffff" style="border-left: 1px solid #E4E4E4; border-right:1px solid #E4E4E4; padding: 0px 20px; border-bottom: 1px solid #E4E4E4; @(string.IsNullOrWhiteSpace(Model.Image) ? "border-top: 1px solid #E4E4E4; border-radius: 8px;" : "border-bottom-left-radius: 8px; border-bottom-right-radius: 8px;")"><table align="center" width="100%" border="0" cellspacing="0" cellpadding="0">
+                          <td align="center" valign="top" bgcolor="#ffffff" style="border-left: 1px solid #E4E4E4; border-right:1px solid #E4E4E4; padding: 0px 20px; border-bottom: 1px solid #E4E4E4; @(string.IsNullOrWhiteSpace(Model.Image) ? "border-top: 1px solid #E4E4E4; border-radius: 8px;" : "border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;")"><table align="center" width="100%" border="0" cellspacing="0" cellpadding="0">
                               <tbody>
                                 <tr>
                                   <td height="20" style="height: 20px; line-height: 0px; font-size: 0px;">&nbsp;</td>
@@ -41,10 +41,10 @@
                                 </tr>
                                 }
                                 <tr>
-                                  <td align="left" valign="top"><table align="left" width="127" border="0" cellspacing="0" cellpadding="0" style="width: 127px;">
+                                  <td align="left" valign="top"><table align="left" width="127" border="0" cellspacing="0" cellpadding="0" style="width: 127px; border-collapse: separate;">
                                       <tr>
                                       @if (!string.IsNullOrWhiteSpace(Model.CTALabel) && !string.IsNullOrWhiteSpace(Model.CTAUrl)){
-                                    <td align="center" valign="top" style="border: 2px solid #CA568E; border-radius: 30px;">
+                                    <td align="center" valign="top" style="border: 2px solid #CA568E; border-radius: 12px;">
                                       <table border="0" cellspacing="0" cellpadding="0">
                                       <tbody>
                                            <tr>

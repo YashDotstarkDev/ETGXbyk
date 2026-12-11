@@ -19,7 +19,7 @@
                                       <tbody>
                                         <tr>
                                           <td align="center" valign="middle" style="line-height: 0px; font-size: 0px; padding-right: 7px;"><img src="https://www.entiretravel.com.au/edm/images2024/img11.png" width="17" alt="" style="display: block; max-width:17px;"/></td>
-                                          <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 23px; line-height:25px; font-weight: 800; color: #ffffff; text-transform: uppercase;">@Model.Title</td>
+                                          <td align="left" valign="top" class="em_defaultlink" style="font-family:Plus Jakarta Sans,sans-serif; font-size: 23px; line-height:25px; font-weight: 600; color: #ffffff; text-transform: uppercase;">@Model.Title</td>
                                         </tr>
                                       </tbody>
                                     </table></td>
@@ -27,7 +27,7 @@
                                 @if (!string.IsNullOrWhiteSpace(Model.Image))
                                 {
                                 <tr>
-                                  <td align="center" valign="top" class="em_full_img"><img src="@Model.Image" width="540" alt="@Model.Title" border="0" style="display: block; max-width: 540px; font-family: Arial,sans-serif; font-size: 15px; line-height: 17px; color: #ffffff;"/></td>
+                                  <td align="center" valign="top" class="em_full_img"><img src="@Model.Image" width="540" alt="@Model.Title" border="0" style="display: block; max-width: 540px; font-family: Arial,sans-serif; font-size: 15px; line-height: 17px; color: #ffffff;border-radius:12px"/></td>
                                 </tr>
                                 <tr>
                                   <td height="46" style="height:46px; line-height: 0px; font-size: 0px;">&nbsp;</td>
@@ -211,7 +211,7 @@
                                   <td align="left" valign="top">
                                     @if (!string.IsNullOrWhiteSpace(Model.CTALabel) && !string.IsNullOrWhiteSpace(Model.CTAUrl))
                                                                                   {
-                                  <table align="left" bgcolor="#CA568E" border="0" cellspacing="0" cellpadding="0" style="background-color:#CA568E; border-radius:30px;">
+                                  <table align="left" bgcolor="#CA568E" border="0" cellspacing="0" cellpadding="0" style="background-color:#CA568E; border-radius:12px;">
                                     <tr>
                                       <td class="em_defaultlink" align="center" valign="middle" height="48" style="font-size: 14px; font-family: Arial, sans-serif; font-weight:bold; color: #ffffff; height:48px; text-transform: uppercase; padding: 0 20px;"><a href="@Model.CTAUrl" target="_blank" style="text-decoration:none; color:#ffffff; line-height:48px; display:block;">@Model.CTALabel</a></td>
                                       </tr>
