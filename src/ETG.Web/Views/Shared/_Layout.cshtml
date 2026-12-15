@@ -1,3 +1,4 @@
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 <!DOCTYPE html>
 <html lang="en-au">
 <head>
@@ -55,6 +56,21 @@
             }
         }, true);
     </script>
+    @{
+        var layoutBaseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
+        var travelAgencySchema = new Dictionary<string, object>
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "TravelAgency",
+            ["name"] = "Entire Travel Group",
+            ["legalName"] = "Entire Travel Group Pty Ltd",
+            ["url"] = layoutBaseUrl,
+            ["logo"] = $"{layoutBaseUrl}/icons/apple-touch-icon.png"
+        };
+    }
+    <script type="application/ld+json">
+        @Html.Raw(System.Text.Json.JsonSerializer.Serialize(travelAgencySchema, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }))
+    </script>
 </head>
 
 <body class="d-flex flex-column min-vh-100">
@@ -81,7 +97,13 @@
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js" defer></script>
     <script src="https://kit.fontawesome.com/d67a31d7e1.js" crossorigin="anonymous" defer></script>
     <script src="https://assets.calendly.com/assets/external/widget.js" async></script>
- <script src="~/minified/js/script.min.js" asp-append-version="true" defer></script>
+    @{
+        var googleMapsApiKey = Configuration["GoogleMaps:ApiKey"] ?? string.Empty;
+    }
+    <script>
+        const GOOGLE_MAPS_API_KEY = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(googleMapsApiKey));
+    </script>
+    <script src="~/minified/js/script.min.js" asp-append-version="true" defer></script>
     <script src="~/minified/js/utmscripts.min.js" asp-append-version="true" defer></script>
 
     @RenderSection("Scripts", required: false)

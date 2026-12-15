@@ -7,12 +7,9 @@ public static class GetBreadCrumbQuery
 {
     public static BreadCrumbViewModel Get(
         string currentPath,
-        string? currentPageTitle = null,
-        bool isArticleLanding = false,
-        bool isArticlePost = false,
-        string? articleLandingTitle = null,
         string? tourTitle = null,
-        BreadCrumbViewModel.BreadCrumbItem? tourParent = null)
+        BreadCrumbViewModel.BreadCrumbItem? tourParent = null,
+        string? currentPageTitle = null)
     {
         var viewModel = new BreadCrumbViewModel();
 
@@ -48,51 +45,6 @@ public static class GetBreadCrumbQuery
             return viewModel;
         }
 
-        // Existing article landing behavior.
-        if (isArticleLanding)
-        {
-            viewModel.Items.Add(
-                new BreadCrumbViewModel.BreadCrumbItem
-                {
-                    Label = !string.IsNullOrEmpty(currentPageTitle)
-                        ? currentPageTitle
-                        : "The Explorer's Log",
-                    Url = "",
-                    IsCurrentPage = true
-                });
-
-            return viewModel;
-        }
-
-        // Existing article post behavior.
-        if (isArticlePost)
-        {
-            var landingLabel =
-                !string.IsNullOrEmpty(articleLandingTitle)
-                    ? articleLandingTitle
-                    : "The Explorer's Log";
-
-            viewModel.Items.Add(
-                new BreadCrumbViewModel.BreadCrumbItem
-                {
-                    Label = landingLabel,
-                    Url = "/blog",
-                    IsCurrentPage = false
-                });
-
-            viewModel.Items.Add(
-                new BreadCrumbViewModel.BreadCrumbItem
-                {
-                    Label = !string.IsNullOrEmpty(currentPageTitle)
-                        ? currentPageTitle
-                        : "Article",
-                    Url = "",
-                    IsCurrentPage = true
-                });
-
-            return viewModel;
-        }
-
         // Existing normal-page behavior.
         var routeParts = currentPath
             .Trim('/')
@@ -110,7 +62,9 @@ public static class GetBreadCrumbQuery
             viewModel.Items.Add(
                 new BreadCrumbViewModel.BreadCrumbItem
                 {
-                    Label = GetLabel(routePart),
+                    Label = isCurrentPage && !string.IsNullOrWhiteSpace(currentPageTitle)
+                        ? currentPageTitle
+                        : GetLabel(routePart),
                     Url = isCurrentPage ? "" : url,
                     IsCurrentPage = isCurrentPage
                 });

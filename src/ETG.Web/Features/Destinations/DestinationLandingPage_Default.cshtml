@@ -1,5 +1,6 @@
 @using System
 @using System.Linq
+@using System.Text.RegularExpressions
 @using ETG.Web.Features.Destinations
 @model DestinationLandingPageViewModel
 
@@ -8,18 +9,38 @@
 
     var heading = pageModel.Page.Heading?.Trim() ?? "";
 
-    var headingParts = heading.Split(
-        ' ',
-        StringSplitOptions.RemoveEmptyEntries);
+    var isRichText = !string.IsNullOrWhiteSpace(heading) &&
+                     heading.Contains('<') && heading.Contains('>');
+
+    var headingParts = !isRichText
+        ? heading.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        : Array.Empty<string>();
 
     var headingPrefix = headingParts.Length > 1
-        ? string.Join(
-            " ",
-            headingParts.Take(headingParts.Length - 1))
+        ? string.Join(" ", headingParts.Take(headingParts.Length - 1))
         : "";
 
     var headingHighlight =
         headingParts.LastOrDefault() ?? "";
+
+    var plainHeadingText = isRichText
+        ? Regex.Replace(Regex.Replace(heading, "<.*?>", " "), @"\s+", " ").Trim()
+        : heading;
+
+    var plainWords = isRichText
+        ? plainHeadingText.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        : headingParts;
+
+    var alreadyHasPink = isRichText && heading.Contains("text-pink", StringComparison.OrdinalIgnoreCase);
+
+    var formattedRichTextHeading = isRichText
+        ? (!alreadyHasPink && plainWords.Length > 1
+            ? Regex.Replace(
+                heading,
+                "(?i)(?<=\\s|^|>)([\\w\\-'’]+)([.,!?]?\\s*(?:&nbsp;)*(?:</[^>]+>|\\s|<br\\s*/?>|&nbsp;)*$)",
+                "<span class=\"text-pink\" style=\"font-family: 'Plus Jakarta Sans', sans-serif; font-size: 50px;\">$1</span>$2")
+            : heading)
+        : "";
 }
 
 @if (!string.IsNullOrWhiteSpace(pageModel.ContainerJsonSchema))
@@ -41,6 +62,19 @@
 <vc:bread-crumb />
 
 <div class="about-page">
+    @if (pageModel.Hero.UseNewHero)
+    {
+        <div class="position-relative">
+            <partial name="~/Views/Shared/Partial/Common/_NewHero.cshtml"
+                     model="pageModel.Hero" />
+            @if (!pageModel.HideShareButton)
+            {
+                <partial name="~/Views/Shared/Partial/Common/_SharePopup.cshtml" />
+            }
+        </div>
+    }
+    else
+    {
     <section class="about-hero position-relative">
         @if (pageModel.Page.HeroImage?.LegacyMediaFileAsset is not null)
         {
@@ -64,22 +98,36 @@
         <div class="about-hero-overlay position-absolute top-0 start-0 w-100 h-100 d-flex align-items-end justify-content-center">
             @if (!string.IsNullOrWhiteSpace(heading))
             {
+                @if (isRichText)
+                {
+                    <style>
+                        .about-hero-title p { display: inline; margin: 0; padding: 0; font: inherit; color: inherit; }
+                    </style>
+                }
                 <h1 class="about-hero-title text-white fw-bold display-4"
                     style="font-size: 50px;">
-                    @if (!string.IsNullOrWhiteSpace(headingPrefix))
+                    @if (isRichText)
                     {
-                        @headingPrefix
-                        <span> </span>
+                        @Html.Raw(formattedRichTextHeading)
                     }
+                    else
+                    {
+                        @if (!string.IsNullOrWhiteSpace(headingPrefix))
+                        {
+                            @headingPrefix
+                            <span> </span>
+                        }
 
-                    <span class="text-pink"
-                          style="font-size: 50px;">
-                        @headingHighlight
-                    </span>
+                        <span class="text-pink"
+                              style="font-size: 50px;">
+                            @headingHighlight
+                        </span>
+                    }
                 </h1>
             }
         </div>
     </section>
+    }
 
    
         <editable-area area-identifier="LandingBody" />

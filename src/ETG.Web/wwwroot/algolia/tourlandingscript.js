@@ -154,8 +154,8 @@
 
         for (const [k, v] of urlParams.entries()) {
             const decKey = decodeURIComponent(k).toLowerCase();
-            if (decKey.includes('[refinementlist][' + k13Key.toLowerCase() + ']') ||
-                (attrLower === 'experiences' && decKey.includes('[refinementlist][startcity]')) ||
+            if ((attrLower !== 'startlocation' && decKey.includes('[refinementlist][' + k13Key.toLowerCase() + ']')) ||
+                (attrLower === 'startlocation' && decKey.includes('[refinementlist][startcity]')) ||
                 decKey.includes('[menu][' + attrLower + ']')) {
                 return v;
             }
@@ -258,6 +258,7 @@
     const initHitsPerPage = getInitialHitsPerPage();
     const initOnSale = getInitialOnSale();
     const initTravelStyles = getInitialTravelStyles();
+    const initStartLocation = getInitialParam('StartLocation');
 
     const initialUiState = {};
     initialUiState[searchIndex] = {};
@@ -276,13 +277,16 @@
             initialUiState[searchIndex].menu.Experiences = formatDisplayName(initExp);
         }
     }
-    if (initOnSale || (initTravelStyles && initTravelStyles.length)) {
+    if (initOnSale || (initTravelStyles && initTravelStyles.length) || initStartLocation) {
         initialUiState[searchIndex].refinementList = {};
         if (initOnSale && appliesDiscount) {
             initialUiState[searchIndex].refinementList.MoreOptions = ['On Sale'];
         }
         if (initTravelStyles && initTravelStyles.length) {
             initialUiState[searchIndex].refinementList.TravelStyles = initTravelStyles;
+        }
+        if (initStartLocation) {
+            initialUiState[searchIndex].refinementList.StartLocation = [formatDisplayName(initStartLocation)];
         }
     }
 
@@ -402,7 +406,7 @@
                             refinementList.travelStyles = indexUiState.refinementList.TravelStyles;
                         }
                         if (indexUiState.refinementList.StartLocation && indexUiState.refinementList.StartLocation.length) {
-                            refinementList.startLocation = indexUiState.refinementList.StartLocation;
+                            refinementList.startCity = indexUiState.refinementList.StartLocation;
                         }
                         if (indexUiState.refinementList.EndLocation && indexUiState.refinementList.EndLocation.length) {
                             refinementList.endCity = indexUiState.refinementList.EndLocation;
@@ -485,7 +489,7 @@
 
                     let exp = null;
                     if (indexRoute.refinementList) {
-                        exp = indexRoute.refinementList.experiences || indexRoute.refinementList.Experiences || indexRoute.refinementList.startCity;
+                        exp = indexRoute.refinementList.experiences || indexRoute.refinementList.Experiences;
                     }
                     if (exp) {
                         const expVal = Array.isArray(exp) ? exp[0] : exp;
@@ -504,7 +508,7 @@
                             indexUiState.refinementList.TravelStyles = Array.isArray(ts) ? ts : [ts];
                         }
 
-                        const sl = indexRoute.refinementList.startLocation || indexRoute.refinementList.StartLocation;
+                        const sl = indexRoute.refinementList.startCity || indexRoute.refinementList.StartCity;
                         if (sl && sl.length) {
                             indexUiState.refinementList.StartLocation = Array.isArray(sl) ? sl : [sl];
                         }
@@ -518,8 +522,8 @@
                         const ts = routeState.travelStyles || routeState.TravelStyles;
                         indexUiState.refinementList.TravelStyles = Array.isArray(ts) ? ts : [ts];
                     }
-                    if (routeState.startLocation || routeState.StartLocation) {
-                        const sl = routeState.startLocation || routeState.StartLocation;
+                    if (routeState.startCity || routeState.StartCity) {
+                        const sl = routeState.startCity || routeState.StartCity;
                         indexUiState.refinementList.StartLocation = Array.isArray(sl) ? sl : [sl];
                     }
                     if (routeState.endCity || routeState.EndLocation) {
@@ -986,9 +990,22 @@
             showMoreLimit: 1000,
             sortBy: ['isRefined', 'name:asc'],
             transformItems: function (items) {
-                return items.filter(function (item) {
+                var filtered = items.filter(function (item) {
                     return item.label && item.label.trim() !== '';
                 });
+                var activeRefinements = [];
+                try {
+                    activeRefinements = (search.helper && search.helper.state && search.helper.state.disjunctiveFacetsRefinements && search.helper.state.disjunctiveFacetsRefinements.StartLocation) || [];
+                } catch (e) {}
+                activeRefinements.forEach(function (val) {
+                    var exists = filtered.some(function (item) {
+                        return (item.value || '').toLowerCase() === val.toLowerCase() || (item.label || '').toLowerCase() === val.toLowerCase();
+                    });
+                    if (!exists) {
+                        filtered.push({ value: val, label: val, highlighted: val, count: 0, isRefined: true });
+                    }
+                });
+                return filtered;
             },
             cssClasses: {
                 list: 'list-unstyled m-0',
@@ -1018,9 +1035,22 @@
             showMoreLimit: 1000,
             sortBy: ['isRefined', 'name:asc'],
             transformItems: function (items) {
-                return items.filter(function (item) {
+                var filtered = items.filter(function (item) {
                     return item.label && item.label.trim() !== '';
                 });
+                var activeRefinements = [];
+                try {
+                    activeRefinements = (search.helper && search.helper.state && search.helper.state.disjunctiveFacetsRefinements && search.helper.state.disjunctiveFacetsRefinements.StartLocation) || [];
+                } catch (e) {}
+                activeRefinements.forEach(function (val) {
+                    var exists = filtered.some(function (item) {
+                        return (item.value || '').toLowerCase() === val.toLowerCase() || (item.label || '').toLowerCase() === val.toLowerCase();
+                    });
+                    if (!exists) {
+                        filtered.push({ value: val, label: val, highlighted: val, count: 0, isRefined: true });
+                    }
+                });
+                return filtered;
             },
             cssClasses: {
                 list: 'list-unstyled m-0',
@@ -1045,6 +1075,7 @@
         instantsearch.widgets.refinementList({
             container: '#refinement-more-options',
             attribute: 'MoreOptions',
+            operator: 'and',
             limit: 4,
             showMore: true,
             showMoreLimit: 1000,

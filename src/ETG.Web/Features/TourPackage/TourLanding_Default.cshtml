@@ -11,6 +11,52 @@
     var headingParts = heading.Split(' ', System.StringSplitOptions.RemoveEmptyEntries);
     var headingPrefix = headingParts.Length > 1 ? string.Join(" ", headingParts.Take(headingParts.Length - 1)) : "";
     var headingHighlight = headingParts.LastOrDefault() ?? "";
+
+    var schema = vm.JsonSchema ?? "";
+    var schemaPattern = @"<script\b[^>]*>([\s\S]*?)</script\s*>";
+    var schemaOptions = System.Text.RegularExpressions.RegexOptions.IgnoreCase;
+
+    var schemaBlocks = System.Text.RegularExpressions.Regex
+        .Matches(schema, schemaPattern, schemaOptions)
+        .Cast<System.Text.RegularExpressions.Match>()
+        .Select(m => m.Groups[1].Value)
+        .Append(System.Text.RegularExpressions.Regex.Replace(schema, schemaPattern, "", schemaOptions))
+        .Where(b => !string.IsNullOrWhiteSpace(b))
+        .ToList();
+}
+
+@* Custom CMS JsonSchema if present *@
+@foreach (var block in schemaBlocks)
+{
+    string? json = null;
+
+    try
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(block);
+
+        if (doc.RootElement.ValueKind is
+            System.Text.Json.JsonValueKind.Object or
+            System.Text.Json.JsonValueKind.Array)
+        {
+            json = System.Text.Json.JsonSerializer.Serialize(
+                doc.RootElement,
+                new System.Text.Json.JsonSerializerOptions
+                {
+                    WriteIndented = true
+                });
+        }
+    }
+    catch (System.Text.Json.JsonException)
+    {
+        json = block.Trim();
+    }
+
+    if (!string.IsNullOrWhiteSpace(json))
+    {
+        <script type="application/ld+json">
+            @Html.Raw(json)
+        </script>
+    }
 }
 
 <!-- PERFORMANCE: Preconnect resource hints for Algolia & jsDelivr CDNs -->

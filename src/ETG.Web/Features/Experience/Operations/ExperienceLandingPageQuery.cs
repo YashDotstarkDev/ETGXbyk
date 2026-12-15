@@ -41,7 +41,7 @@ public class ExperienceLandingPageQueryHandler(
             .ForWebPage(
                 request.Page,
                 parameters => parameters.WithLinkedItems(
-                    1,
+                    4,
                     options => options.IncludeWebPageData()));
 
         var landingPageResults =

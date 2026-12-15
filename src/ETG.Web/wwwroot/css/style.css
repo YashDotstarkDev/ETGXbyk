@@ -841,8 +841,6 @@ a{
   position: absolute;
   inset: 0;
   background: linear-gradient(0deg, rgba(0, 0, 0, 0.80) 0%, rgba(0, 0, 0, 0.40) 50%, rgba(0, 0, 0, 0.10) 100%);
-
-  
   z-index: 1;
 }
 
@@ -2151,7 +2149,7 @@ a{
 .logo-partnership-strip {
   display: flex;
   justify-content: center;
-  align-items: flex-end;
+  align-items: center;
   flex-wrap: wrap;
   gap: 60px;
 }
@@ -12181,3 +12179,59 @@ body.filter-offcanvas-open .connect-bar {
         display:none !important;
     }
 }
+
+/* Destination region-map widget (K13 parity) */
+.region-map .map-container .map-canvas {
+  width: 100%;
+  height: 280px;
+}
+@media (min-width: 768px) {
+  .region-map .map-container .map-canvas {
+    height: 370px;
+  }
+}
+@media (min-width: 1025px) {
+  .region-map .map-container .map-canvas {
+    height: 450px;
+  }
+}
+
+.info-window {
+  background-color: #fff;
+  box-shadow: 0 0 5px rgba(0, 0, 0, .3);
+  color: #000;
+  margin: 0 auto;
+  padding: 10px 40px 10px 10px;
+  width: 70%;
+}
+@media (min-width: 768px) {
+  .info-window {
+    padding: 20px 40px 20px 20px;
+    width: 490px;
+  }
+}
+.info-window .button { width: 200px; }
+.infoBox { border-radius: 5px; position: absolute; z-index: 10; }
+.infoBox img { position: absolute; right: 20px; top: 20px; cursor: pointer; z-index: 2; }
+.infoBox .info-window {
+  background-color: #fff;
+  border-radius: 10px;
+  padding: 30px 20px;
+  position: relative;
+}
+@media (min-width: 768px) {
+  .infoBox .info-window { padding: 30px; }
+}
+.infoBox .info-window .triangle {
+  border-left: 20px solid transparent;
+  border-right: 20px solid transparent;
+  border-top: 20px solid #fff;
+  bottom: -20px;
+  height: 0;
+  left: 50%;
+  position: absolute;
+  transform: translateX(-50%);
+  width: 0;
+}
+.infoBox .info-window p { font-size: 14px; }
+.infoBox .info-window h4 { font-family: Lato, Arial, sans-serif; font-weight: 600; margin: 0 0 10px !important; }

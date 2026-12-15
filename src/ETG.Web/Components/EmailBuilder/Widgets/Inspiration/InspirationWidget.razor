@@ -5,188 +5,191 @@
 <table bgcolor="#ededed" width="100%" border="0" cellspacing="0" cellpadding="0" class="em_full_wrap" style="table-layout:fixed; background-color:#ededed;">
     <tr>
         <td align="center" valign="top">
-            <table align="center" width="600" border="0" cellspacing="0" cellpadding="0" class="em_main_table" style="width:600px; table-layout:fixed;">
+            <table align="center" width="600" border="0" cellspacing="0" cellpadding="0" class="em_main_table" style="width:600px; max-width:600px; table-layout:fixed;">
                 <tr>
                     <td class="em_pad" align="center" valign="top" style="padding:46px 0px 62px;">
-                        <table align="center" width="100%" border="0" cellspacing="0" cellpadding="0">
+                        <table align="center" width="600" border="0" cellspacing="0" cellpadding="0" style="width:600px; max-width:600px; table-layout:fixed;">
                             @if (!string.IsNullOrWhiteSpace(Model.MainHeading))
                             {
                                 <tr>
-                                    <td align="center" valign="top" style="font-size:24px; line-height:28px;font-family:Plus Jakarta Sans,sans-serif; color:#333333; letter-spacing:0.5px; font-weight:600; padding-bottom:22px; text-transform:uppercase;">
+                                    <td align="center" valign="top" style="font-size:24px; line-height:28px; font-family:'Plus Jakarta Sans', Arial, Helvetica, sans-serif; color:#333333; letter-spacing:0.5px; font-weight:600; padding-bottom:22px; text-transform:uppercase;">
                                         @Model.MainHeading
                                     </td>
                                 </tr>
                             }
+
                             @if (Model.HasLeftCard || Model.HasRightCard)
                             {
                                 <tr>
                                     <td class="em_pbottom" align="center" valign="top" style="padding-bottom:28px;">
-                                        <table align="center" width="100%" border="0" cellspacing="0" cellpadding="0">
+                                        <table align="center" width="600" border="0" cellspacing="0" cellpadding="0" style="width:600px; max-width:600px; table-layout:fixed; border-collapse:separate; border-spacing:0;">
+                                            <!-- Row 1: Top Content (Images, Titles, Headings, Copy) — sibling TDs guarantee equal height in Outlook -->
                                             <tr>
-                                                <!-- Row wrapper: flex row, cards stretch to the tallest one, wrap to stacked on narrow screens -->
-                                                <td align="left" valign="top" style="display:flex; flex-wrap:wrap; gap:20px; align-items:stretch; justify-content:space-between;">
+                                                @if (Model.HasLeftCard)
+                                                {
+                                                    <td width="290" valign="top" bgcolor="#ffffff" style="width:290px; background-color:#ffffff; border-radius:@(string.IsNullOrWhiteSpace(Model.LeftCtaCopy) && string.IsNullOrWhiteSpace(Model.RightCtaCopy) ? "12px" : "12px 12px 0px 0px"); vertical-align:top;">
+                                                        <table align="center" width="290" border="0" cellspacing="0" cellpadding="0" style="width:290px; max-width:290px; table-layout:fixed;">
+                                                            @if (!string.IsNullOrWhiteSpace(Model.LeftImageUrl))
+                                                            {
+                                                                <tr>
+                                                                    <td align="center" valign="top" style="font-size:0px; line-height:0px;">
+                                                                        <img class="em_full_img1" src="@Model.LeftImageUrl" alt="@Model.LeftTitle" border="0" width="290" style="width:100%; max-width:290px; height:auto; display:block; font-size:16px; line-height:20px; font-weight:bold; color:#000000; font-family:'Plus Jakarta Sans', Arial, Helvetica, sans-serif; border-radius:12px 12px 0px 0px;" />
+                                                                    </td>
+                                                                </tr>
+                                                            }
+                                                            @if (!string.IsNullOrWhiteSpace(Model.LeftTitle))
+                                                            {
+                                                                <tr>
+                                                                    <td class="em_pad" align="left" valign="top" style="padding:16px 25px 0px; font-size:20px; line-height:23px; color:#CA568E; letter-spacing:0.5px; font-family:'Plus Jakarta Sans', Arial, Helvetica, sans-serif; font-weight:600; text-transform:uppercase;">
+                                                                        @Model.LeftTitle
+                                                                    </td>
+                                                                </tr>
+                                                            }
+                                                            @if (!string.IsNullOrWhiteSpace(Model.LeftHeading) || !string.IsNullOrWhiteSpace(Model.LeftCopy))
+                                                            {
+                                                                <tr>
+                                                                    <td class="em_pad" align="left" valign="top" style="padding:16px 25px 15px;">
+                                                                        <table align="center" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%;">
+                                                                            @if (!string.IsNullOrWhiteSpace(Model.LeftHeading))
+                                                                            {
+                                                                                <tr>
+                                                                                    <td align="left" valign="top" style="font-size:16px; font-weight:700; line-height:24px; font-family:'Plus Jakarta Sans', Arial, Helvetica, sans-serif; color:#333333; letter-spacing:0.5px; padding-bottom:7px;">
+                                                                                        @Model.LeftHeading
+                                                                                    </td>
+                                                                                </tr>
+                                                                            }
+                                                                            @if (!string.IsNullOrWhiteSpace(Model.LeftCopy))
+                                                                            {
+                                                                                <tr>
+                                                                                    <td align="left" valign="top" style="font-size:14px; line-height:24px; font-family:'Plus Jakarta Sans', Arial, Helvetica, sans-serif; color:#333333;">
+                                                                                        @Model.LeftCopy
+                                                                                    </td>
+                                                                                </tr>
+                                                                            }
+                                                                        </table>
+                                                                    </td>
+                                                                </tr>
+                                                            }
+                                                        </table>
+                                                    </td>
+                                                }
+                                                else
+                                                {
+                                                    <td width="290" style="width:290px;">&nbsp;</td>
+                                                }
 
-                                                    <!-- Left Card -->
+                                                <!-- Guaranteed 20px Gutter Between Left & Right Cards (290 + 20 + 290 = 600px) -->
+                                                <td width="20" style="width:20px; font-size:0px; line-height:0px;">&nbsp;</td>
+
+                                                @if (Model.HasRightCard)
+                                                {
+                                                    <td width="290" valign="top" bgcolor="#ffffff" style="width:290px; background-color:#ffffff; border-radius:@(string.IsNullOrWhiteSpace(Model.LeftCtaCopy) && string.IsNullOrWhiteSpace(Model.RightCtaCopy) ? "12px" : "12px 12px 0px 0px"); vertical-align:top;">
+                                                        <table align="center" width="290" border="0" cellspacing="0" cellpadding="0" style="width:290px; max-width:290px; table-layout:fixed;">
+                                                            @if (!string.IsNullOrWhiteSpace(Model.RightImageUrl))
+                                                            {
+                                                                <tr>
+                                                                    <td align="center" valign="top" style="font-size:0px; line-height:0px;">
+                                                                        <img class="em_full_img1" src="@Model.RightImageUrl" alt="@Model.RightTitle" border="0" width="290" style="width:100%; max-width:290px; height:auto; display:block; font-size:16px; line-height:20px; font-weight:bold; color:#000000; font-family:'Plus Jakarta Sans', Arial, Helvetica, sans-serif; border-radius:12px 12px 0px 0px;" />
+                                                                    </td>
+                                                                </tr>
+                                                            }
+                                                            @if (!string.IsNullOrWhiteSpace(Model.RightTitle))
+                                                            {
+                                                                <tr>
+                                                                    <td class="em_pad" align="left" valign="top" style="padding:16px 25px 0px; font-size:20px; line-height:23px; color:#CA568E; letter-spacing:0.5px; font-family:'Plus Jakarta Sans', Arial, Helvetica, sans-serif; font-weight:600; text-transform:uppercase;">
+                                                                        @Model.RightTitle
+                                                                    </td>
+                                                                </tr>
+                                                            }
+                                                            @if (!string.IsNullOrWhiteSpace(Model.RightHeading) || !string.IsNullOrWhiteSpace(Model.RightCopy))
+                                                            {
+                                                                <tr>
+                                                                    <td class="em_pad" align="left" valign="top" style="padding:16px 25px 15px;">
+                                                                        <table align="center" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%;">
+                                                                            @if (!string.IsNullOrWhiteSpace(Model.RightHeading))
+                                                                            {
+                                                                                <tr>
+                                                                                    <td align="left" valign="top" style="font-size:16px; font-weight:700; line-height:24px; font-family:'Plus Jakarta Sans', Arial, Helvetica, sans-serif; color:#333333; letter-spacing:0.5px; padding-bottom:7px;">
+                                                                                        @Model.RightHeading
+                                                                                    </td>
+                                                                                </tr>
+                                                                            }
+                                                                            @if (!string.IsNullOrWhiteSpace(Model.RightCopy))
+                                                                            {
+                                                                                <tr>
+                                                                                    <td align="left" valign="top" style="font-size:14px; line-height:24px; font-family:'Plus Jakarta Sans', Arial, Helvetica, sans-serif; color:#333333;">
+                                                                                        @Model.RightCopy
+                                                                                    </td>
+                                                                                </tr>
+                                                                            }
+                                                                        </table>
+                                                                    </td>
+                                                                </tr>
+                                                            }
+                                                        </table>
+                                                    </td>
+                                                }
+                                                else
+                                                {
+                                                    <td width="290" style="width:290px;">&nbsp;</td>
+                                                }
+                                            </tr>
+
+                                            <!-- Row 2: Bottom-Aligned CTA Buttons (aligned across both cards in Outlook without Flexbox) -->
+                                            @if (!string.IsNullOrWhiteSpace(Model.LeftCtaCopy) || !string.IsNullOrWhiteSpace(Model.RightCtaCopy))
+                                            {
+                                                <tr>
                                                     @if (Model.HasLeftCard)
                                                     {
-                                                        <table align="left" class="em_wrapper" width="290" bgcolor="#ffffff" border="0" cellspacing="0" cellpadding="0" style="width:290px; display:flex; flex-direction:column; flex:1 1 260px; background-color:#ffffff; border-collapse:separate; border-radius:12px;">
-                                                            <tbody style="display:flex; flex-direction:column; flex:1 1 auto;">
-                                                                <tr style="display:flex; flex-direction:column; flex:1 1 auto;">
-                                                                    <td align="center" valign="top" style="display:flex; flex-direction:column; flex:1 1 auto;">
-                                                                        <table align="center" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; display:flex; flex-direction:column; flex:1 1 auto;">
-                                                                            <tbody style="display:flex; flex-direction:column; flex:1 1 auto;">
-                                                                                @if (!string.IsNullOrWhiteSpace(Model.LeftImageUrl))
-                                                                                {
-                                                                                    <tr style="display:block;">
-                                                                                        <td align="center" valign="top" style="display:block; font-size:0; line-height:0;">
-                                                                                            <img class="em_full_img1" src="@Model.LeftImageUrl" alt="@Model.LeftTitle" border="0" width="290" style="width:100%; max-width:100%; height:auto; display:block; font-size:16px; line-height:20px; font-weight:bold; color:#000000; font-family:Arial, sans-serif; border-radius:12px 12px 0px 0px;" />
-                                                                                        </td>
-                                                                                    </tr>
-                                                                                }
-                                                                                @if (!string.IsNullOrWhiteSpace(Model.LeftTitle))
-                                                                                {
-                                                                                    <tr style="display:block;">
-                                                                                        <td class="em_pad" align="left" valign="top" style="display:block; padding:16px 25px 0px; font-size:20px; line-height:23px; color:#CA568E; letter-spacing:0.5px; font-family:Arial, sans-serif; font-weight:600; text-transform:uppercase;">
-                                                                                            @Model.LeftTitle
-                                                                                        </td>
-                                                                                    </tr>
-                                                                                }
-                                                                                @if (!string.IsNullOrWhiteSpace(Model.LeftHeading) || !string.IsNullOrWhiteSpace(Model.LeftCopy) || !string.IsNullOrWhiteSpace(Model.LeftCtaCopy))
-                                                                                {
-                                                                                    <!-- Content block grows to fill the card -->
-                                                                                    <tr style="display:flex; flex-direction:column; flex:1 1 auto;">
-                                                                                        <td class="em_pad" align="center" valign="top" style="display:flex; flex-direction:column; flex:1 1 auto; padding:26px 25px 26px;">
-                                                                                            <table align="center" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; display:flex; flex-direction:column; flex:1 1 auto;">
-                                                                                                <tbody style="display:flex; flex-direction:column; flex:1 1 auto;">
-                                                                                                    @if (!string.IsNullOrWhiteSpace(Model.LeftHeading))
-                                                                                                    {
-                                                                                                        <tr style="display:block;">
-                                                                                                            <td align="left" valign="top" style="display:block; font-size:16px; font-weight:700; line-height:28px; font-family:Arial, sans-serif; color:#333333; letter-spacing:0.5px; padding-bottom:7px;">
-                                                                                                                @Model.LeftHeading
-                                                                                                            </td>
-                                                                                                        </tr>
-                                                                                                    }
-                                                                                                    @if (!string.IsNullOrWhiteSpace(Model.LeftCopy))
-                                                                                                    {
-                                                                                                        <tr style="display:block;">
-                                                                                                            <td align="left" valign="top" style="display:block; font-size:14px; line-height:25px; font-family:Arial, sans-serif; color:#333333; padding-bottom:15px;">
-                                                                                                                @Model.LeftCopy
-                                                                                                            </td>
-                                                                                                        </tr>
-                                                                                                    }
-                                                                                                    @if (!string.IsNullOrWhiteSpace(Model.LeftCtaCopy))
-                                                                                                    {
-                                                                                                        <!-- margin-top:auto pushes the button to the bottom of the card -->
-                                                                                                        <tr style="display:block; margin-top:auto;">
-                                                                                                            <td align="center" valign="top" style="display:block; text-align:center;">
-                                                                                                                <table align="center" border="0" cellspacing="0" cellpadding="0" style="margin:0 auto; border-collapse:separate;">
-                                                                                                                    <tr>
-                                                                                                                        <td align="center" valign="middle" height="40" style="height:40px; font-size:14px; color:#CA568E; font-family:Arial, sans-serif; text-transform:uppercase; padding:0px 20px; font-weight:600; letter-spacing:0.5px; border-radius:12px; border:2px solid #ca568e;">
-                                                                                                                            <a href="@(string.IsNullOrWhiteSpace(Model.LeftCtaUrl) ? "#" : Model.LeftCtaUrl)" target="_blank" style="text-decoration:none; color:#CA568E; display:block; line-height:40px;">@Model.LeftCtaCopy</a>
-                                                                                                                        </td>
-                                                                                                                    </tr>
-                                                                                                                </table>
-                                                                                                            </td>
-                                                                                                        </tr>
-                                                                                                    }
-                                                                                                </tbody>
-                                                                                            </table>
-                                                                                        </td>
-                                                                                    </tr>
-                                                                                }
-                                                                            </tbody>
-                                                                        </table>
-                                                                    </td>
-                                                                </tr>
-                                                            </tbody>
-                                                        </table>
-                                                    }
-
-                                                    @if (Model.HasLeftCard && Model.HasRightCard)
-                                                    {
-                                                        <!--[if gte mso 9]>
+                                                        <td width="290" align="center" valign="bottom" bgcolor="#ffffff" style="width:290px; background-color:#ffffff; padding:8px 25px 26px; border-radius:0px 0px 12px 12px; vertical-align:bottom;">
+                                                            @if (!string.IsNullOrWhiteSpace(Model.LeftCtaCopy))
+                                                            {
+                                                                <table align="center" border="0" cellspacing="0" cellpadding="0" style="margin:0 auto; border-collapse:separate;">
+                                                                    <tr>
+                                                                        <td align="center" valign="middle" height="40" style="height:40px; font-size:14px; color:#CA568E; font-family:'Plus Jakarta Sans', Arial, Helvetica, sans-serif; text-transform:uppercase; padding:0px 20px; font-weight:600; letter-spacing:0.5px; border-radius:12px; border:2px solid #CA568E;">
+                                                                            <a href="@(string.IsNullOrWhiteSpace(Model.LeftCtaUrl) ? "#" : Model.LeftCtaUrl)" target="_blank" style="text-decoration:none; color:#CA568E; display:block; line-height:40px;">@Model.LeftCtaCopy</a>
+                                                                        </td>
+                                                                    </tr>
+                                                                </table>
+                                                            }
+                                                            else
+                                                            {
+                                                                <span>&nbsp;</span>
+                                                            }
                                                         </td>
-                                                        <td valign="top">
-                                                        <![endif]-->
+                                                    }
+                                                    else
+                                                    {
+                                                        <td width="290" style="width:290px;">&nbsp;</td>
                                                     }
 
-                                                    <!-- Right Card -->
+                                                    <td width="20" style="width:20px; font-size:0px; line-height:0px;">&nbsp;</td>
+
                                                     @if (Model.HasRightCard)
                                                     {
-                                                        <table align="right" class="em_wrapper" width="290" bgcolor="#ffffff" border="0" cellspacing="0" cellpadding="0" style="width:290px; display:flex; flex-direction:column; flex:1 1 260px; background-color:#ffffff; border-collapse:separate; border-radius:12px;">
-                                                            <tbody style="display:flex; flex-direction:column; flex:1 1 auto;">
-                                                                <tr style="display:flex; flex-direction:column; flex:1 1 auto;">
-                                                                    <td align="center" valign="top" class="em_ptop" style="display:flex; flex-direction:column; flex:1 1 auto;">
-                                                                        <table align="center" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; display:flex; flex-direction:column; flex:1 1 auto;">
-                                                                            <tbody style="display:flex; flex-direction:column; flex:1 1 auto;">
-                                                                                @if (!string.IsNullOrWhiteSpace(Model.RightImageUrl))
-                                                                                {
-                                                                                    <tr style="display:block;">
-                                                                                        <td align="center" valign="top" style="display:block; font-size:0; line-height:0;">
-                                                                                            <img class="em_full_img1" src="@Model.RightImageUrl" alt="@Model.RightTitle" border="0" width="290" style="width:100%; max-width:100%; height:auto; display:block; font-size:16px; line-height:20px; font-weight:bold; color:#000000; font-family:Arial, sans-serif; border-radius:12px 12px 0px 0px;" />
-                                                                                        </td>
-                                                                                    </tr>
-                                                                                }
-                                                                                @if (!string.IsNullOrWhiteSpace(Model.RightTitle))
-                                                                                {
-                                                                                    <tr style="display:block;">
-                                                                                        <td class="em_pad" align="left" valign="top" style="display:block; padding:16px 25px 0px; font-size:20px; line-height:23px; color:#CA568E; letter-spacing:0.5px; font-family:Arial, sans-serif; font-weight:600; text-transform:uppercase;">
-                                                                                            @Model.RightTitle
-                                                                                        </td>
-                                                                                    </tr>
-                                                                                }
-                                                                                @if (!string.IsNullOrWhiteSpace(Model.RightHeading) || !string.IsNullOrWhiteSpace(Model.RightCopy) || !string.IsNullOrWhiteSpace(Model.RightCtaCopy))
-                                                                                {
-                                                                                    <!-- Content block grows to fill the card -->
-                                                                                    <tr style="display:flex; flex-direction:column; flex:1 1 auto;">
-                                                                                        <td class="em_pad" align="center" valign="top" style="display:flex; flex-direction:column; flex:1 1 auto; padding:26px 25px 26px;">
-                                                                                            <table align="center" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; display:flex; flex-direction:column; flex:1 1 auto;">
-                                                                                                <tbody style="display:flex; flex-direction:column; flex:1 1 auto;">
-                                                                                                    @if (!string.IsNullOrWhiteSpace(Model.RightHeading))
-                                                                                                    {
-                                                                                                        <tr style="display:block;">
-                                                                                                            <td align="left" valign="top" style="display:block; font-size:16px; font-weight:700; line-height:28px; font-family:Arial, sans-serif; color:#333333; letter-spacing:0.5px; padding-bottom:7px;">
-                                                                                                                @Model.RightHeading
-                                                                                                            </td>
-                                                                                                        </tr>
-                                                                                                    }
-                                                                                                    @if (!string.IsNullOrWhiteSpace(Model.RightCopy))
-                                                                                                    {
-                                                                                                        <tr style="display:block;">
-                                                                                                            <td align="left" valign="top" style="display:block; font-size:14px; line-height:25px; font-family:Arial, sans-serif; color:#333333; padding-bottom:15px;">
-                                                                                                                @Model.RightCopy
-                                                                                                            </td>
-                                                                                                        </tr>
-                                                                                                    }
-                                                                                                    @if (!string.IsNullOrWhiteSpace(Model.RightCtaCopy))
-                                                                                                    {
-                                                                                                        <!-- margin-top:auto pushes the button to the bottom of the card -->
-                                                                                                        <tr style="display:block; margin-top:auto;">
-                                                                                                            <td align="center" valign="top" style="display:block; text-align:center;">
-                                                                                                                <table align="center" border="0" cellspacing="0" cellpadding="0" style="margin:0 auto; border-collapse:separate;">
-                                                                                                                    <tr>
-                                                                                                                        <td align="center" valign="middle" height="40" style="height:40px; font-size:14px; color:#CA568E; font-family:Arial, sans-serif; text-transform:uppercase; padding:0px 20px; font-weight:600; letter-spacing:0.5px; border-radius:12px; border:2px solid #ca568e;">
-                                                                                                                            <a href="@(string.IsNullOrWhiteSpace(Model.RightCtaUrl) ? "#" : Model.RightCtaUrl)" target="_blank" style="text-decoration:none; color:#CA568E; display:block; line-height:40px;">@Model.RightCtaCopy</a>
-                                                                                                                        </td>
-                                                                                                                    </tr>
-                                                                                                                </table>
-                                                                                                            </td>
-                                                                                                        </tr>
-                                                                                                    }
-                                                                                                </tbody>
-                                                                                            </table>
-                                                                                        </td>
-                                                                                    </tr>
-                                                                                }
-                                                                            </tbody>
-                                                                        </table>
-                                                                    </td>
-                                                                </tr>
-                                                            </tbody>
-                                                        </table>
+                                                        <td width="290" align="center" valign="bottom" bgcolor="#ffffff" style="width:290px; background-color:#ffffff; padding:8px 25px 26px; border-radius:0px 0px 12px 12px; vertical-align:bottom;">
+                                                            @if (!string.IsNullOrWhiteSpace(Model.RightCtaCopy))
+                                                            {
+                                                                <table align="center" border="0" cellspacing="0" cellpadding="0" style="margin:0 auto; border-collapse:separate;">
+                                                                    <tr>
+                                                                        <td align="center" valign="middle" height="40" style="height:40px; font-size:14px; color:#CA568E; font-family:'Plus Jakarta Sans', Arial, Helvetica, sans-serif; text-transform:uppercase; padding:0px 20px; font-weight:600; letter-spacing:0.5px; border-radius:12px; border:2px solid #CA568E;">
+                                                                            <a href="@(string.IsNullOrWhiteSpace(Model.RightCtaUrl) ? "#" : Model.RightCtaUrl)" target="_blank" style="text-decoration:none; color:#CA568E; display:block; line-height:40px;">@Model.RightCtaCopy</a>
+                                                                        </td>
+                                                                    </tr>
+                                                                </table>
+                                                            }
+                                                            else
+                                                            {
+                                                                <span>&nbsp;</span>
+                                                            }
+                                                        </td>
                                                     }
-                                                </td>
-                                            </tr>
+                                                    else
+                                                    {
+                                                        <td width="290" style="width:290px;">&nbsp;</td>
+                                                    }
+                                                </tr>
+                                            }
                                         </table>
                                     </td>
                                 </tr>
@@ -197,19 +200,19 @@
                             {
                                 <tr>
                                     <td align="center" valign="top">
-                                        <table align="center" width="100%" bgcolor="#ffffff" border="0" cellspacing="0" cellpadding="0" style="background-color:#ffffff;border-collapse: separate;border-radius: 12px;">
+                                        <table align="center" width="600" bgcolor="#ffffff" border="0" cellspacing="0" cellpadding="0" style="width:600px; max-width:600px; table-layout:fixed; background-color:#ffffff; border-collapse:separate; border-radius:12px;">
                                             @if (!string.IsNullOrWhiteSpace(Model.BottomImageUrl))
                                             {
                                                 <tr>
-                                                    <td align="center" valign="top">
-                                                        <img class="em_full_img" src="@Model.BottomImageUrl" alt="@Model.BottomTitle" border="0" width="600" style="font-size:16px; line-height:23px; color:#333333; letter-spacing:0.5px; font-family:Arial,sans-serif; font-weight:600; text-transform:uppercase; border-radius:12px 12px 0px 0px">
+                                                    <td align="center" valign="top" style="font-size:0px; line-height:0px;">
+                                                        <img class="em_full_img" src="@Model.BottomImageUrl" alt="@Model.BottomTitle" border="0" width="600" style="display:block; width:100%; max-width:600px; height:auto; font-size:16px; line-height:23px; color:#333333; letter-spacing:0.5px; font-family:'Plus Jakarta Sans', Arial, Helvetica, sans-serif; font-weight:600; text-transform:uppercase; border-radius:12px 12px 0px 0px;" />
                                                     </td>
                                                 </tr>
                                             }
                                             @if (!string.IsNullOrWhiteSpace(Model.BottomTitle))
                                             {
                                                 <tr>
-                                                    <td class="em_pad" align="left" valign="top" style="padding:16px 25px 0px; font-size:20px; line-height:23px; color:#CA568E; letter-spacing:0.5px; font-family:Arial,sans-serif; font-weight:600; text-transform:uppercase;">
+                                                    <td class="em_pad" align="left" valign="top" style="padding:16px 25px 0px; font-size:20px; line-height:23px; color:#CA568E; letter-spacing:0.5px; font-family:'Plus Jakarta Sans', Arial, Helvetica, sans-serif; font-weight:600; text-transform:uppercase;">
                                                         @Model.BottomTitle
                                                     </td>
                                                 </tr>
@@ -217,12 +220,12 @@
                                             @if (!string.IsNullOrWhiteSpace(Model.BottomLead) || !string.IsNullOrWhiteSpace(Model.BottomCopy) || !string.IsNullOrWhiteSpace(Model.BottomCtaCopy))
                                             {
                                                 <tr>
-                                                    <td class="em_pad" align="center" valign="top" style="padding:24px 20px 30px 30px;">
+                                                    <td class="em_pad" align="center" valign="top" style="padding:24px 25px 30px;">
                                                         <table align="center" width="100%" border="0" cellspacing="0" cellpadding="0">
                                                             @if (!string.IsNullOrWhiteSpace(Model.BottomLead))
                                                             {
                                                                 <tr>
-                                                                    <td class="em_p15" align="left" valign="top" style="font-size: 16px;font-weight: 700; line-height:28px; font-family: Arial, sans-serif; color:#333333; letter-spacing: 0.5px; padding-bottom:7px;">
+                                                                    <td class="em_p15" align="left" valign="top" style="font-size:16px; font-weight:700; line-height:26px; font-family:'Plus Jakarta Sans', Arial, Helvetica, sans-serif; color:#333333; letter-spacing:0.5px; padding-bottom:7px;">
                                                                         @Model.BottomLead
                                                                     </td>
                                                                 </tr>
@@ -230,7 +233,7 @@
                                                             @if (!string.IsNullOrWhiteSpace(Model.BottomCopy))
                                                             {
                                                                 <tr>
-                                                                    <td align="left" valign="top" style="font-size:14px; line-height:25px; font-family: Arial, sans-serif; color:#333333; padding-bottom:15px;">
+                                                                    <td align="left" valign="top" style="font-size:14px; line-height:25px; font-family:'Plus Jakarta Sans', Arial, Helvetica, sans-serif; color:#333333; padding-bottom:15px;">
                                                                         @Model.BottomCopy
                                                                     </td>
                                                                 </tr>
@@ -242,9 +245,9 @@
                                                                         <table align="left" class="em_wrapper" border="0" cellspacing="0" cellpadding="0">
                                                                             <tr>
                                                                                 <td align="center" valign="top">
-                                                                                    <table align="center" bgcolor="#ca568e" border="0" cellspacing="0" cellpadding="0" style="background-color:#ca568e; border-radius:12px;">
+                                                                                    <table align="center" bgcolor="#CA568E" border="0" cellspacing="0" cellpadding="0" style="background-color:#CA568E; border-radius:12px;">
                                                                                         <tr>
-                                                                                            <td align="center" valign="middle" height="42" style="height:42px; font-size:14px; color:#ffffff; font-family:Arial, sans-serif; text-transform:uppercase; padding:0px 55px; font-weight:600; letter-spacing: 0.5px;">
+                                                                                            <td align="center" valign="middle" height="42" style="height:42px; font-size:14px; color:#ffffff; font-family:'Plus Jakarta Sans', Arial, Helvetica, sans-serif; text-transform:uppercase; padding:0px 55px; font-weight:600; letter-spacing:0.5px;">
                                                                                                 <a href="@(string.IsNullOrWhiteSpace(Model.BottomCtaUrl) ? "#" : Model.BottomCtaUrl)" target="_blank" style="text-decoration:none; color:#ffffff; display:block; line-height:42px;">@Model.BottomCtaCopy</a>
                                                                                             </td>
                                                                                         </tr>

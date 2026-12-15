@@ -79,6 +79,7 @@ public class TourLandingViewModel
     public string SearchKey { get; init; } = "";
     public string TourIndexName { get; init; } = "";
     public string Heading { get; init; } = "";
+    public string JsonSchema { get; init; } = "";
 
     public static TourLandingViewModel Create(Page page, IConfiguration config)
     {
@@ -87,7 +88,8 @@ public class TourLandingViewModel
             ApplicationId = config["CMSAlgoliaSearch:ApplicationId"] ?? "",
             SearchKey = config["CMSAlgoliaSearch:SearchKey"] ?? "",
             TourIndexName = config["CMSAlgoliaSearch:SearchIndexTour"] ?? "TourPricing-Live",
-            Heading = page?.PageHeading ?? ""
+            Heading = page?.PageHeading ?? "",
+            JsonSchema = page?.PageJsonSchema ?? ""
         };
     }
 }

@@ -278,10 +278,15 @@ public class TourIndexingStrategy(
             var cruiseVal = tour.TourCruiseType.Trim();
             var cruiseTypeMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                { "1", "Self Drive Cruising" },
-                { "2", "Barge Cruising" },
-                { "3", "River Cruising" },
-                { "4", "Ocean Cruising" }
+                { "1", "Self-Drive" },
+                { "Self Drive Cruising", "Self-Drive" },
+                { "Self-Drive Cruising", "Self-Drive" },
+                { "2", "Barge" },
+                { "Barge Cruising", "Barge" },
+                { "3", "River" },
+                { "River Cruising", "River" },
+                { "4", "Ocean" },
+                { "Ocean Cruising", "Ocean" }
             };
 
             if (cruiseTypeMap.TryGetValue(cruiseVal, out var cruiseName))
@@ -296,6 +301,7 @@ public class TourIndexingStrategy(
 
         travelStyleNames = travelStyleNames
             .Where(s => !string.IsNullOrWhiteSpace(s) && !int.TryParse(s.Trim(), out _))
+            .Select(s => System.Text.RegularExpressions.Regex.Replace(s.Trim(), "([a-z0-9])([A-Z])", "$1 $2"))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
@@ -423,8 +429,8 @@ public class TourIndexingStrategy(
             [FIELD_TOUR_CODE] = tour.TourCode ?? "",
             [FIELD_DESC] = tour.TourSummary ?? "",
             [FIELD_DURATION] = tour.TourNights > 0 ? tour.TourNights + 1 : 0,
-            [FIELD_START_LOCATION] = tour.TourDepartureCity ?? "",
-            [FIELD_END_LOCATION] = !string.IsNullOrWhiteSpace(tour.TourDestinationCity) ? tour.TourDestinationCity : (tour.TourDepartureCity ?? ""),
+            [FIELD_START_LOCATION] = tour.TourDepartsFromInAustralia ?? "",
+            [FIELD_END_LOCATION] = !string.IsNullOrWhiteSpace(tour.TourTravelEnds) ? tour.TourTravelEnds : (tour.TourDepartsFromInAustralia ?? ""),
             [FIELD_IMAGE] = imageUrl.Imgixify(),
             [FIELD_IMAGE_ALT] = imageAlt,
             [FIELD_DESTINATIONS] = new JArray(destinationNames),

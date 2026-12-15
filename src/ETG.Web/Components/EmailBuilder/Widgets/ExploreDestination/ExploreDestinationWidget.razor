@@ -1,4 +1,5 @@
-﻿@namespace ETG.Web.Components.EmailBuilder.Widgets.ExploreDestination
+@namespace ETG.Web.Components.EmailBuilder.Widgets.ExploreDestination
+@using ETG.Web.Components.EmailBuilder
 @using Microsoft.AspNetCore.Components
 
 @* Suppress Razor HTML validation for email templates *@
@@ -7,6 +8,13 @@
 
 <!-- ===== Explore Destination Section START HERE ===== -->
 <!-- == Explore Destination Section == -->
+@{
+    var pomBaseUrl = EmailContentRetrieval.SiteBaseUri?.ToString().TrimEnd('/') ?? "https://xbyk.staging.entiretravel.com.au";
+    if (pomBaseUrl.Contains("localhost", StringComparison.OrdinalIgnoreCase))
+    {
+        pomBaseUrl = "https://xbyk.staging.entiretravel.com.au";
+    }
+}
 <table bgcolor="#ffffff" width="100%" border="0" cellspacing="0" cellpadding="0" class="em_full_wrap" style="table-layout:fixed; background-color:#ffffff;">
   <tr>
     <td align="center" valign="top"><table align="center" width="600" border="0" cellspacing="0" cellpadding="0" class="em_main_table" style="width:600px; table-layout:fixed;">
@@ -25,7 +33,7 @@
                   <tr>
                     <td align="center" valign="top"><table align="center" width="100%" border="0" cellspacing="0" cellpadding="0">
                       <tr>
-                        <td align="center" valign="top"><img class="em_full_img1" src="http://etgp0001.creative.madewithdevotion.com.au/edm/images/image8.jpg" alt="alt tag goes here" border="0" width="290" style="max-width:290px; display:block; font-size:16px; line-height:20px; font-weight:bold; color:#000000; font-family:Arial,sans-serif; border-radius:12px 12px 0px 0px;"/></td>
+                        <td align="center" valign="top"><img class="em_full_img1" src="@($"{pomBaseUrl}/getContentAsset/d1ad0859-f172-49d1-aa12-f8171c3de66b/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/Venice-Italy-Hero-1920-x-600px.jpg?language=en-AU")" alt="alt tag goes here" border="0" width="290" height="161" style="max-width:290px; display:block; object-fit:cover; font-size:16px; line-height:20px; font-weight:bold; color:#000000; font-family:Arial,sans-serif; border-radius:12px 12px 0px 0px;"/></td>
                       </tr>
                       <tr>
                         <td class="em_pad1" align="left" valign="top" bgcolor="#ededed" style="background-color:#ededed; padding:13px 20px; font-size:20px; line-height:28px;  font-family: Arial, sans-serif; color:#CA568E; letter-spacing: 0.5px;border-radius: 0 0 12px 12px;">Italy</td>
@@ -44,7 +52,7 @@
                     <tr>
                       <td align="center" valign="top" class="em_ptop"><table align="center" width="100%" border="0" cellspacing="0" cellpadding="0">
                         <tr>
-                          <td align="center" valign="top"><img class="em_full_img1" src="http://etgp0001.creative.madewithdevotion.com.au/edm/images/image9.jpg" alt="alt tag goes here" border="0" width="290" style="max-width:290px; display:block; font-size:16px; line-height:20px; font-weight:bold; color:#000000; font-family:Arial,sans-serif; border-radius:12px 12px 0px 0px;"/></td>
+                          <td align="center" valign="top"><img class="em_full_img1" src="@($"{pomBaseUrl}/getContentAsset/7bf797fe-4711-4117-b7e3-a5f418b4a9b6/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/entire_travel_destination_spain.jpg?language=en-AU")" alt="alt tag goes here" border="0" width="290" height="161" style="max-width:290px; display:block; object-fit:cover; font-size:16px; line-height:20px; font-weight:bold; color:#000000; font-family:Arial,sans-serif; border-radius:12px 12px 0px 0px;"/></td>
                         </tr>
                         <tr>
                           <td class="em_pad1" align="left" valign="top" bgcolor="#ededed" style="background-color:#ededed; padding:13px 20px; font-size:20px; line-height:28px;  font-family: Arial, sans-serif; color:#CA568E; letter-spacing: 0.5px; border-radius: 0 0 12px 12px;">Spain</td>
@@ -65,7 +73,7 @@
                   <tr>
                     <td align="center" valign="top"><table align="center" width="100%" border="0" cellspacing="0" cellpadding="0">
                       <tr>
-                        <td align="center" valign="top"><img class="em_full_img1" src="http://etgp0001.creative.madewithdevotion.com.au/edm/images/image10.png" alt="alt tag goes here" border="0" width="290" height="161" style="max-width:290px; display:block; font-size:16px; line-height:20px; font-weight:bold; color:#000000; font-family:Arial,sans-serif; border-radius:12px 12px 0px 0px;"/></td>
+                        <td align="center" valign="top"><img class="em_full_img1" src="@($"{pomBaseUrl}/getContentAsset/cb7f2d8b-9465-4c6c-b29e-20054f0a15fa/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/The-stunning-village-of-Gordes-France-Hero-1920-x-600px.jpg?language=en-AU")" alt="alt tag goes here" border="0" width="290" height="161" style="max-width:290px; display:block; font-size:16px; line-height:20px; font-weight:bold; color:#000000; font-family:Arial,sans-serif; border-radius:12px 12px 0px 0px;"/></td>
                       </tr>
                       <tr>
                         <td class="em_pad1" align="left" valign="top" bgcolor="#ededed" style="background-color:#ededed; padding:13px 20px; font-size:20px; line-height:28px;  font-family: Arial, sans-serif; color:#CA568E; letter-spacing: 0.5px;border-radius: 0 0 12px 12px">France</td>

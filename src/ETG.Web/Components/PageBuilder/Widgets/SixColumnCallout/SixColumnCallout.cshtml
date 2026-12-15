@@ -194,11 +194,14 @@
 
         <div class="container">
             <div class="d-flex justify-content-between align-items-end title-div">
+                 @if (!string.IsNullOrWhiteSpace(@Model.Heading)) {
                 <h2 id="pom-section-title" class="section-title">
                     @Model.Heading
                 </h2>
-
-                <a href="@Model.CTAUrl" class="view-all-btn">@Model.CTALabel</a>
+                 }
+                @if (!string.IsNullOrWhiteSpace(Model.CTALabel)) {
+                    <a href="@Model.CTAUrl" class="view-all-btn">@Model.CTALabel</a>
+                }
             </div>
 
             <div class="pom-custom-body">
@@ -284,7 +287,7 @@
 @if (Model.DisplayType == "Experience Highlights" && sixItems.Any())
 {
     <section id="@Model.SectionId"
-             class="hero-sec-pad hero-sec-pad2 py-5 six-column-callout">
+             class="hero-sec-pad hero-sec-pad2 py-4 py-xxl-5 six-column-callout">
 
         <div class="container">
             @if (!string.IsNullOrWhiteSpace(Model.Heading))

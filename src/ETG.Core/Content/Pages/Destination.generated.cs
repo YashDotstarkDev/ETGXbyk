@@ -47,6 +47,18 @@ namespace ETG.Core.Content
 		public string CtaButtonUrl { get; set; }
 
 
+		public string HeroCtaBtnText { get; set; }
+
+
+		public string HeadingText { get; set; }
+
+
+		public string HeroCtaBtnUrl { get; set; }
+
+
+		public bool HideShareButton { get; set; }
+
+
 		/// <summary>
 		/// DestinationName.
 		/// </summary>
@@ -171,6 +183,12 @@ namespace ETG.Core.Content
 		/// DestinationRelatedArticlesHeader.
 		/// </summary>
 		public string DestinationRelatedArticlesHeader { get; set; }
+
+
+        /// <summary>
+        /// DestinationRelatedArticleDescription.
+        /// </summary>
+        public string DestinationRelatedArticleDescription { get; set; }
 
 
 		/// <summary>

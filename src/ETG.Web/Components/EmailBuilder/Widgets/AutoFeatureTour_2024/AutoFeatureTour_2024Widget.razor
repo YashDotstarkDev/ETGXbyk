@@ -1,7 +1,8 @@
 ﻿@namespace ETG.Web.Components.EmailBuilder.Widgets.AutoFeatureTour_2024
 @using Microsoft.AspNetCore.Components
 @using ETG.Web.Components.PageBuilder.Widgets.Products
-
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @if (Model.Tour is { } tour)
 {
     var hasImage = !string.IsNullOrWhiteSpace(Model.ImageUrl);
@@ -13,6 +14,11 @@
     var priceNote = tour.PriceTypeLabel ?? "";
     var noteDivider = priceNote.IndexOf(',');
     var pink = "#C85089";
+
+    var request = HttpContextAccessor.HttpContext?.Request;
+    var baseUrl = request is not null
+        ? $"{request.Scheme}://{request.Host}"
+        : Configuration["EmailSettings:AssetBaseUrl"]?.TrimEnd('/') ?? "";
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
            border="0" bgcolor="#ffffff">
@@ -31,17 +37,24 @@
                                         <tbody>
                                             @if (hasImage)
                                             {
-                                                <tr>
-                                                    <td style="position:relative;font-size:0;line-height:0;">
-                                                        <img src="@(Model.ImageUrl.Imgixify(608, 608))"
-                                                             alt="@Model.ImageAlt" width="302" border="0"
-                                                             style="display:block;width:100%;height:auto;border-radius:12px 12px 0 0;" />
+                                                var heroUrl = Model.ImageUrl.Imgixify(608, 608);
 
+                                                <tr>
+                                                    <td align="right" valign="top" width="302" height="302" bgcolor="#292929"
+                                                        background="@heroUrl"
+                                                        style="width:302px;height:302px;background-image:url('@heroUrl');background-size:cover;background-position:center;border-radius:12px 12px 0 0;">
                                                         @if (!string.IsNullOrWhiteSpace(Model.CountryName))
                                                         {
-                                                            <span style="position:absolute;top:16px;right:16px;display:inline-block;background-color:#292929;border-radius:20px;padding:6px 14px;font-family:Arial,sans-serif;font-size:11px;line-height:15px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#ffffff;">
-                                                                @Model.CountryName
-                                                            </span>
+                                                            <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="right" style="margin:16px;">
+                                                                <tbody>
+                                                                    <tr>
+                                                                        <td bgcolor="#292929"
+                                                                            style="background-color:#292929;border-radius:20px;padding:6px 14px;font-family:Arial,sans-serif;font-size:11px;line-height:15px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#ffffff;">
+                                                                            @Model.CountryName
+                                                                        </td>
+                                                                    </tr>
+                                                                </tbody>
+                                                            </table>
                                                         }
                                                     </td>
                                                 </tr>
@@ -188,32 +201,44 @@
 
                                                                 <tr>
                                                                     <td align="left" style="padding-top:16px;">
-                                                                        <table role="presentation" cellpadding="0"
-                                                                               cellspacing="0" border="0">
+                                                                        <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                                                                             <tbody>
                                                                                 <tr>
                                                                                     @foreach (var icon in tour.InclusionIcons)
                                                                                     {
-                                                                                        @if (icon is not null)
+                                                                                        var imagePath = icon?.Label?.Trim().ToLowerInvariant() switch
                                                                                         {
-                                                                                            @if (!firstIcon)
-                                                                                            {
-                                                                                                <td width="1" valign="middle"
-                                                                                                    style="width:1px;font-size:0;line-height:0;">
-                                                                                                    <span aria-hidden="true"
-                                                                                                          style="display:block;width:1px;height:20px;background-color:@(pink);">&nbsp;</span>
-                                                                                                </td>
-                                                                                            }
+                                                                                            "flight" or "flights" => $"{baseUrl}/icons/flight.png",
+                                                                                            "accommodation" or "accomodation" or "accomocation"
+                                                                                                => $"{baseUrl}/icons/Accomodation.png",
+                                                                                            "meal" or "meals" => $"{baseUrl}/icons/meals.png",
+                                                                                            "transfer" or "transfers" => $"{baseUrl}/icons/transfer.png",
+                                                                                            _ => null
+                                                                                        };
 
-                                                                                            <td width="@(firstIcon ? 44 : 60)"
-                                                                                                align="@(firstIcon ? "left" : "center")"
-                                                                                                valign="middle"
-                                                                                                style="height:24px;font-size:0;line-height:0;color:@(pink);">
-                                                                                                @((MarkupString)(icon.FaClass ?? ""))
-                                                                                            </td>
-
-                                                                                            firstIcon = false;
+                                                                                        if (imagePath is null)
+                                                                                        {
+                                                                                            continue;
                                                                                         }
+
+                                                                                        if (!firstIcon)
+                                                                                        {
+                                                                                            <td width="1" valign="middle"
+                                                                                                style="width:1px;font-size:0;line-height:0;">
+                                                                                                <span aria-hidden="true"
+                                                                                                      style="display:block;width:1px;height:20px;background-color:@(pink);">&nbsp;</span>
+                                                                                            </td>
+                                                                                        }
+
+                                                                                        <td width="@(firstIcon ? 44 : 60)"
+                                                                                            align="@(firstIcon ? "left" : "center")"
+                                                                                            valign="middle"
+                                                                                            style="height:24px;font-size:0;line-height:0;color:@(pink);">
+                                                                                            <img src="@imagePath" alt="" width="24" border="0"
+                                                                                                 style="display:inline-block;width:24px;height:auto;vertical-align:middle;" />
+                                                                                        </td>
+
+                                                                                        firstIcon = false;
                                                                                     }
                                                                                 </tr>
                                                                             </tbody>

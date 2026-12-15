@@ -32,87 +32,40 @@ public class ArticlePostPageToursQueryHandler(WebPageQueryTools tools)
             return new ArticlePostPageToursResult([]);
         }
 
-        // 1. Get valid destination GUIDs from the article
-        var validDestinationGuids = request.Destinations
+        // 1. Get only the first valid destination GUID from the article (matching Kentico 13 behavior)
+        var firstDestinationGuid = request.Destinations
             .Where(d => !string.IsNullOrWhiteSpace(d))
             .Select(d => Guid.TryParse(d, out var g) ? g : Guid.Empty)
-            .Where(g => g != Guid.Empty)
-            .ToList();
+            .FirstOrDefault(g => g != Guid.Empty);
 
-        if (!validDestinationGuids.Any())
+        if (firstDestinationGuid == Guid.Empty)
         {
             return new ArticlePostPageToursResult([]);
         }
 
-        // 2. Fetch tours with linked items matching any article destination in a single combined query
+        // 2. Fetch tours with linked items matching the first article destination
         // OPTIMIZATION: Reduce linked items depth from 4 to 3 (card only renders hero/folder images, title, price, inclusions)
         var tourBuilder = new ContentItemQueryBuilder()
             .ForContentType(ETG.Core.Content.Tour.CONTENT_TYPE_NAME, q =>
             {
                 q.ForWebsite(request.ChannelName);
                 q.WithLinkedItems(3, options => options.IncludeWebPageData());
-                q.Where(w =>
-                {
-                    w.WhereLike(nameof(ETG.Core.Content.Tour.TourPrimaryCountry), $"%{validDestinationGuids[0]}%");
-                    for (int i = 1; i < validDestinationGuids.Count; i++)
-                    {
-                        var extraGuid = validDestinationGuids[i];
-                        w.Or().WhereLike(nameof(ETG.Core.Content.Tour.TourPrimaryCountry), $"%{extraGuid}%");
-                    }
-                });
+                q.Where(w => w.WhereLike(nameof(ETG.Core.Content.Tour.TourPrimaryCountry), $"%{firstDestinationGuid}%"));
             });
 
         var allTours = await tools.Executor.GetMappedWebPageResult<ETG.Core.Content.Tour>(
             tourBuilder,
             cancellationToken: cancellationToken);
 
-        // 3. Filter out hidden upgrade tours (TourIsUpgrade == "2")
-        var validTours = allTours
+        // 3. Filter out hidden upgrade tours (TourIsUpgrade == "2") and take up to 8
+        var matchedTours = allTours
             .Where(tour =>
-                string.IsNullOrEmpty(tour.TourIsUpgrade) || tour.TourIsUpgrade != "2"
+                (string.IsNullOrEmpty(tour.TourIsUpgrade) || tour.TourIsUpgrade != "2") &&
+                tour.TourPrimaryCountry != null &&
+                tour.TourPrimaryCountry.Any(c => c.WebPageGuid == firstDestinationGuid)
             )
+            .Take(8)
             .ToList();
-
-        // 4. Preserve destination priority ranking and deduplication:
-        // Primary destination tours come first. If fewer than 8 tours and multiple destinations exist,
-        // fill from subsequent destinations until at least 8 tours (or all available destinations exhausted).
-        var matchedTours = new List<ETG.Core.Content.Tour>();
-        var existingGuids = new HashSet<Guid>();
-
-        var firstGuid = validDestinationGuids[0];
-        foreach (var tour in validTours)
-        {
-            if (tour.TourPrimaryCountry != null && tour.TourPrimaryCountry.Any(c => c.WebPageGuid == firstGuid))
-            {
-                if (existingGuids.Add(tour.SystemFields.WebPageItemGUID))
-                {
-                    matchedTours.Add(tour);
-                }
-            }
-        }
-
-        if (matchedTours.Count < 8 && validDestinationGuids.Count > 1)
-        {
-            for (int i = 1; i < validDestinationGuids.Count; i++)
-            {
-                var extraGuid = validDestinationGuids[i];
-                foreach (var tour in validTours)
-                {
-                    if (tour.TourPrimaryCountry != null && tour.TourPrimaryCountry.Any(c => c.WebPageGuid == extraGuid))
-                    {
-                        if (existingGuids.Add(tour.SystemFields.WebPageItemGUID))
-                        {
-                            matchedTours.Add(tour);
-                        }
-                    }
-                }
-
-                if (matchedTours.Count >= 8)
-                {
-                    break;
-                }
-            }
-        }
 
         return new ArticlePostPageToursResult(matchedTours);
     }

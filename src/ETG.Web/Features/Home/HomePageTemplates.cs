@@ -77,10 +77,26 @@ public sealed class HomePageTemplateController(
         var searchApiKey = algoliaSection["SearchKey"] ?? string.Empty;
         var searchIndexName = algoliaSection["SearchIndexTour"] ?? string.Empty;
 
+        var galleryImages = HeroImageHelper.ExtractGalleryImages(page.SelectedImageFolders);
+        var slideshowImages = HeroImageHelper.ExtractGalleryImages(
+            page.HomepageHeroSlideShowFolder?.OfType<ImageFolder>());
+
+        foreach (var img in slideshowImages)
+        {
+            if (!galleryImages.Any(existing =>
+                    string.Equals(existing.ImageUrl, img.ImageUrl, StringComparison.OrdinalIgnoreCase)))
+            {
+                galleryImages.Add(img);
+            }
+        }
+
         var model = new HomePageViewModel
         {
             HeroCaption = page.HomepageHeroCaption ?? string.Empty,
             HeroSubCaption = page.HomepageHeroSubCaption ?? string.Empty,
+            HideShareButton = page.HideShareButton,
+            GalleryImages = galleryImages,
+            HeroOverlayBrightness=page.HomepageHeroOverlayBrightness,
             HeroImage = ToImage(page.HomepageHeroImage),
             HeroVideoPoster = ToImage(page.HomepageHeroVideoImage),
             FeaturedTilesTitle = page.HomepageFeaturedTilesTitle ?? string.Empty,

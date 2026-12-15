@@ -37,12 +37,6 @@
     var isSlider = slides.Count > 1;
 }
 
-@if (isSlider)
-{
-    <partial name="~/Views/Shared/Partial/Common/_Hero.cshtml" model="Model" />
-    return;
-}
-
 @{
     var isRichText = !string.IsNullOrWhiteSpace(Model.Heading) &&
                      Model.Heading.Contains('<') && Model.Heading.Contains('>');
@@ -96,36 +90,96 @@
 <section class="hero tahiti-hero"
          aria-label="@($"{plainHeadingText} hero banner")">
 
-    @if (!string.IsNullOrWhiteSpace(captionText))
+    @if (isSlider)
     {
-        <div class="caption-top">
-            <i class="bi bi-geo-alt"></i>
-            @captionText
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@10/swiper-bundle.min.css" />
+        <div class="swiper hero-swiper position-absolute top-0 start-0 w-100 h-100" style="z-index: 0;">
+            <div class="swiper-wrapper">
+                @{ var sIdx = 0; }
+                @foreach (var slide in slides)
+                {
+                    var slideCaption = !string.IsNullOrWhiteSpace(slide.HeroImageAccreditation)
+                        ? slide.HeroImageAccreditation
+                        : (!string.IsNullOrWhiteSpace(slide.Caption)
+                            ? slide.Caption
+                            : (!string.IsNullOrWhiteSpace(Model.HeroImageAccreditation)
+                                ? Model.HeroImageAccreditation
+                                : Model.HeroAccreditation));
+
+                    <div class="swiper-slide position-relative w-100 h-100">
+                        <picture>
+                            <source media="(max-width: 767px)"
+                                    srcset="@slide.ImageUrl.ImgixSrcset(768, 960, null)"
+                                    width="768"
+                                    height="960" />
+                            <img src="@slide.ImageUrl.Imgixify(1920, 600)"
+                                 srcset="@slide.ImageUrl.ImgixSrcset(1920, 600, new[] { 1 })"
+                                 width="1920"
+                                 height="600"
+                                 alt="@(string.IsNullOrWhiteSpace(slide.AltText) ? Model.HeroImageAltText : slide.AltText)"
+                                 class="hero-bg"
+                                 loading="@(sIdx == 0 ? "eager" : "lazy")"
+                                 fetchpriority="@(sIdx == 0 ? "high" : "auto")"
+                                 decoding="async" />
+                        </picture>
+                        @if (!string.IsNullOrWhiteSpace(slideCaption))
+                        {
+                            <div class="caption-top">
+                                <i class="bi bi-geo-alt"></i>
+                                @slideCaption
+                            </div>
+                        }
+                    </div>
+                    sIdx++;
+                }
+            </div>
         </div>
     }
-
-    @if (singleSlide is not null && !string.IsNullOrWhiteSpace(singleSlide.ImageUrl))
+    else
     {
-        <picture>
-            <source media="(max-width: 767px)"
-                    srcset="@singleSlide.ImageUrl.ImgixSrcset(768, 960, null)"
-                    width="768"
-                    height="960" />
-            <img src="@singleSlide.ImageUrl.Imgixify(1920, 600)"
-                 srcset="@singleSlide.ImageUrl.ImgixSrcset(1920, 600, new[] { 1 })"
-                 width="1920"
-                 height="600"
-                 alt="@(string.IsNullOrWhiteSpace(singleSlide.AltText) ? Model.HeroImageAltText : singleSlide.AltText)"
-                 class="hero-bg"
-                 fetchpriority="high"
-                 loading="eager"
-                 decoding="async" />
-        </picture>
+        @if (!string.IsNullOrWhiteSpace(captionText))
+        {
+            <div class="caption-top">
+                <i class="bi bi-geo-alt"></i>
+                @captionText
+            </div>
+        }
+
+        @if (singleSlide is not null && !string.IsNullOrWhiteSpace(singleSlide.ImageUrl))
+        {
+            <picture>
+                <source media="(max-width: 767px)"
+                        srcset="@singleSlide.ImageUrl.ImgixSrcset(768, 960, null)"
+                        width="768"
+                        height="960" />
+                <img src="@singleSlide.ImageUrl.Imgixify(1920, 600)"
+                     srcset="@singleSlide.ImageUrl.ImgixSrcset(1920, 600, new[] { 1 })"
+                     width="1920"
+                     height="600"
+                     alt="@(string.IsNullOrWhiteSpace(singleSlide.AltText) ? Model.HeroImageAltText : singleSlide.AltText)"
+                     class="hero-bg"
+                     fetchpriority="high"
+                     loading="eager"
+                     decoding="async" />
+            </picture>
+        }
     }
 
     @if (Model.DisableOverlay != true)
     {
         <div class="hero-overlay"></div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.HeroForegroundImageUrl))
+    {
+        <div class="foreground-image position-absolute"
+             style="top: 3rem; bottom: 3rem; left: 2.5rem; right: 2.5rem; z-index: 2; pointer-events: none;">
+            <img src="@Model.HeroForegroundImageUrl.Imgixify(0, 0, false, false)"
+                 alt=""
+                 class="position-absolute w-100 h-100 top-0 start-0"
+                 style="object-fit: contain;"
+                 aria-hidden="true" />
+        </div>
     }
 
     <div class="container text-white">
@@ -162,15 +216,53 @@
                 </h1>
             }
 
-            <a href="@(string.IsNullOrWhiteSpace(Model.HeroCtaBtnUrl) ? Model.HeroContactUsPath : Model.HeroCtaBtnUrl)"
-               class="tahiti-hero__cta">
-                <i class="bi bi-chat-square-text"
-                   aria-hidden="true"></i>
-                @(string.IsNullOrWhiteSpace(Model.HeroCtaBtnText)
-                    ? "SPEAK TO A SPECIALIST"
-                    : Model.HeroCtaBtnText)
-            </a>
+            @if (!string.IsNullOrWhiteSpace(Model.HeroCtaBtnText))
+            {
+                <a href="@(string.IsNullOrWhiteSpace(Model.HeroCtaBtnUrl) ? Model.HeroContactUsPath : Model.HeroCtaBtnUrl)"
+                   class="tahiti-hero__cta">
+                    <i class="bi bi-chat-square-text"
+                       aria-hidden="true"></i>
+                    @Model.HeroCtaBtnText
+                </a>
+            }
         </div>
     </div>
 </section>
+
+@if (isSlider)
+{
+    <script src="https://cdn.jsdelivr.net/npm/swiper@10/swiper-bundle.min.js"></script>
+    <script>
+        (function () {
+            function initHeroSwipers() {
+                if (typeof Swiper === 'undefined') {
+                    setTimeout(initHeroSwipers, 50);
+                    return;
+                }
+                var els = document.querySelectorAll('.hero-swiper');
+                els.forEach(function (el) {
+                    if (el.swiper) return;
+                    new Swiper(el, {
+                        loop: true,
+                        effect: 'fade',
+                        fadeEffect: {
+                            crossFade: true
+                        },
+                        speed: 1200,
+                        autoplay: {
+                            delay: 3500,
+                            disableOnInteraction: false
+                        }
+                    });
+                });
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initHeroSwipers);
+            } else {
+                initHeroSwipers();
+            }
+        })();
+    </script>
+}
 

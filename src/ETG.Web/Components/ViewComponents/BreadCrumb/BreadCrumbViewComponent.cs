@@ -21,20 +21,6 @@ public class BreadCrumbViewComponent(
         var currentPageTitle =
             ViewContext.ViewData["Title"]?.ToString();
 
-        var modelType =
-            ViewContext.ViewData.Model?.GetType().ToString() ?? "";
-
-        // Existing article detection.
-        bool isArticleLanding =
-            modelType.Contains("ArticleLanding");
-
-        bool isArticlePost =
-            modelType.Contains("ArticlePost")
-            || (modelType.Contains("Article") && !isArticleLanding);
-
-        var articleLandingTitle =
-            ViewContext.ViewData["ArticleLandingTitle"]?.ToString();
-
         BreadCrumbViewModel viewModel;
 
         // Applies only to the actual Tour supplied by the tour controller.
@@ -52,19 +38,17 @@ public class BreadCrumbViewComponent(
 
             viewModel = GetBreadCrumbQuery.Get(
                 currentPath: currentPath,
-                currentPageTitle: currentPageTitle,
                 tourTitle: title,
                 tourParent: parent);
         }
         else
         {
-            // Preserve existing behavior for other pages.
+            var isArticlePost = ViewContext.ViewData.Model is ETG.Web.Features.Article.ArticlePostPageViewModel;
+
+            // Only override the last segment label on Article Post pages; other pages keep URL-slug labels.
             viewModel = GetBreadCrumbQuery.Get(
-                currentPath,
-                currentPageTitle,
-                isArticleLanding,
-                isArticlePost,
-                articleLandingTitle);
+                currentPath: currentPath,
+                currentPageTitle: isArticlePost ? currentPageTitle : null);
         }
 
         return View(

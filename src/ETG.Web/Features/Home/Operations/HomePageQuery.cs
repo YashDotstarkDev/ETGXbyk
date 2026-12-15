@@ -19,7 +19,7 @@ public sealed class HomePageQueryHandler(WebPageQueryTools tools)
         var query = new ContentItemQueryBuilder()
             .ForWebPage(
                 request.Page,
-                config => config.WithLinkedItems(1));
+                config => config.WithLinkedItems(4));
 
         var pages = await Executor.GetMappedWebPageResult<Homepage>(
             query,
@@ -40,6 +40,8 @@ public sealed class HomePageQueryHandler(WebPageQueryTools tools)
 
         builder.Collection(result.HomepageHeroImage, (img, b) => b.ContentItem(img));
         builder.Collection(result.HomepageHeroVideoImage, (img, b) => b.ContentItem(img));
+        builder.Collection(result.SelectedImageFolders, (folder, b) => b.ContentItem(folder));
+        builder.Collection(result.HomepageHeroSlideShowFolder, (folder, b) => b.ContentItem(folder));
 
         if (result.HomepageExperiences is not null)
         {

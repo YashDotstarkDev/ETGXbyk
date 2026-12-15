@@ -46,6 +46,9 @@ public static class ServiceCollectionAppExtensions
         .AddScoped<IBlobStorageService, AzureBlobStorageService>()
         .AddAzureBlobStorage(config, env)
         .AddScoped<IFormEmailService, FormEmailService>()
+        .AddScoped<IDestinationNotificationEmailService, DestinationNotificationEmailService>()
+        .AddTransient<IStartupFilter, DestinationNotificationEmailStartupFilter>()
+        .DecorateEmailServiceForDestinationOverride()
         .AddScoped<IFormAutoresponderConfigurationService, FormAutoresponderConfigurationService>()
         .AddScoped<ContactTagService>()
         .AddScoped<ETG.Web.Automation.EnquiryAutomationService>()
@@ -59,6 +62,34 @@ public static class ServiceCollectionAppExtensions
         .AddTransient<UnpublishedTourRedirectMiddleware>()
         .AddTransient<IStartupFilter, UnpublishedTourRedirectStartupFilter>()
         .Configure<EmailQueueOptions>(options =>{options.ArchiveDuration = 30; options.BatchSize = 100;options.LoadInterval = 60000;});
+
+    private static IServiceCollection DecorateEmailServiceForDestinationOverride(this IServiceCollection services)
+    {
+        var descriptor = services.LastOrDefault(d => d.ServiceType == typeof(IEmailService));
+        if (descriptor is null)
+        {
+            return services;
+        }
+
+        services.Remove(descriptor);
+
+        services.Add(new ServiceDescriptor(
+            typeof(IEmailService),
+            sp =>
+            {
+                var inner = descriptor.ImplementationInstance as IEmailService
+                    ?? (descriptor.ImplementationFactory is not null
+                        ? (IEmailService)descriptor.ImplementationFactory(sp)
+                        : (IEmailService)ActivatorUtilities.CreateInstance(sp, descriptor.ImplementationType!));
+
+                return new DestinationNotificationEmailServiceDecorator(
+                    inner,
+                    sp.GetRequiredService<ILogger<DestinationNotificationEmailServiceDecorator>>());
+            },
+            descriptor.Lifetime));
+
+        return services;
+    }
 
     private static IServiceCollection AddOperations(this IServiceCollection services, IConfiguration config) =>
     services

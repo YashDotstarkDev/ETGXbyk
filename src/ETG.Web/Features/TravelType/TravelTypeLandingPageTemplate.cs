@@ -108,12 +108,16 @@ public class TravelTypeLandingPageTemplateController(
                 HeroImageUrl = heroImage?.LegacyMediaFileAsset?.Url ?? galleryImages.FirstOrDefault()?.ImageUrl ?? "",
                 HeroImageAltText = result.Page.TravelTypeHeroAltText ?? galleryImages.FirstOrDefault()?.AltText ?? "",
                 Heading = heading,
+                HeadingText = result.Page.HeadingText,
+                HeroCtaBtnText = result.Page.HeroCtaBtnText,
+                HeroCtaBtnUrl = result.Page.HeroCtaBtnUrl,
                 HeroIconSvg = result.Page.TravelTypeSVGIcon,
                 GalleryImages = galleryImages
             },
 
             HeroIcon = result.Page.TravelTypeHeroIcon,
             SvgIcon = result.Page.TravelTypeSVGIcon,
+            HideShareButton = result.Page.HideShareButton,
 
             TravelTypeDetails = items,
 
@@ -145,6 +149,7 @@ public class TravelTypeLandingPageViewModel
     public string Summary { get; init; } = "";
     public string? HeroIcon { get; init; }
     public string? SvgIcon { get; init; }
+    public bool HideShareButton { get; init; }
 
     public HeroViewModel Hero { get; init; } = new();
 

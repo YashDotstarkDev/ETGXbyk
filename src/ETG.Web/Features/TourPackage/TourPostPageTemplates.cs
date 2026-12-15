@@ -206,29 +206,24 @@ IMediator mediator,
             var partnershipPageGuids = tour.TourInPartnershipPath
                 .Where(x => x != null && x.WebPageGuid != Guid.Empty)
                 .Select(x => x.WebPageGuid)
-                .ToList();
+                .Distinct()
+                .ToArray();
 
-            if (partnershipPageGuids.Any())
+            if (partnershipPageGuids.Length > 0)
             {
                 var partnershipQuery = new ContentItemQueryBuilder()
                     .ForContentType(
                         Folder.CONTENT_TYPE_NAME,
-                        config =>
-                        {
-                            config.WithLinkedItems(4);
-                            config.Where(w =>
-                                w.WhereIn(
-                                    "ContentItemGUID",
-                                    partnershipPageGuids
-                                )
-                            );
-                        });
+                        config => config
+                        .ForWebsite("ETG")
+                            .WithLinkedItems(2)
+                            .Where(w => w.WhereIn(
+                                nameof(WebPageFields.WebPageItemGUID),
+                                partnershipPageGuids)));
 
-                var folders =
-                    await executor.GetMappedWebPageResult<Folder>(
-                        partnershipQuery,
-                        cancellationToken: CancellationToken.None
-                    );
+                var folders = await executor.GetMappedWebPageResult<Folder>(
+                    partnershipQuery,
+                    cancellationToken: HttpContext.RequestAborted);
 
                 partnershipFolders = folders.ToList();
             }

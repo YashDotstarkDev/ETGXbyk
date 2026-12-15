@@ -2059,3 +2059,256 @@ if (document.readyState === 'loading') {
     document.addEventListener('mousemove', clearKeyboardNav, { passive: true });
     document.addEventListener('mousedown', clearKeyboardNav, { passive: true });
 })();
+
+/* Destination sub-region Google Map widget */
+(function initRegionMaps() {
+    function loadGoogleMapsApi(apiKey) {
+        if (window.google && window.google.maps) {
+            return Promise.resolve(window.google.maps);
+        }
+
+        if (window.__etgGoogleMapsPromise) {
+            return window.__etgGoogleMapsPromise;
+        }
+
+        window.__etgGoogleMapsPromise = new Promise((resolve, reject) => {
+            const callbackName = '__etgInitGoogleMaps';
+            window[callbackName] = function () {
+                delete window[callbackName];
+                if (window.google && window.google.maps) {
+                    resolve(window.google.maps);
+                } else {
+                    reject(new Error('Google Maps API failed to initialize.'));
+                }
+            };
+
+            const script = document.createElement('script');
+            script.src = 'https://maps.googleapis.com/maps/api/js?key='
+                + encodeURIComponent(apiKey)
+                + '&callback=' + callbackName;
+            script.async = true;
+            script.defer = true;
+            script.onerror = function () {
+                delete window[callbackName];
+                window.__etgGoogleMapsPromise = null;
+                reject(new Error('Failed to load Google Maps script.'));
+            };
+            document.head.appendChild(script);
+        });
+
+        return window.__etgGoogleMapsPromise;
+    }
+
+    function resolvePinIcon(pinUrl) {
+        if (!pinUrl) return Promise.resolve(null);
+
+        return new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => resolve(pinUrl);
+            img.onerror = () => resolve(null);
+            img.src = pinUrl;
+        });
+    }
+
+    function createInfoContent(item, index) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'infobox-template';
+
+        const infoWindowEl = document.createElement('div');
+        infoWindowEl.className = 'info-window';
+        infoWindowEl.dataset.index = String(index);
+
+        if (item.region) {
+            const title = document.createElement('h4');
+            title.textContent = item.region;
+            infoWindowEl.appendChild(title);
+        }
+
+        if (item.summary) {
+            const desc = document.createElement('p');
+            desc.textContent = item.summary;
+            infoWindowEl.appendChild(desc);
+        }
+
+        if (item.url) {
+            const link = document.createElement('a');
+            link.href = item.url;
+            link.className = 'button ui primary';
+            link.textContent = 'Read more';
+            infoWindowEl.appendChild(link);
+        }
+
+        const triangle = document.createElement('div');
+        triangle.className = 'triangle';
+        infoWindowEl.appendChild(triangle);
+
+        wrapper.appendChild(infoWindowEl);
+        return wrapper;
+    }
+
+    function createInfoBoxClass(maps) {
+        function K13InfoBox(closeImgUrl) {
+            this.closeImgUrl = closeImgUrl || '/images/close.svg';
+            this.position = null;
+            this.container = null;
+        }
+
+        K13InfoBox.prototype = new maps.OverlayView();
+
+        K13InfoBox.prototype.onAdd = function () {
+            if (!this.container) return;
+            const panes = this.getPanes();
+            if (panes && panes.floatPane) {
+                panes.floatPane.appendChild(this.container);
+            }
+        };
+
+        K13InfoBox.prototype.draw = function () {
+            if (!this.container || !this.position) return;
+            const projection = this.getProjection();
+            if (!projection) return;
+            const point = projection.fromLatLngToDivPixel(this.position);
+            if (!point) return;
+
+            this.container.style.left = point.x + 'px';
+            this.container.style.top = (point.y - 72) + 'px';
+            this.container.style.transform = 'translate(-50%, -100%)';
+        };
+
+        K13InfoBox.prototype.onRemove = function () {
+            if (this.container && this.container.parentNode) {
+                this.container.parentNode.removeChild(this.container);
+            }
+        };
+
+        K13InfoBox.prototype.open = function (map, marker, contentEl) {
+            this.close();
+            this.position = marker.getPosition();
+
+            const box = document.createElement('div');
+            box.className = 'infoBox';
+
+            const closeImg = document.createElement('img');
+            closeImg.src = this.closeImgUrl;
+            closeImg.alt = 'Close';
+            closeImg.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.close();
+            });
+
+            box.appendChild(contentEl);
+            box.appendChild(closeImg);
+
+            maps.OverlayView.preventMapHitsAndGesturesFrom(box);
+
+            this.container = box;
+            this.setMap(map);
+        };
+
+        K13InfoBox.prototype.close = function () {
+            this.setMap(null);
+            this.container = null;
+        };
+
+        return K13InfoBox;
+    }
+
+    function renderWidget(widget, maps, iconUrl) {
+        const canvas = widget.querySelector('.map-container .map-canvas')
+            || widget.querySelector('.map-canvas');
+        if (!canvas || widget.dataset.mapInitialized === 'true') return;
+
+        const locations = Array.from(widget.querySelectorAll('.region'))
+            .map((el) => ({
+                lat: parseFloat(el.dataset.lat || ''),
+                lng: parseFloat(el.dataset.lng || ''),
+                region: (el.dataset.region || '').trim(),
+                summary: (el.dataset.summary || '').trim(),
+                url: (el.dataset.url || '').trim()
+            }))
+            .filter((loc) => Number.isFinite(loc.lat)
+                && Number.isFinite(loc.lng)
+                && (loc.lat !== 0 || loc.lng !== 0));
+
+        if (locations.length === 0) return;
+
+        widget.dataset.mapInitialized = 'true';
+
+        const first = locations[0];
+        const map = new maps.Map(canvas, {
+            center: { lat: first.lat, lng: first.lng },
+            zoom: 8,
+            maxZoom: 19,
+            zoomControl: true,
+            disableDefaultUI: true
+        });
+
+        const mapContainer = widget.querySelector('.map-container');
+        const closeUrl = mapContainer ? (mapContainer.dataset.closeImage || '').trim() : '';
+        const K13InfoBox = createInfoBoxClass(maps);
+        const infoBox = new K13InfoBox(closeUrl);
+        const bounds = new maps.LatLngBounds();
+
+        const markerIcon = iconUrl
+            ? {
+                url: iconUrl,
+                size: new maps.Size(88, 102),
+                origin: new maps.Point(0, 0),
+                anchor: new maps.Point(22, 51),
+                scaledSize: new maps.Size(44, 51)
+            }
+            : null;
+
+        locations.forEach((loc, index) => {
+            const position = { lat: loc.lat, lng: loc.lng };
+            bounds.extend(position);
+
+            const markerOptions = {
+                position,
+                map,
+                title: loc.region || undefined
+            };
+
+            if (markerIcon) {
+                markerOptions.icon = markerIcon;
+            }
+
+            const marker = new maps.Marker(markerOptions);
+            if (loc.region || loc.summary || loc.url) {
+                marker.addListener('click', () => {
+                    map.setCenter(marker.getPosition());
+                    infoBox.open(map, marker, createInfoContent(loc, index));
+                });
+            }
+        });
+
+        map.fitBounds(bounds);
+    }
+
+    function setup() {
+        const widgets = document.querySelectorAll('.widget.region-map[data-widget="region-map"]');
+        if (widgets.length === 0) return;
+
+        const apiKey = typeof GOOGLE_MAPS_API_KEY === 'string'
+            ? GOOGLE_MAPS_API_KEY.trim()
+            : '';
+        if (!apiKey) return;
+
+        const firstContainer = widgets[0].querySelector('.map-container');
+        const pinUrl = firstContainer ? (firstContainer.dataset.pin || '').trim() : '';
+
+        Promise.all([loadGoogleMapsApi(apiKey), resolvePinIcon(pinUrl)])
+            .then(([maps, resolvedIcon]) => {
+                widgets.forEach((widget) => renderWidget(widget, maps, resolvedIcon));
+            })
+            .catch((err) => {
+                console.warn('[RegionMap] Unable to load Google Map:', err);
+            });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', setup);
+    } else {
+        setup();
+    }
+})();

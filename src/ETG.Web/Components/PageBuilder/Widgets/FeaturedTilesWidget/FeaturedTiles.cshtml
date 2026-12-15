@@ -3,6 +3,7 @@
 
 @using System.Globalization
 @{
+    var diff_bg_class = "";
     string Cap(string? text) =>
         string.IsNullOrWhiteSpace(text)
             ? string.Empty
@@ -20,6 +21,11 @@
         var h = parts.Length > 1 && int.TryParse(parts[1], out var parsedH) && parsedH > 0 ? parsedH : defaultH;
         return (w, h);
     }
+
+    if (Model.DiffBackground)
+    {
+        diff_bg_class = "bg-lightgray";
+    }
 }
 @if (!string.IsNullOrWhiteSpace(Model.SectionId))
 {
@@ -32,7 +38,7 @@
 {
     case DisplayLayoutOptions.CardWithTag:
         <!-- ============ CARD WITH TAG THEME ============ -->
-        <section class="home-featured-wrapper bg-lightgray section-pad" aria-labelledby="home-featured-title-@Model.SectionId">
+        <section class="home-featured-wrapper bg-lightgray  section-pad" aria-labelledby="home-featured-title-@Model.SectionId">
             <div class="container">
                 @if (!string.IsNullOrWhiteSpace(Model.Heading) || !string.IsNullOrWhiteSpace(Model.Description))
                 {
@@ -57,7 +63,7 @@
                         <div class="col">
                             @if (Model.TileType == TileTypeOptions.TilesAreLinks)
                             {
-                                <a href="@(string.IsNullOrWhiteSpace(tile.CtaUrl) ? tile.ExternalUrl : tile.CtaUrl)" class="home-featured-card">
+                                <a href="@(string.IsNullOrWhiteSpace(tile.CtaUrl) ? tile.TextUrl : tile.CtaUrl)" class="home-featured-card">
                                     <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" sizes="(min-width:992px) 17vw, (min-width:768px) 33vw, 50vw" width="@w" height="@h" alt="@Cap(tile.Caption)" />
                                     <div class="home-featured-overlay"></div>
 
@@ -83,6 +89,9 @@
 
                                     <div class="home-featured-content">
                                         <h3>@Cap(tile.Caption)</h3>
+                                         @if(!string.IsNullOrWhiteSpace(tile.SubCaption)){
+                                      <p style="margin:0; font-size:x-small;">@Cap(tile.SubCaption)</p>
+                                    }
                                     </div>
                                 </a>
                             }
@@ -114,6 +123,9 @@
 
                                     <div class="home-featured-content">
                                         <h3>@Cap(tile.Caption)</h3>
+                                         @if(!string.IsNullOrWhiteSpace(tile.SubCaption)){
+                                      <p style="margin:0; font-size:x-small;">@Cap(tile.SubCaption)</p>
+                                    }
                                     </div>
                                 </div>
                             }
@@ -126,7 +138,7 @@
 
     case DisplayLayoutOptions.UnderTextCard:
         <!-- ============ UNDER TEXT CARD THEME ============ -->
-        <section class="section-pad" aria-labelledby="style-title-@Model.SectionId">
+        <section class="section-pad @diff_bg_class" aria-labelledby="style-title-@Model.SectionId">
             <div class="container">
                 @if (!string.IsNullOrWhiteSpace(Model.Heading))
                 {
@@ -144,16 +156,22 @@
                         <div class="col-6 col-sm-6 col-lg-3 text-center">
                             @if (Model.TileType == TileTypeOptions.TilesAreLinks)
                             {
-                                <a href="@(string.IsNullOrWhiteSpace(tile.CtaUrl) ? tile.ExternalUrl : tile.CtaUrl)" class="style-tile">
+                                <a href="@(string.IsNullOrWhiteSpace(tile.CtaUrl) ? tile.TextUrl : tile.CtaUrl)" class="style-tile">
                                     <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" sizes="(min-width:992px) 17vw, (min-width:768px) 33vw, 50vw" width="@w" height="@h" alt="@Cap(tile.Caption)" />
                                     <p>@Cap(tile.Caption)</p>
+                                     @if(!string.IsNullOrWhiteSpace(tile.SubCaption)){
+                                      <p style="margin:0; font-size:x-small;">@Cap(tile.SubCaption)</p>
+                                    }
                                 </a>
                             }
                             else
                             {
                                 <div class="style-tile">
                                     <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" sizes="(min-width:992px) 17vw, (min-width:768px) 33vw, 50vw" width="@w" height="@h" alt="@Cap(tile.Caption)" />
-                                    <p>@Cap(tile.Caption)</p>
+                                    <p style="margin-bottom:0;">@Cap(tile.Caption)</p>
+                                    @if(!string.IsNullOrWhiteSpace(tile.SubCaption)){
+                                      <p style="margin:0; font-size:x-small;">@Cap(tile.SubCaption)</p>
+                                    }
                                 </div>
                             }
                         </div>
@@ -166,7 +184,7 @@
     case DisplayLayoutOptions.LargeTextCard:
     default:
         <!-- ============ LARGE TEXT CARD THEME ============ -->
-        <section class="section-pad" aria-labelledby="featured-title-@Model.SectionId">
+        <section class="section-pad @diff_bg_class" aria-labelledby="featured-title-@Model.SectionId">
             <div class="container">
                 @if (!string.IsNullOrWhiteSpace(Model.Heading))
                 {
@@ -182,11 +200,14 @@
                         <div class="col-12 col-sm-6 col-lg-3">
                             @if (Model.TileType == TileTypeOptions.TilesAreLinks)
                             {
-                                <a href="@(string.IsNullOrWhiteSpace(tile.CtaUrl) ? tile.ExternalUrl : tile.CtaUrl)" class="text-decoration-none">
+                                <a href="@(string.IsNullOrWhiteSpace(tile.CtaUrl) ? tile.TextUrl : tile.CtaUrl)" class="text-decoration-none">
                                     <article class="card-tile">
                                         <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" sizes="(min-width:992px) 17vw, (min-width:768px) 33vw, 50vw" width="@w" height="@h" alt="@Cap(tile.Caption)" />
                                         <div class="card-tile-overlay">
                                             <h3>@Cap(tile.Caption)</h3>
+                                      @if(!string.IsNullOrWhiteSpace(tile.SubCaption)){
+                                      <p style="margin:0; font-size:x-small;">@Cap(tile.SubCaption)</p>
+                                    }
                                         </div>
                                     </article>
                                 </a>
@@ -197,6 +218,9 @@
                                     <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" sizes="(min-width:992px) 17vw, (min-width:768px) 33vw, 50vw" width="@w" height="@h" alt="@Cap(tile.Caption)" />
                                     <div class="card-tile-overlay">
                                         <h3>@Cap(tile.Caption)</h3>
+                                      @if(!string.IsNullOrWhiteSpace(tile.SubCaption)){
+                                      <p style="margin:0; font-size:x-small;">@Cap(tile.SubCaption)</p>
+                                    }
                                     </div>
                                 </article>
                             }

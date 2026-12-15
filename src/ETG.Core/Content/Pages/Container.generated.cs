@@ -102,6 +102,24 @@ namespace ETG.Core.Content
 
 
 		/// <summary>
+		/// UseNewHero.
+		/// </summary>
+		public bool UseNewHero { get; set; }
+
+
+		/// <summary>
+		/// HeroCtaBtnText.
+		/// </summary>
+		public string HeroCtaBtnText { get; set; }
+
+
+		/// <summary>
+		/// HeroCtaBtnUrl.
+		/// </summary>
+		public string HeroCtaBtnUrl { get; set; }
+
+
+		/// <summary>
 		/// ContainerHeroContactUsCtaPath.
 		/// </summary>
 		public IEnumerable<IContentItemFieldsSource> ContainerHeroContactUsCtaPath { get; set; }

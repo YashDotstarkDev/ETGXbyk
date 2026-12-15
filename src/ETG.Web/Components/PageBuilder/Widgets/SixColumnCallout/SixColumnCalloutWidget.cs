@@ -163,6 +163,10 @@ public class SixColumnCalloutWidgetProperties : BaseWidgetProperties
     [TextInputComponent(
         Label = "Heading",
         Order = 2)]
+    [VisibleIfNotEqualTo(
+        nameof(DisplayType),
+        "Brand Highlights",
+        StringComparison.Ordinal)]
     public string Heading { get; set; } = "";
 
     [TextInputComponent(
@@ -294,7 +298,7 @@ public class SixColumnCalloutWidgetViewModel
         ImageAssetViewModel? brandHighlightLogo = null)
     {
         DisplayType = props.DisplayType;
-        Heading = props.Heading;
+        Heading = Heading =props.Heading;
 
         Label1 = props.Label1;
         SVGCode1 = props.SVGCode1;
@@ -314,8 +318,8 @@ public class SixColumnCalloutWidgetViewModel
         Label6 = props.Label6;
         SVGCode6 = props.SVGCode6;
 
-        CTALabel = string.IsNullOrWhiteSpace(props.CTALabel) ? new SixColumnCalloutWidgetProperties().CTALabel: props.CTALabel;
-        CTAUrl = string.IsNullOrWhiteSpace(props.CTAUrl) ? new SixColumnCalloutWidgetProperties().CTAUrl : props.CTAUrl;
+        CTALabel =  props.CTALabel;
+        CTAUrl =  props.CTAUrl;
         SectionId = props.SectionId;
 
         BrandHighlightLogo = props.DisplayType == "Brand Highlights"

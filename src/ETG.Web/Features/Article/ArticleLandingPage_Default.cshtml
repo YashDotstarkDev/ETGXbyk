@@ -14,8 +14,53 @@
     var algoliaSearchKey = Configuration["CMSAlgoliaSearch:SearchKey"] ?? "";
     var algoliaIndex = Configuration["CMSAlgoliaSearch:IndexArticle"] ?? "Article";
 
+    var schema = landing.JsonSchema ?? "";
+    var schemaPattern = @"<script\b[^>]*>([\s\S]*?)</script\s*>";
+    var schemaOptions = System.Text.RegularExpressions.RegexOptions.IgnoreCase;
+
+    var schemaBlocks = System.Text.RegularExpressions.Regex
+        .Matches(schema, schemaPattern, schemaOptions)
+        .Cast<System.Text.RegularExpressions.Match>()
+        .Select(m => m.Groups[1].Value)
+        .Append(System.Text.RegularExpressions.Regex.Replace(schema, schemaPattern, "", schemaOptions))
+        .Where(b => !string.IsNullOrWhiteSpace(b))
+        .ToList();
     // Collect featured article URLs so JS can exclude them from Algolia grid
     var featuredUrls = string.Join(",", landing.Articles.Select(a => a.LinkPath?.Trim('/') ?? "").Where(u => !string.IsNullOrEmpty(u)));
+}
+
+@* Custom CMS JsonSchema if present *@
+@foreach (var block in schemaBlocks)
+{
+    string? json = null;
+
+    try
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(block);
+
+        if (doc.RootElement.ValueKind is
+            System.Text.Json.JsonValueKind.Object or
+            System.Text.Json.JsonValueKind.Array)
+        {
+            json = System.Text.Json.JsonSerializer.Serialize(
+                doc.RootElement,
+                new System.Text.Json.JsonSerializerOptions
+                {
+                    WriteIndented = true
+                });
+        }
+    }
+    catch (System.Text.Json.JsonException)
+    {
+        json = block.Trim();
+    }
+
+    if (!string.IsNullOrWhiteSpace(json))
+    {
+        <script type="application/ld+json">
+            @Html.Raw(json)
+        </script>
+    }
 }
 
 <!-- PERFORMANCE: Preconnect resource hints for Algolia & jsDelivr CDNs -->
@@ -96,7 +141,7 @@
                             {
                                 var topImg = featuredRightTop.HeroImage.Imgixify(300, 200);
                                 var topSrcset = featuredRightTop.HeroImage.ImgixSrcset(300, 200, null);
-                                <div class="blog-list-card p-0 overflow-hidden" style="flex: 1 1 0; min-height: 0;">
+                                <div class="blog-list-card featured-right-card p-0 overflow-hidden">
                                     <div class="row g-0 h-100">
                                         <div class="col-12 col-md-5">
                                             @if (!string.IsNullOrWhiteSpace(topImg))
@@ -128,7 +173,7 @@
                             {
                                 var botImg = featuredRightBottom.HeroImage.Imgixify(300, 200);
                                 var botSrcset = featuredRightBottom.HeroImage.ImgixSrcset(300, 200, null);
-                                <div class="blog-list-card p-0 overflow-hidden" style="flex: 1 1 0; min-height: 0;">
+                                <div class="blog-list-card featured-right-card p-0 overflow-hidden">
                                     <div class="row g-0 h-100">
                                         <div class="col-12 col-md-5">
                                             @if (!string.IsNullOrWhiteSpace(botImg))
@@ -165,6 +210,12 @@
     <style>
         .blogs-filter-select-wrapper .ts-dropdown.single {
             z-index: 10 !important;
+        }
+        @@media (min-width: 992px) {
+            .featured-right-card {
+                flex: 1 1 0;
+                min-height: 0;
+            }
         }
     </style>
     <div class="container blogs-header pt-5 pb-5 border-top mt-5">

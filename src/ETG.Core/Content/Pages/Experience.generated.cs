@@ -77,6 +77,9 @@ namespace ETG.Core.Content
 
         public string HeroCtaBtnUrl { get; set; }
 
+
+        public bool HideShareButton { get; set; }
+
         /// <summary>
         /// ExperienceHeading.
         /// </summary>

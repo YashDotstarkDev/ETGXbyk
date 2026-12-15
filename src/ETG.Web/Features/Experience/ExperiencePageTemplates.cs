@@ -122,6 +122,8 @@ public class ExperiencePageTemplateController(
             .OfType<MediaFile>()
             .FirstOrDefault();
 
+        var galleryImages = HeroImageHelper.ExtractGalleryImages(experience.SelectedImageFolders);
+
         GoogleReviewsWidgetViewModel? googleReviewsVm = null;
         ReviewListingResponse? reviews = null;
 
@@ -161,8 +163,8 @@ public class ExperiencePageTemplateController(
             Hero = new HeroViewModel
             {
                 Heading = experience.ExperienceHeading ?? "",
-                HeroImageUrl = heroImage?.LegacyMediaFileAsset?.Url ?? "",
-                HeroImageAltText = experience.ExperienceHeroImageAltTag ?? "",
+                HeroImageUrl = heroImage?.LegacyMediaFileAsset?.Url ?? galleryImages.FirstOrDefault()?.ImageUrl ?? "",
+                HeroImageAltText = experience.ExperienceHeroImageAltTag ?? galleryImages.FirstOrDefault()?.AltText ?? "",
                 HeroForegroundImageUrl = heroForegroundImage?.LegacyMediaFileAsset?.Url,
                 DisableOverlay = experience.DestinationHeroDisableOverlay,
                 HeroImageAccreditation = experience.ExperienceHeroImageAccreditation,
@@ -170,7 +172,7 @@ public class ExperiencePageTemplateController(
                 HeroCtaBtnText=experience.HeroCtaBtnText,
                 HeroCtaBtnUrl = experience.HeroCtaBtnUrl,
                 HeadingText = experience.HeadingText,
-
+                GalleryImages = galleryImages
             },
             JsonSchema = experience.ExperienceJsonSchema ?? "",
             SelectedImageFolders = experience.SelectedImageFolders ?? Enumerable.Empty<ImageFolder>(),
@@ -178,6 +180,7 @@ public class ExperiencePageTemplateController(
             ContactUs = contactUs,
 
             HideGoogleReviews = experience.HideGoogleReviews,
+            HideShareButton = experience.HideShareButton,
             GoogleReviews = googleReviewsVm,
 
             ExperienceStickyModel =
@@ -391,6 +394,7 @@ public class ExperiencePageDetailViewModel
     public IEnumerable<ArticleViewModel> RelatedArticles { get; init; } = [];
     public TourListingViewModel? TourListing { get; init; }
     public bool HideGoogleReviews { get; init; }
+    public bool HideShareButton { get; init; }
     public string JsonSchema { get; init; } = "";
     public IEnumerable<ImageFolder> SelectedImageFolders { get; init; } = [];
     public IEnumerable<ImageTileCtaFolder> SelectedImageTileCtaFolders { get; init; } = [];

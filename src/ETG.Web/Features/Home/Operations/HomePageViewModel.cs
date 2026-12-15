@@ -1,4 +1,5 @@
-﻿using ETG.Web.Features;
+using ETG.Core.Models;
+using ETG.Web.Features;
 using ETG.Web.Rendering;
 using System.Collections.Generic;
 using System;
@@ -9,6 +10,11 @@ public sealed class HomePageViewModel
 {
     public string HeroCaption { get; init; } = string.Empty;
     public string HeroSubCaption { get; init; } = string.Empty;
+    public List<HeroGalleryImageItem> GalleryImages { get; init; } = [];
+    public bool HideShareButton { get; init; }
+
+    public string HeroOverlayBrightness { get; init; } = "50";
+
     public ImageAssetViewModel? HeroImage { get; init; }
     public ImageAssetViewModel? HeroVideoPoster { get; init; }
 

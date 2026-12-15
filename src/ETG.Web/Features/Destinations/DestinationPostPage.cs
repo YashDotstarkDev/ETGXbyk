@@ -186,6 +186,8 @@ public sealed class DestinationPostPageTemplateController : Controller
                 .OfType<MediaFile>()
                 .FirstOrDefault();
 
+            var galleryImages = HeroImageHelper.ExtractGalleryImages(destination.SelectedImageFolders);
+
             var destinationPath = (destinationUrl?.RelativePath ?? string.Empty)
                 .Split(new[] { '?', '#' }, 2)[0]
                 .TrimEnd('/');
@@ -205,6 +207,22 @@ public sealed class DestinationPostPageTemplateController : Controller
                     .FirstOrDefault()?.LegacyMediaFileAsset?.Url
                     ?? string.Empty
             };
+
+            var mapPath = destinationPath.StartsWith("~/", StringComparison.Ordinal)
+   ? destinationPath.Substring(1)
+   : destinationPath;
+
+            var mapPathSegments = mapPath.Split(
+                '/', StringSplitOptions.RemoveEmptyEntries);
+
+            var regionMapItems = mapPathSegments.Length == 2
+                ? BuildRegionMapItems(destination)
+                : null;
+
+            var mainDestinationMapItems = mapPathSegments.Length == 1
+                ? await BuildMainDestinationMapItemsAsync(
+                    destination.SystemFields.WebPageItemID)
+                : null;
 
             return new DestinationPostPageViewModel
             {
@@ -233,6 +251,26 @@ public sealed class DestinationPostPageTemplateController : Controller
 
                 DestinationHeading =
                     destination.DestinationHeading ?? string.Empty,
+
+                Hero = new HeroViewModel
+                {
+                    Heading = destination.DestinationHeading ?? string.Empty,
+                    HeadingText = !string.IsNullOrWhiteSpace(destination.HeadingText)
+                        ? destination.HeadingText
+                        : (destination.DestinationCampaignTitle ?? string.Empty),
+                    HeroImageUrl = heroImage?.LegacyMediaFileAsset?.Url ?? galleryImages.FirstOrDefault()?.ImageUrl ?? string.Empty,
+                    HeroImageAltText = destination.DestinationHeroImageAltTag ?? galleryImages.FirstOrDefault()?.AltText ?? string.Empty,
+                    HeroImageAccreditation = destination.DestinationHeroImageAltTag ?? string.Empty,
+                    HeroForegroundImageUrl = foregroundImage?.LegacyMediaFileAsset?.Url,
+                    DisableOverlay = destination.DestinationHeroDisableOverlay,
+                    HeroCtaBtnText = !string.IsNullOrWhiteSpace(destination.HeroCtaBtnText)
+                        ? destination.HeroCtaBtnText
+                        : destination.CtaButtonText,
+                    HeroCtaBtnUrl = !string.IsNullOrWhiteSpace(destination.HeroCtaBtnUrl)
+                        ? destination.HeroCtaBtnUrl
+                        : destination.CtaButtonUrl,
+                    GalleryImages = galleryImages
+                },
 
                 DestinationJsonSchema =
                     destination.DestinationJsonSchema ?? string.Empty,
@@ -277,8 +315,30 @@ public sealed class DestinationPostPageTemplateController : Controller
                 DestinationRelatedArticlesHeader =
                     destination.DestinationRelatedArticlesHeader ?? string.Empty,
 
+                DestinationRelatedArticleDescription =
+                    destination.DestinationRelatedArticleDescription ?? string.Empty,
+
                 CTA = contactUs,
-                Reviews = reviews
+                Reviews = reviews,
+                RegionMapItems = regionMapItems,
+                MainDestinationMapItems = mainDestinationMapItems,
+
+                DestinationLatitude = destination.DestinationLatitude ?? string.Empty,
+                DestinationLongitude = destination.DestinationLongitude ?? string.Empty,
+                DestinationMapSVG = destination.DestinationMapSVG ?? string.Empty,
+                DestinationMapID = destination.DestinationMapID ?? string.Empty,
+                DestinationEthnicGroup = destination.DestinationEthnicGroup ?? string.Empty,
+                DestinationOfficialLanguages = destination.DestinationOfficialLanguages ?? string.Empty,
+                DestinationCurrency = destination.DestinationCurrency ?? string.Empty,
+                DestinationCulture = destination.DestinationCulture ?? string.Empty,
+                DestinationGeography = destination.DestinationGeography ?? string.Empty,
+                DestinationEnquiryNotificationEmail =
+    destination.DestinationEnquiryNotificationEmail ?? string.Empty,
+                DestinationViewPackagesLabel =
+    destination.DestinationViewPackagesLabel ?? string.Empty,
+                HideGoogleReviews = destination.HideGoogleReviews,
+                HideShareButton = destination.HideShareButton,
+
             };
         }
 
@@ -331,6 +391,74 @@ public sealed class DestinationPostPageTemplateController : Controller
             viewModel);
     }
 
+    private static List<MapItemModel>? BuildRegionMapItems(Destination destination)
+    {
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        const System.Globalization.NumberStyles style =
+            System.Globalization.NumberStyles.Float;
+
+        if (!double.TryParse(
+                destination.DestinationLatitude, style, culture, out var latitude) ||
+            !double.TryParse(
+                destination.DestinationLongitude, style, culture, out var longitude) ||
+            !double.IsFinite(latitude) ||
+            !double.IsFinite(longitude) ||
+            latitude == 0 ||
+            longitude == 0)
+        {
+            return null;
+        }
+
+        return new List<MapItemModel>
+    {
+        new()
+        {
+            Name = destination.DestinationName ?? string.Empty,
+            Summary = destination.DestinationSummary ?? string.Empty,
+            Latitude = latitude,
+            Longitude = longitude
+            // The legacy subregion pin leaves Url unset.
+        }
+    };
+    }
+
+    private async Task<List<RegionMapItemModel>> BuildMainDestinationMapItemsAsync(
+       int destinationPageId)
+    {
+        var query = new ContentItemQueryBuilder()
+            .ForContentType(
+                Destination.CONTENT_TYPE_NAME,
+                builder =>
+                {
+                    builder.ForWebsite(websiteChannelContext.WebsiteChannelName);
+                    builder.Where(where => where.WhereEquals(
+                        nameof(WebPageFields.WebPageItemParentID),
+                        destinationPageId));
+                    builder.WithLinkedItems(0);
+                });
+
+        var regions = await contentQueryExecutor
+            .GetMappedWebPageResult<Destination>(
+                query,
+                new ContentQueryExecutionOptions { ForPreview = false },
+                HttpContext.RequestAborted);
+
+        var items = new List<RegionMapItemModel>();
+
+        foreach (var region in regions)
+        {
+            var url = await urlRetriever.Retrieve(region);
+
+            items.Add(new RegionMapItemModel
+            {
+                ID = region.DestinationMapID ?? string.Empty,
+                RegionName = region.DestinationName ?? string.Empty,
+                RegionUrl = url?.RelativePath ?? string.Empty
+            });
+        }
+
+        return items;
+    }
     private async Task<TourListingViewModel?> BuildFeaturedToursAsync(
         Destination destination)
     {
@@ -631,6 +759,7 @@ public sealed class DestinationPostPageViewModel
     public string DestinationHeroImageAltTag { get; init; } = string.Empty;
     public string DestinationCampaignTitle { get; init; } = string.Empty;
     public string DestinationHeading { get; init; } = string.Empty;
+    public HeroViewModel Hero { get; init; } = new();
 
     public IEnumerable<ArticleViewModel> RelatedArticles { get; init; } = [];
 
@@ -643,6 +772,7 @@ public sealed class DestinationPostPageViewModel
     public IEnumerable<ImageFolder> SelectedImageFolders { get; init; } = [];
     public IEnumerable<ImageTileCtaFolder> SelectedImageTileCtaFolders { get; init; } = [];
     public string DestinationRelatedArticlesHeader { get; init; } = string.Empty;
+    public string DestinationRelatedArticleDescription { get; init; } = string.Empty;
 
     // Featured-tour/cruise additions.
     public IEnumerable<WebPageRelatedItem> DestinationFeatureTours { get; init; }
@@ -657,4 +787,36 @@ public sealed class DestinationPostPageViewModel
     public ContactUsViewModel CTA { get; init; } = new();
 
     public ReviewListingResponse? Reviews { get; init; }
+    public List<MapItemModel>? RegionMapItems { get; init; }
+    public List<RegionMapItemModel>? MainDestinationMapItems { get; init; }
+
+    public string DestinationLatitude { get; init; } = string.Empty;
+    public string DestinationLongitude { get; init; } = string.Empty;
+    public string DestinationMapSVG { get; init; } = string.Empty;
+    public string DestinationMapID { get; init; } = string.Empty;
+    public string DestinationEthnicGroup { get; init; } = string.Empty;
+    public string DestinationOfficialLanguages { get; init; } = string.Empty;
+    public string DestinationCurrency { get; init; } = string.Empty;
+    public string DestinationCulture { get; init; } = string.Empty;
+    public string DestinationGeography { get; init; } = string.Empty;
+    public string DestinationEnquiryNotificationEmail { get; init; } = string.Empty;
+    public string DestinationViewPackagesLabel { get; init; } = string.Empty;
+    public bool HideGoogleReviews { get; init; }
+    public bool HideShareButton { get; init; }
+}
+
+public sealed class MapItemModel
+{
+    public string Name { get; init; } = string.Empty;
+    public string Summary { get; init; } = string.Empty;
+    public string? Url { get; init; }
+    public double Latitude { get; init; }
+    public double Longitude { get; init; }
+}
+
+public sealed class RegionMapItemModel
+{
+    public string ID { get; init; } = string.Empty;
+    public string RegionName { get; init; } = string.Empty;
+    public string RegionUrl { get; init; } = string.Empty;
 }

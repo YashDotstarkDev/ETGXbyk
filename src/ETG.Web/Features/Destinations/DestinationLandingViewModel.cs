@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -7,6 +7,8 @@ using CMS.Websites;
 using CMS.Websites.Routing;
 using ETG.Core.Content;
 using ETG.Core.Content.Pages;
+using ETG.Core.Models;
+using ETG.Web.Infrastructure;
 using ETG.Web.Rendering;
 using Kentico.Content.Web.Mvc;
 
@@ -16,6 +18,10 @@ public class DestinationLandingPageViewModel
 {
     public DestinationLandingPageDetailsViewModel Page { get; init; } =
         new();
+
+    public HeroViewModel Hero { get; init; } = new();
+
+    public bool HideShareButton { get; init; }
 
     public string ContainerJsonSchema { get; init; } = string.Empty;
 
@@ -140,9 +146,44 @@ public class DestinationLandingPageViewModel
             });
         }
 
+        var heroImage = container.ContainerHeroImage?
+            .OfType<MediaFile>()
+            .FirstOrDefault();
+
+        var galleryImages = HeroImageHelper.ExtractGalleryImages(
+            container.SelectedImageFolders);
+
+        var contactPage = container.ContainerHeroContactUsCtaPath?
+            .OfType<IWebPageFieldsSource>()
+            .FirstOrDefault();
+
+        var contactUrl = string.Empty;
+
+        if (contactPage is not null)
+        {
+            var url = await urlRetriever.Retrieve(contactPage);
+            contactUrl = url.RelativePath;
+        }
+
         return new DestinationLandingPageViewModel
         {
             Page = DestinationLandingPageDetailsViewModel.Create(container),
+            Hero = new HeroViewModel
+            {
+                HeroImageUrl = heroImage?.LegacyMediaFileAsset?.Url ?? galleryImages.FirstOrDefault()?.ImageUrl ?? string.Empty,
+                HeroImageAltText = container.ContainerHeroImageAltTag ?? galleryImages.FirstOrDefault()?.AltText ?? string.Empty,
+                Heading = container.ContainerHeading ?? string.Empty,
+                HeadingText = container.ContainerHeadingText,
+                HeroCtaBtnText = container.HeroCtaBtnText,
+                HeroCtaBtnUrl = container.HeroCtaBtnUrl,
+                HeroAccreditation = container.ContainerHeroAccreditation,
+                HeroImageAccreditation = container.ContainerHeroAccreditation,
+                HeroContactUsPath = contactUrl,
+                HeroPhone = container.ContainerHeroPhone,
+                UseNewHero = container.UseNewHero,
+                GalleryImages = galleryImages
+            },
+            HideShareButton = container.ContainerHideShareButton,
             Items = items,
             Categories = groups,
             ContainerJsonSchema =

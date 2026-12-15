@@ -180,8 +180,26 @@
                                         @if (tour.InclusionIcons is { Count: > 0 })
                                         {
                                             <span style="padding:0 8px;color:#CA568E;">|</span>
-
                                             @foreach (var icon in tour.InclusionIcons)
+{
+   var imagePath = icon?.Label?.Trim().ToLowerInvariant() switch
+{
+    "flight" or "flights" => "/icons/flight.png",
+    "accommodation" or "accomodation" or "accomocation" => "/icons/Accomodation.png",
+    "meal" or "meals" => "/icons/meals.png",
+    "transfer" or "transfers" => "/icons/transfer.png",
+    _ => null
+};
+
+    @if (imagePath is not null)
+    {
+        <span style="padding-right:8px;">
+            <img src="@imagePath" alt="" width="24" border="0"
+                 style="display:inline-block;width:24px;height:auto;vertical-align:middle;" />
+        </span>
+    }
+}
+                                            @* @foreach (var icon in tour.InclusionIcons)
                                             {
                                                 @if (icon is not null)
                                                 {
@@ -190,7 +208,7 @@
 
                                                     </span>
                                                 }
-                                            }
+                                            } *@
                                         }
                                     </td>
                                 </tr>

@@ -36,6 +36,7 @@ public class FormController : Controller
     private readonly IShareLinksService _shareLinksService;
     private readonly IBlobStorageService _blobStorageService;
     private readonly IFormEmailService _formEmailService;
+    private readonly IDestinationNotificationEmailService _destinationNotificationEmailService;
     private readonly ContactTagService _contactTagService;
     private readonly EnquiryAutomationService _enquiryAutomationService;
     private readonly FormAutomationService _formAutomationService;
@@ -50,6 +51,7 @@ public class FormController : Controller
         IBlobStorageService blobStorageService,
         IOptions<ReCaptchaSettings> captchaOptions,
         IFormEmailService formEmailService,
+        IDestinationNotificationEmailService destinationNotificationEmailService,
         CaptchaValidator captchaValidator,
         ContactTagService contactTagService,
         EnquiryAutomationService enquiryAutomationService,
@@ -63,6 +65,7 @@ public class FormController : Controller
         _httpContextAccessor = httpContextAccessor;
         _captchaOptions = captchaOptions.Value;
         _formEmailService = formEmailService;
+        _destinationNotificationEmailService = destinationNotificationEmailService;
         _captchaValidator = captchaValidator;
         _contactTagService = contactTagService;
         _enquiryAutomationService = enquiryAutomationService;
@@ -302,7 +305,13 @@ public class FormController : Controller
                 utm.utm_term ?? string.Empty;
         }
 
-        BizFormItemProvider.SetItem(enquireItem);
+        var overrideNotificationEmail = await _destinationNotificationEmailService
+            .GetNotificationEmailAsync(enquireItem.PreferredDestination, HttpContext.RequestAborted);
+
+        using (DestinationNotificationEmailOverride.BeginScope(overrideNotificationEmail))
+        {
+            BizFormItemProvider.SetItem(enquireItem);
+        }
 
         CMS.ContactManagement.ContactInfo? enquiryContact = null;
         try
@@ -572,7 +581,13 @@ enquireItem.SubscribeToNewsletter.ToString(),
                 utm.utm_term ?? string.Empty;
         }
 
-        BizFormItemProvider.SetItem(enquireItem);
+        var overrideNotificationEmail = await _destinationNotificationEmailService
+            .GetNotificationEmailAsync(enquireItem.PreferredDestination, HttpContext.RequestAborted);
+
+        using (DestinationNotificationEmailOverride.BeginScope(overrideNotificationEmail))
+        {
+            BizFormItemProvider.SetItem(enquireItem);
+        }
 
         CMS.ContactManagement.ContactInfo? enquiryContact = null;
         try
@@ -902,6 +917,9 @@ enquireItem.SubscribeToNewsletter.ToString(),
             }
 
             var cvRelativePath = await _blobStorageService.UploadCvAsync(form.CVFile!, "jobs");
+            var cvFullUrl = Uri.TryCreate(cvRelativePath, UriKind.Absolute, out _)
+                ? cvRelativePath
+                : cvRelativePath.RelativePathToAbsoluteURL(Request);
 
             var applicationItem = new ETG.Core.Content.Forms.CareerRoleApplicationItem
             {
@@ -911,7 +929,7 @@ enquireItem.SubscribeToNewsletter.ToString(),
                 Email = form.Email.Trim(),
                 PreferredContactMethod = form.PreferredContactMethod ?? "Email",
                 Comments = form.Comments?.Trim() ?? string.Empty,
-                CVFilePath = cvRelativePath,
+                CVFilePath = cvFullUrl,
                 Role = form.Role?.Trim() ?? string.Empty
             };
 

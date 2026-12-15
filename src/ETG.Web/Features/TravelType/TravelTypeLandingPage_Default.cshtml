@@ -15,9 +15,15 @@
 
     <vc:bread-crumb />
 
-    @await Html.PartialAsync(
-    "~/Views/Shared/Partial/Common/_NewHero.cshtml",
-    viewModel.Hero)
+    <div class="position-relative">
+        @await Html.PartialAsync(
+        "~/Views/Shared/Partial/Common/_NewHero.cshtml",
+        viewModel.Hero)
+        @if (!viewModel.HideShareButton)
+        {
+            <partial name="~/Views/Shared/Partial/Common/_SharePopup.cshtml" />
+        }
+    </div>
 
     <div class="widget new-destination-page" data-widget="new-destination-page">
 

@@ -58,7 +58,7 @@ namespace ETG.Core.Content
         public IEnumerable<IContentItemFieldsSource> CtaUrl { get; set; }
 
 
-        public string ExternalUrl { get; set; }
+        public string TextUrl { get; set; }
 
 
 

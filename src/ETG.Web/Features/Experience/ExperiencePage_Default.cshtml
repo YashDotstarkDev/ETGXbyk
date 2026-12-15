@@ -72,8 +72,33 @@
 
 <vc:bread-crumb />
 <!-- HERO -->
-<partial name="~/Views/Shared/Partial/Common/_NewHero.cshtml"
-         model="experience.Hero" />
+<div class="position-relative">
+    <partial name="~/Views/Shared/Partial/Common/_NewHero.cshtml"
+             model="experience.Hero" />
+    @if (!Model.HideShareButton)
+    {
+        <partial name="~/Views/Shared/Partial/Common/_SharePopup.cshtml" />
+    }
+</div>
+
+<editable-area area-identifier="IntroContent" />
+
+@if (!string.IsNullOrWhiteSpace(experience.Summary))
+{
+    <section class="section-pad bg-lightgray"
+             aria-labelledby="experience-info-title">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-10">
+                    <p class="text-muted"
+                       style="line-height:1.8;">
+                        @experience.Summary
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+}
 
 
 <!-- TOP CONTENT WIDGETS -->
@@ -116,10 +141,6 @@
 
                 <a href="/blog" class="view-all-btn">View All</a>
             </div>
-
-            <p class="related-articles-description mb-4">
-                @experience.Summary
-            </p>
 
             <partial name="~/Views/Shared/Partial/Article/RelatedArticlePartial.cshtml"
                      model="experience.RelatedArticles.Take(3)" />

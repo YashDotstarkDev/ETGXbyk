@@ -117,6 +117,7 @@ public class ArticleLandingPageTemplateController(
             HeroImageAltTag = heroAlt,
             Content = currentPage?.PageContent ?? string.Empty,
             PageHeroCaption = pageHeroCaption,
+            JsonSchema = currentPage?.PageJsonSchema ?? string.Empty,
 
             // --- POPULATE THE NEW HERO MODEL FOR THE PARTIAL ---
             Hero = new HeroViewModel
@@ -167,6 +168,7 @@ public class ArticleLandingPageViewModel
     public string HeroImageAltTag { get; set; } = string.Empty;
     public string Content { get; set; } = string.Empty;
     public string PageHeroCaption { get; set; } = string.Empty;
+    public string JsonSchema { get; set; } = string.Empty;
 
     // ADDED: Model specifically for the Hero partial!
     public HeroViewModel? Hero { get; set; }

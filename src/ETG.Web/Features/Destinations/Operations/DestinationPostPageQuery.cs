@@ -1,4 +1,4 @@
-﻿using CMS.ContentEngine;
+using CMS.ContentEngine;
 using CMS.Websites;
 using ETG.Core.Content;
 using ETG.Core.Operations;
@@ -16,9 +16,9 @@ public class DestinationPostPageQueryHandler(WebPageQueryTools tools)
         DestinationPostPageQuery request,
         CancellationToken cancellationToken = default)
     {
-        // OPTIMIZED: Depth 2 is sufficient for Folders -> AccordionItems & MediaFiles
+        // Depth 3+ needed for SelectedImageFolders -> SelectedImages -> MediaFile
         var destinationQuery = new ContentItemQueryBuilder()
-            .ForWebPage(request.Page, c => c.WithLinkedItems(2));
+            .ForWebPage(request.Page, c => c.WithLinkedItems(4));
 
         var result = await Executor.GetMappedWebPageResult<Destination>(
             destinationQuery,

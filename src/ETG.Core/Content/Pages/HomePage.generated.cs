@@ -53,10 +53,17 @@ namespace ETG.Core.Content
 		public string HomepageHeroSubCaption { get; set; }
 
 
-		/// <summary>
-		/// HomepageHeroVideo.
-		/// </summary>
-		public IEnumerable<IContentItemFieldsSource> HomepageHeroVideo { get; set; }
+        public string HomepageHeroOverlayBrightness { get; set; }
+
+
+		public bool HideShareButton { get; set; }
+
+
+
+        /// <summary>
+        /// HomepageHeroVideo.
+        /// </summary>
+        public IEnumerable<IContentItemFieldsSource> HomepageHeroVideo { get; set; }
 
 
 		/// <summary>

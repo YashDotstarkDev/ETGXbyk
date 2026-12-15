@@ -8,10 +8,15 @@
 }
 
     <vc:bread-crumb />
-    @await Html.PartialAsync(
-    "~/Views/Shared/Partial/Common/_Hero.cshtml",
-    viewModel.Hero
-    )
+    <div class="position-relative">
+        @await Html.PartialAsync(
+        "~/Views/Shared/Partial/Common/_NewHero.cshtml",
+        viewModel.Hero)
+        @if (!viewModel.HideShareButton)
+        {
+            <partial name="~/Views/Shared/Partial/Common/_SharePopup.cshtml" />
+        }
+    </div>
     <div class="container">
         <div class="row">
         <div class="col-lg-10" style="margin-top: 30px;">

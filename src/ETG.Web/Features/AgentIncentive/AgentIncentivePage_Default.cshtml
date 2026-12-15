@@ -19,13 +19,35 @@
 @if (Model is not null)
 {
     var heading = Model.Heading?.Trim() ?? string.Empty;
-    var words = heading.Split(
-        (char[]?)null,
-        StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    var isRichText = !string.IsNullOrWhiteSpace(heading) &&
+                     heading.Contains('<') && heading.Contains('>');
+    var words = !isRichText
+        ? heading.Split(
+            (char[]?)null,
+            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        : Array.Empty<string>();
     var headingBeforeLastWord = words.Length > 1
         ? string.Join(" ", words.Take(words.Length - 1))
         : heading;
     var pinkWord = words.Length > 1 ? words[^1] : string.Empty;
+
+    var plainHeadingText = isRichText
+        ? System.Text.RegularExpressions.Regex.Replace(
+            System.Text.RegularExpressions.Regex.Replace(heading, "<.*?>", " "),
+            @"\s+", " ").Trim()
+        : heading;
+    var plainWords = isRichText
+        ? plainHeadingText.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        : words;
+    var alreadyHasPink = isRichText && heading.Contains("text-pink", StringComparison.OrdinalIgnoreCase);
+    var formattedRichTextHeading = isRichText
+        ? (!alreadyHasPink && plainWords.Length > 1
+            ? System.Text.RegularExpressions.Regex.Replace(
+                heading,
+                "(?i)(?<=\\s|^|>)([\\w\\-'’]+)([.,!?]?\\s*(?:&nbsp;)*(?:</[^>]+>|\\s|<br\\s*/?>|&nbsp;)*$)",
+                "<span class=\"text-pink\" style=\"font-family: 'Plus Jakarta Sans', sans-serif;\">$1</span>$2")
+            : heading)
+        : string.Empty;
 
     <vc:bread-crumb />
     <section class="blogs-hero position-relative"
@@ -58,12 +80,25 @@
         <div class="container position-relative text-center text-white" style="z-index: 2; padding: 30px 20px;">
             @if (!string.IsNullOrWhiteSpace(heading))
             {
+                @if (isRichText)
+                {
+                    <style>
+                        .hero-heading p { display: inline; margin: 0; padding: 0; font: inherit; color: inherit; }
+                    </style>
+                }
                 <h1 class="display-3 fw-bold mb-3 hero-heading"
                     style="text-shadow: 0 2px 10px rgba(0,0,0,0.2); font-size:50px;">
-                    @headingBeforeLastWord
-                    @if (words.Length > 1)
+                    @if (isRichText)
                     {
-                        <text> </text><span class="text-pink" style="font-family: 'Plus Jakarta Sans', sans-serif;">@pinkWord</span>
+                        @Html.Raw(formattedRichTextHeading)
+                    }
+                    else
+                    {
+                        @headingBeforeLastWord
+                        @if (words.Length > 1)
+                        {
+                            <text> </text><span class="text-pink" style="font-family: 'Plus Jakarta Sans', sans-serif;">@pinkWord</span>
+                        }
                     }
                 </h1>
             }

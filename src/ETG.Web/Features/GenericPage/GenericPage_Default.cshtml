@@ -1,4 +1,4 @@
-﻿@model ETG.Core.Models.HeroViewModel
+@model ETG.Core.Models.HeroViewModel
 
 @using System.Linq
 @using System.Text
@@ -120,8 +120,16 @@
 
 @if (!string.IsNullOrWhiteSpace(Model?.HeroImageUrl))
 {
-    <partial name="~/Views/Shared/Partial/Common/_Hero.cshtml"
-             model="Model" />
+    if (Model.UseNewHero)
+    {
+        <partial name="~/Views/Shared/Partial/Common/_NewHero.cshtml"
+                 model="Model" />
+    }
+    else
+    {
+        <partial name="~/Views/Shared/Partial/Common/_Hero.cshtml"
+                 model="Model" />
+    }
 }
 
 <editable-area area-identifier="Content" />

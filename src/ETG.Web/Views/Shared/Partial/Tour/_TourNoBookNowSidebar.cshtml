@@ -16,10 +16,13 @@
 
 @if (promotion != null)
 {
-    var promotionDiscountText = promotion.PromotionDollarDiscount > 0
-        ? $"SAVE ${promotion.PromotionDollarDiscount}PP"
-        : promotion.PromotionPercentDiscount > 0
-            ? $"SAVE {promotion.PromotionPercentDiscount:0}%"
+    var dollarDiscount = Convert.ToDecimal(promotion.PromotionDollarDiscount);
+    var percentDiscount = Convert.ToDecimal(promotion.PromotionPercentDiscount);
+
+    var promotionDiscountText = dollarDiscount > 0
+        ? $"SAVE ${dollarDiscount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}PP"
+        : percentDiscount > 0
+            ? $"SAVE {percentDiscount:0}%"
             : string.Empty;
 
     <div class="widget-offer-bar">
@@ -95,7 +98,7 @@ else if (discount != null)
     @if (priceInfo.CurrentPrice < priceInfo.OriginalPrice)
     {
         <div class="widget-price-from">
-            FROM @priceInfo.CurrencyCode <del>@priceInfo.OriginalPrice</del>
+            FROM @priceInfo.CurrencyCode <del>@priceInfo.OriginalPrice.ToString("N0")</del>
         </div>
     }
     else

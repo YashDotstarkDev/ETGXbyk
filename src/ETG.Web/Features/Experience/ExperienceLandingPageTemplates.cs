@@ -108,20 +108,30 @@ public class ExperienceLandingPageTemplateController(
             contactUrl = url.RelativePath;
         }
 
+        var galleryImages = HeroImageHelper.ExtractGalleryImages(
+            result.Page.SelectedImageFolders);
+
         var viewModel = new ExperienceLandingPageViewModel
         {
             Name = result.Page.ContainerName ?? "",
 
             Hero = new HeroViewModel
             {
-                HeroImageUrl = heroImage?.LegacyMediaFileAsset?.Url ?? "",
-                HeroImageAltText = result.Page.ContainerHeroImageAltTag ?? "",
+                HeroImageUrl = heroImage?.LegacyMediaFileAsset?.Url ?? galleryImages.FirstOrDefault()?.ImageUrl ?? "",
+                HeroImageAltText = result.Page.ContainerHeroImageAltTag ?? galleryImages.FirstOrDefault()?.AltText ?? "",
                 Heading = result.Page.ContainerHeading ?? "",
                 HeadingText = result.Page.ContainerHeadingText,
+                HeroCtaBtnText = result.Page.HeroCtaBtnText,
+                HeroCtaBtnUrl = result.Page.HeroCtaBtnUrl,
                 HeroAccreditation = result.Page.ContainerHeroAccreditation,
+                HeroImageAccreditation = result.Page.ContainerHeroAccreditation,
                 HeroContactUsPath = contactUrl,
-                HeroPhone = result.Page.ContainerHeroPhone
+                HeroPhone = result.Page.ContainerHeroPhone,
+                UseNewHero = result.Page.UseNewHero,
+                GalleryImages = galleryImages
             },
+
+            HideShareButton = result.Page.ContainerHideShareButton,
 
             JsonSchema = result.Page.ContainerJsonSchema ?? "",
 
@@ -154,4 +164,6 @@ public class ExperienceLandingPageViewModel
     public PrimaryLandingListingViewModel PrimaryLandingListing { get; init; }
 
     public HeroViewModel Hero { get; init; } = new();
+
+    public bool HideShareButton { get; init; }
 }

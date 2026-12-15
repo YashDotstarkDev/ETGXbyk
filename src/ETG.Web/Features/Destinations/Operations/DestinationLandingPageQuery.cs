@@ -21,7 +21,7 @@ public class DestinationLandingPageQueryHandler(WebPageQueryTools tools)
             .ForWebPage(
                 request.Page,
                 parameters => parameters.WithLinkedItems(
-                    1,
+                    4,
                     options => options.IncludeWebPageData()));
 
         var result = await Executor.GetMappedWebPageResult<Container>(

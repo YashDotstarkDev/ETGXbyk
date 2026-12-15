@@ -211,65 +211,19 @@
 
 <vc:bread-crumb />
 
-<section class="hero tahiti-hero"
-         aria-label="@($"{pageModel.DestinationName} hero banner")">
-
-        @if (!string.IsNullOrEmpty(pageModel.DestinationHeroImageAltTag))
+<div class="position-relative">
+    <partial name="~/Views/Shared/Partial/Common/_NewHero.cshtml"
+             model="pageModel.Hero" />
+    @if (!pageModel.HideShareButton)
     {
-        <div class="caption-top">
-            <i class="bi bi-geo-alt"></i>
-            @pageModel.DestinationHeroImageAltTag
-        </div>
+        <partial name="~/Views/Shared/Partial/Common/_SharePopup.cshtml" />
     }
+</div>
 
-    @if (pageModel.DestinationHeroImage?.LegacyMediaFileAsset is not null)
-    {
-        <picture>
-            <source media="(max-width: 767px)"
-                    srcset="@pageModel.DestinationHeroImage.ImgixSrcset(768, 960, null)"
-                    width="768"
-                    height="960" />
-            <img src="@pageModel.DestinationHeroImage.Imgixify(1920, 600)"
-                 srcset="@pageModel.DestinationHeroImage.ImgixSrcset(1920, 600, new[] { 1 })"
-                 width="1920"
-                 height="600"
-                 alt="@pageModel.DestinationHeroImageAltTag"
-                 class="hero-bg"
-                 fetchpriority="high"
-                 loading="eager"
-                 decoding="async" />
-        </picture>
-    }
-
-    @if (!pageModel.DestinationHeroDisableOverlay)
-    {
-        <div class="hero-overlay tahiti-hero__overlay"></div>
-    }
-
-    <div class="container text-white">
-        <div class="tahiti-hero__content">
-            <span class="tahiti-hero__eyebrow">
-                @pageModel.DestinationCampaignTitle
-            </span>
-
-            <h1 class="tahiti-hero__title">
-                @pageModel.DestinationHeading
-            </h1>
-
-            <a href="@(string.IsNullOrWhiteSpace(pageModel.CtaButtonUrl) ? "#" : pageModel.CtaButtonUrl)"
-               class="tahiti-hero__cta">
-                <i class="bi bi-chat-square-text"
-                   aria-hidden="true"></i>
-                @(string.IsNullOrWhiteSpace(pageModel.CtaButtonText)
-                    ? "SPEAK TO A SPECIALIST"
-                    : pageModel.CtaButtonText)
-            </a>
-        </div>
-    </div>
-</section>
+<editable-area area-identifier="Content" />
 
 @* Summary and detail from the currently routed destination. *@
-@*
+
 @if (!string.IsNullOrWhiteSpace(pageModel.DestinationSummary)
     || !string.IsNullOrWhiteSpace(pageModel.DestinationDetail))
 {
@@ -283,12 +237,12 @@
         <div class="container">
             <div class="row">
                 <div class="col-lg-10">
-                    <div class="title-div">
+                    @* <div class="title-div">
                         <h2 id="tahiti-info-title"
                             class="section-title">
                             @infoHeading
                         </h2>
-                    </div>
+                    </div> *@
 
                     @if (!string.IsNullOrWhiteSpace(
                         pageModel.DestinationSummary))
@@ -312,7 +266,44 @@
         </div>
     </section>
 }
-*@
+
+@if (!string.IsNullOrWhiteSpace(pageModel.DestinationMapSVG) &&
+     pageModel.MainDestinationMapItems is { Count: > 0 } mainMapItems)
+{
+    <div class="widget svg-map" data-widget="svg-map">
+        <div class="wrapper"
+             style="max-width: 72rem; margin: 0 auto; padding: 2.5rem 1.5rem;">
+            <h3 style="margin: 0 0 1rem;">Regions</h3>
+
+            <div class="map"
+                 style="display: flex; flex-wrap: wrap; align-items: center; gap: 2rem;">
+                <div class="list"
+                     style="flex: 0 1 20rem; width: 100%; min-width: 0;">
+                    @foreach (var item in mainMapItems)
+                    {
+                        <a href="@item.RegionUrl"
+                           class="region"
+                           data-region-id="@item.ID"
+                           style="display: block; padding: 0.75rem 0; border-bottom: 1px solid #ddd;">
+                            @item.RegionName
+                        </a>
+                    }
+                </div>
+
+                <div style="flex: 1 1 20rem; min-width: 0; text-align: center;">
+                    @Html.Raw(pageModel.DestinationMapSVG)
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else if (pageModel.RegionMapItems is { Count: > 0 } regionMapItems)
+{
+    <partial name="Partial/Common/_Map" model="regionMapItems" />
+
+    <div class="spacer"></div>
+}
+
 @if (Model.Tour?.Tours?.Any() == true)
 {
     <div class="spacer"></div>
@@ -445,13 +436,12 @@
                     View All
                 </a>
             </div>
-
-            <p class="related-articles-description mb-4">
-                Inspiration, tips and travel stories from our team
-                of experts to help you plan your next unforgettable
-                journey.
-            </p>
-
+            @if (!string.IsNullOrWhiteSpace(pageModel.DestinationRelatedArticleDescription))
+            {
+                <p class="related-articles-description mb-4">
+                    @pageModel.DestinationRelatedArticleDescription
+                </p>
+            }           
             <partial name="~/Views/Shared/Partial/Article/RelatedArticlePartial.cshtml"
                      model="relatedArticles.Take(3).ToList()" />
         </div>

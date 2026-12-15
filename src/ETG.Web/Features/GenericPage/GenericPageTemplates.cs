@@ -130,7 +130,9 @@ public sealed class GenericPageTemplateController(
             GalleryImages = galleryImages,
 
             Heading = page.ContainerHeading ?? string.Empty,
-            //HeadingText = page.ContainerHeadingText,
+            HeadingText = page.ContainerHeadingText,
+            HeroCtaBtnText = page.HeroCtaBtnText,
+            HeroCtaBtnUrl = page.HeroCtaBtnUrl,
 
             HeroCaption = !string.IsNullOrWhiteSpace(dedicatedHeroUrl)
                 ? heroImage?.LegacyMediaFileDescription
@@ -139,7 +141,8 @@ public sealed class GenericPageTemplateController(
             HeroAccreditation = page.ContainerHeroAccreditation,
             HeroImageAccreditation = page.ContainerHeroAccreditation,
             HeroContactUsPath = heroContactUsPath,
-            HeroPhone = page.ContainerHeroPhone
+            HeroPhone = page.ContainerHeroPhone,
+            UseNewHero = page.UseNewHero
 
             // No matching Container fields were supplied for:
             // HeroForegroundImageUrl, DisableOverlay, HeroIconSvg.

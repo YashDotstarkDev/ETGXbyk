@@ -71,73 +71,102 @@ int emptyStars = 5 - fullStars - (halfStar ? 1 : 0);
 
 
 
-<script type="application/ld+json">
+@{
+    var tourBaseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    var tourPageUrl = $"{tourBaseUrl}{Context.Request.Path.Value}";
+    decimal? tourPrice = pageData.PriceInfo?.CurrentPrice > 0
+        ? pageData.PriceInfo.CurrentPrice
+        : tour.SelectedTourPricingFolders?.FirstOrDefault()?.SelectedTourPricings?.FirstOrDefault()?.TourPricingOverridePrice;
+    var tourImageUrl = tourHeroImage != null ? tourHeroImage.Imgixify(1200, 630) : null;
+
+    var itineraryListElements = itineraryItems
+        .Select((itinerary, index) => new Dictionary<string, object?>
+        {
+            ["@type"] = "ListItem",
+            ["position"] = index + 1,
+            ["item"] = new Dictionary<string, object?>
+            {
+                ["@type"] = "TouristAttraction",
+                ["name"] = itinerary.TourItineraryTitle
+            }
+        })
+        .ToList();
+
+    var touristTripSchema = new Dictionary<string, object?>
     {
-         "@@context": "https://schema.org",
-         "@@type": "TouristTrip",
-         "name": "@(tour.TourName)",
-         "description": "@(@tour.TourSummary)",
-         "touristType": [
-           "@tour.TourTypes"
-         ],
-         "offers": {
-           "@@type": "Offer",
-           "name": "@(tour.TourName) - @(tour.TourCode)",
-           "price": "@(tour.SelectedTourPricingFolders?.FirstOrDefault()?.SelectedTourPricings?.FirstOrDefault()?.TourPricingOverridePrice)",
-           "priceCurrency": "AUD",
-           "url": "https://www.entiretravel.com.au/@currentUrl",
-           "eligibleRegion": {
-             "@@type": "Country",
-             "name": "AU"
-           },
-           "offeredBy": {
-             "@@type": "Organization",
-             "name": "Entire Travel Group",
-             "url": "https://www.entiretravel.com.au"
-           }
-         },
-         "itinerary": {
-             "@@type": "ItemList",
-             "numberOfItems": "@tour.TourNights",
-             "itemListElement": [
-             @{
-                 var listItems = "";
-             }
-              @if (itineraryItems.Any())
-               {
-                 var inCounter = 0;
-                 @for (var i = 0; i < itineraryItems.Count; i++)
-                  {
-                   var itinerary = itineraryItems[i];
-                   {
-                     inCounter++;
-                     listItems += $"{{\"@type\" : \"ListItem\", \"position\" : {inCounter}, \"item\" : {{ \"@type\" : \"TouristAttraction\", \"name\" : \"{itinerary.TourItineraryTitle}\" }} }},";
-                   }
-                 }
-               }
-             ]
-         }
+        ["@context"] = "https://schema.org",
+        ["@type"] = "TouristTrip",
+        ["name"] = tour.TourName,
+        ["description"] = tour.TourSummary,
+        ["touristType"] = new[] { tour.TourTypes }
+    };
+
+    if (!string.IsNullOrWhiteSpace(tourImageUrl))
+    {
+        touristTripSchema["image"] = tourImageUrl;
     }
+
+    if (tourPrice.HasValue && tourPrice.Value > 0)
+    {
+        touristTripSchema["offers"] = new Dictionary<string, object?>
+        {
+            ["@type"] = "Offer",
+            ["name"] = $"{tour.TourName} - {tour.TourCode}",
+            ["price"] = tourPrice,
+            ["priceCurrency"] = "AUD",
+            ["url"] = tourPageUrl,
+            ["eligibleRegion"] = new Dictionary<string, string>
+            {
+                ["@type"] = "Country",
+                ["name"] = "AU"
+            },
+            ["offeredBy"] = new Dictionary<string, string>
+            {
+                ["@type"] = "Organization",
+                ["name"] = "Entire Travel Group",
+                ["url"] = tourBaseUrl
+            }
+        };
+    }
+
+    touristTripSchema["itinerary"] = new Dictionary<string, object?>
+    {
+        ["@type"] = "ItemList",
+        ["numberOfItems"] = tour.TourNights,
+        ["itemListElement"] = itineraryListElements
+    };
+
+    var productSchema = new Dictionary<string, object?>
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "Product",
+        ["name"] = tour.TourName,
+        ["url"] = tourPageUrl,
+        ["description"] = tour.TourSummary,
+        ["image"] = tourImageUrl,
+        ["sku"] = tour.TourCode,
+        ["Mpn"] = tour.TourCode
+    };
+
+    if (tourPrice.HasValue && tourPrice.Value > 0)
+    {
+        productSchema["offers"] = new Dictionary<string, object?>
+        {
+            ["@type"] = "Offer",
+            ["url"] = tourPageUrl,
+            ["availability"] = "http://schema.org/OnlineOnly",
+            ["price"] = tourPrice,
+            ["priceCurrency"] = "AUD"
+        };
+    }
+}
+
+<script type="application/ld+json">
+    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(touristTripSchema, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }))
 </script>
 
 <script type="application/ld+json">
-    {
-         "@@context": "https://schema.org",
-         "@@type": "Product",
-         "name": "@(tour.TourName)",
-         "url": "https://www.entiretravel.com.au/@currentUrl",
-         "description": "@(@tour.TourSummary)",
-         "image": "@(tourHeroImage.Imgixify(1200, 630))",
-         "sku":"@(tour.TourCode)",
-         "Mpn":"@(tour.TourCode)",
-         "offers": {
-           "@@type": "Offer",
-           "url": "https://www.entiretravel.com.au/@currentUrl",
-           "availability": "http://schema.org/OnlineOnly",
-           "price": "@(tour.SelectedTourPricingFolders?.FirstOrDefault()?.SelectedTourPricings?.FirstOrDefault()?.TourPricingOverridePrice)",
-           "priceCurrency": "AUD"
-           }
-    }
+    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(productSchema, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }))
 </script>
 <!-- FAQ schema -->
 @if (Model.FAQs != null && Model.FAQs.Any())
@@ -1379,12 +1408,15 @@ else
             <div class="ticker-track" id="tickerTrack">
             @if (pageData.Promotion != null)
                 {
-                    var promotion = pageData.Promotion;
-                    var discountText = promotion.PromotionDollarDiscount > 0
-                        ? $"SAVE ${promotion.PromotionDollarDiscount}PP"
-                        : promotion.PromotionPercentDiscount > 0
-                            ? $"SAVE {promotion.PromotionPercentDiscount:0}%"
-                            : string.Empty;
+                        var promotion = pageData.Promotion;
+                        var dollarDiscount = Convert.ToDecimal(promotion.PromotionDollarDiscount);
+                        var percentDiscount = Convert.ToDecimal(promotion.PromotionPercentDiscount);
+
+                        var discountText = dollarDiscount > 0
+                            ? $"SAVE ${dollarDiscount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}PP"
+                            : percentDiscount > 0
+                                ? $"SAVE {percentDiscount:0}%"
+                                : string.Empty;
 
                     <div class="marque-item"> @discountText </div>
                     <div class="marque-item">LIMITED TIME ONLY</div>
@@ -1402,7 +1434,7 @@ else
             </div>
             <!-- Bottom row -->
             <div class="bottom-row">
-                <a href="/enquire"
+                <a href="/enquire?tour=@tour.TourCode"
                    class="btn-enquire-footer">
                     Enquire Now
                 </a>

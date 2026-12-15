@@ -272,8 +272,8 @@ public class ArticlePostPageTemplateController(
                         InclusionIcons = TourSummaryViewModel.ParseInclusions(finalInclusions)
                     };
 
-                    // For sorting: cheapest first (tours with prices appear first, then unpriced)
-                    decimal sortPrice = priceInfo.CurrentPrice > 0 ? priceInfo.CurrentPrice : decimal.MaxValue;
+                    // For sorting: cheapest first, unpriced (0) first (matching Kentico 13)
+                    decimal sortPrice = priceInfo.CurrentPrice > 0 ? priceInfo.CurrentPrice : 0;
                     tempCards.Add((cardVm, sortPrice));
                 }
 

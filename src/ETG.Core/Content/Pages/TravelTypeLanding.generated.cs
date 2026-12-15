@@ -71,6 +71,18 @@ namespace ETG.Core.Content
 		public string TravelTypeHeroAltText { get; set; }
 
 
+		public string HeroCtaBtnText { get; set; }
+
+
+		public string HeadingText { get; set; }
+
+
+		public string HeroCtaBtnUrl { get; set; }
+
+
+		public bool HideShareButton { get; set; }
+
+
 		/// <summary>
 		/// TravelTypeHeroIcon.
 		/// </summary>

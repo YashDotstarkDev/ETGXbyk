@@ -1,0 +1,37 @@
+@using System.Collections.Generic
+@using System.Globalization
+@using ETG.Web.Features.DestinationPostPage
+@model List<MapItemModel>
+
+@if (Model is null || Model.Count == 0)
+{
+    return;
+}
+
+<div class="widget region-map" data-widget="region-map">
+    <div class="region-list">
+        @for (var i = 0; i < Model.Count; i++)
+        {
+            var location = Model[i];
+
+            <div class="region"
+                 data-id="@i"
+                 data-lat="@location.Latitude.ToString(CultureInfo.InvariantCulture)"
+                 data-lng="@location.Longitude.ToString(CultureInfo.InvariantCulture)"
+                 data-region="@location.Name"
+                 data-summary="@location.Summary"
+                 data-url="@(location.Url ?? string.Empty)">
+            </div>
+        }
+    </div>
+
+    <div class="map-container"
+         style="@(ViewBag.IsPrint is null ? null : "width: 60%; margin: 0 auto;")"
+         data-cluster-image-small="/images/cluster-pin.png"
+         data-cluster-image-medium="/images/cluster-pin.png"
+         data-cluster-image-large="/images/cluster-pin.png"
+         data-close-image="/images/close.svg"
+         data-pin="/images/map-pin.png">
+        <div class="map-canvas" style="width: 100%;"></div>
+    </div>
+</div>

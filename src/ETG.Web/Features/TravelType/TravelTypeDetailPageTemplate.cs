@@ -119,6 +119,9 @@ public class TravelTypeDetailPageTemplateController(
                 HeroImageUrl = heroImage?.LegacyMediaFileAsset?.Url ?? galleryImages.FirstOrDefault()?.ImageUrl ?? "",
                 HeroImageAltText = page.TravelTypeDetailHeroImageAltTag ?? galleryImages.FirstOrDefault()?.AltText ?? "",
                 Heading = heading,
+                HeadingText = page.HeadingText,
+                HeroCtaBtnText = page.HeroCtaBtnText,
+                HeroCtaBtnUrl = page.HeroCtaBtnUrl,
                 HeroIconSvg = heroIcon,
                 DisableOverlay = true,
                 GalleryImages = galleryImages
@@ -127,6 +130,7 @@ public class TravelTypeDetailPageTemplateController(
             ThemedPackagesHeading = result.ThemedPackagesHeading,
             ThemedPackagesUrl = result.ThemedPackagesUrl,
             HideGoogleReviews = page.HideGoogleReviews,
+            HideShareButton = page.HideShareButton,
             GoogleReviews = googleReviewsVm,
             SelectedImageFolders = page.SelectedImageFolders ?? [],
 
@@ -187,6 +191,7 @@ public class TravelTypeDetailPageViewModel
     public string ThemedPackagesHeading { get; init; } = "";
     public string ThemedPackagesUrl { get; init; } = "";
     public bool HideGoogleReviews { get; init; }
+    public bool HideShareButton { get; init; }
     public GoogleReviewsWidgetViewModel? GoogleReviews { get; init; }
     public IEnumerable<ImageFolder> SelectedImageFolders { get; init; } = [];
     public IEnumerable<ArticleViewModel> RelatedArticles { get; init; } = [];

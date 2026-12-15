@@ -1,4 +1,4 @@
-﻿@using System.Linq
+@using System.Linq
 @using ETG.Web.Features.Experience
 @model ExperienceLandingPageViewModel
 
@@ -20,8 +20,22 @@
 
 <vc:bread-crumb />
 
-<partial name="~/Views/Shared/Partial/Common/_Hero.cshtml"
-         model="viewModel.Hero" />
+@if (viewModel.Hero.UseNewHero)
+{
+    <div class="position-relative">
+        <partial name="~/Views/Shared/Partial/Common/_NewHero.cshtml"
+                 model="viewModel.Hero" />
+        @if (!viewModel.HideShareButton)
+        {
+            <partial name="~/Views/Shared/Partial/Common/_SharePopup.cshtml" />
+        }
+    </div>
+}
+else
+{
+    <partial name="~/Views/Shared/Partial/Common/_Hero.cshtml"
+             model="viewModel.Hero" />
+}
 <editable-area area-identifier="LandingBody" />
 <section class="primary-experience-listing py-5">
     <div class="container">

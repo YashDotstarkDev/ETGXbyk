@@ -1,5 +1,3 @@
-using System.Collections.Concurrent;
-using System.Reflection;
 using CMS.ContentEngine;
 using CMS.Websites;
 using CSharpFunctionalExtensions;
@@ -13,6 +11,8 @@ using Kentico.PageBuilder.Web.Mvc;
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 using Kentico.Xperience.Admin.Websites.FormAnnotations;
 using Microsoft.AspNetCore.Mvc;
+using System.Collections.Concurrent;
+using System.Reflection;
 using XperienceCommunity.KenticoComponentIcons;
 
 [assembly: RegisterWidget(
@@ -107,7 +107,7 @@ public class FeaturedTilesWidget(
                 tile.SubCaption ?? string.Empty,
                 imageUrl,
                 ctaUrl,
-                tile.ExternalUrl?? string.Empty,
+                tile.TextUrl?? string.Empty,
                 tile.CtaLabel ?? string.Empty,
                 tile.CardTag ?? string.Empty,
                 tile.Dimensions ?? string.Empty);
@@ -296,6 +296,13 @@ public class FeaturedTilesWidgetProperties : BaseWidgetProperties
     public string DisplayLayout { get; set; } =
         nameof(DisplayLayoutOptions.LargeTextCard);
 
+
+    [CheckBoxComponent(
+    Label = "diff background?",
+    ExplanationText = "Displays the widget in different background",
+    Order = 4)]
+    public bool DiffBackground { get; set; } = false;
+
     public DisplayLayoutOptions DisplayLayoutParsed =>
         EnumDropDownOptionsProvider<DisplayLayoutOptions>
             .Parse(DisplayLayout, DisplayLayoutOptions.LargeTextCard);
@@ -326,7 +333,7 @@ public class ImageTileViewModel
     public string SubCaption { get; }
     public string ImageUrl { get; }
     public string CtaUrl { get; }
-    public string ExternalUrl { get; }
+    public string TextUrl { get; }
 
     public string CtaLabel { get; }
 
@@ -340,7 +347,7 @@ public class ImageTileViewModel
         string subCaption,
         string imageUrl,
         string ctaUrl,
-        string externalUrl,
+        string textUrl,
         string ctaLabel,
         string cardTag,
         string dimensions)
@@ -349,7 +356,7 @@ public class ImageTileViewModel
         SubCaption = subCaption;
         ImageUrl = imageUrl;
         CtaUrl = ctaUrl;
-        ExternalUrl = externalUrl;
+        TextUrl = textUrl;
         CtaLabel = ctaLabel;
         CardTag = cardTag;
         Dimensions = dimensions;
@@ -365,6 +372,8 @@ public class FeaturedTilesWidgetViewModel : BaseWidgetViewModel
     public IEnumerable<ContentItemReference> Path { get; }
     public string SectionId { get; }
     public DisplayLayoutOptions DisplayLayout { get; }
+
+    public bool DiffBackground { get; set; } 
     public TileTypeOptions TileType { get; }
     public IReadOnlyList<ImageTileViewModel> Tiles { get; }
 
@@ -380,6 +389,7 @@ public class FeaturedTilesWidgetViewModel : BaseWidgetViewModel
         Path = props.Path ?? [];
         SectionId = props.SectionId;
         DisplayLayout = props.DisplayLayoutParsed;
+        DiffBackground = props.DiffBackground;
         TileType = props.TileTypeParsed;
         Tiles = tiles;
     }
