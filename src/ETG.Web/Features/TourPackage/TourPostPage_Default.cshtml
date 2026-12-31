@@ -74,137 +74,259 @@ int emptyStars = 5 - fullStars - (halfStar ? 1 : 0);
 @{
     var tourBaseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
     var tourPageUrl = $"{tourBaseUrl}{Context.Request.Path.Value}";
+    var tripId = $"{tourPageUrl}#trip";
     decimal? tourPrice = pageData.PriceInfo?.CurrentPrice > 0
         ? pageData.PriceInfo.CurrentPrice
         : tour.SelectedTourPricingFolders?.FirstOrDefault()?.SelectedTourPricings?.FirstOrDefault()?.TourPricingOverridePrice;
-    var tourImageUrl = tourHeroImage != null ? tourHeroImage.Imgixify(1200, 630) : null;
+    var tourImageUrl = tourHeroImage != null
+    ? tourHeroImage.Imgixify(1200, 630)?.Split('?')[0]
+    : null;
+    var cleanTourName = System.Text.RegularExpressions.Regex.Replace(tour.TourName ?? "", "<.*?>", " ").Trim();
+    cleanTourName = System.Text.RegularExpressions.Regex.Replace(cleanTourName, @"\s+", " ");
+
+    ETG.Web.JsonLd.JsonLdGraphHelper.SetPageMeta(Context, cleanTourName, tour.TourSummary, tourImageUrl, tripId);
 
     var itineraryListElements = itineraryItems
-        .Select((itinerary, index) => new Dictionary<string, object?>
-        {
-            ["@type"] = "ListItem",
-            ["position"] = index + 1,
-            ["item"] = new Dictionary<string, object?>
-            {
-                ["@type"] = "TouristAttraction",
-                ["name"] = itinerary.TourItineraryTitle
-            }
-        })
-        .ToList();
-
-    var touristTripSchema = new Dictionary<string, object?>
+    .Where(itinerary =>
+        !string.IsNullOrWhiteSpace(itinerary.TourItineraryDayCaption) &&
+        itinerary.TourItineraryDayCaption.Trim()
+            .StartsWith("Day ", StringComparison.OrdinalIgnoreCase))
+    .Select((itinerary, index) => new Dictionary<string, object?>
     {
-        ["@context"] = "https://schema.org",
-        ["@type"] = "TouristTrip",
-        ["name"] = tour.TourName,
-        ["description"] = tour.TourSummary,
-        ["touristType"] = new[] { tour.TourTypes }
+        ["@type"] = "ListItem",
+        ["position"] = index + 1,
+        ["name"] = $"{itinerary.TourItineraryDayCaption.Trim()} {itinerary.TourItineraryTitle}".Trim()
+    })
+    .ToList();
+
+    var additionalProperties = new List<Dictionary<string, object?>>();
+    if (tour.TourNights > 0)
+    {
+        additionalProperties.Add(new Dictionary<string, object?>
+        {
+            ["@type"] = "PropertyValue",
+            ["name"] = "Duration",
+            ["value"] = $"{tour.TourNights + 1} days"
+        });
+    }
+    if (!string.IsNullOrWhiteSpace(tour.TourCode))
+    {
+        additionalProperties.Add(new Dictionary<string, object?>
+        {
+            ["@type"] = "PropertyValue",
+            ["name"] = "Tour code",
+            ["value"] = tour.TourCode
+        });
+    }
+    if (!string.IsNullOrWhiteSpace(tour.TourDepartsFromInAustralia))
+    {
+        var startsAndEnds = !string.IsNullOrWhiteSpace(tour.TourTravelEnds) && tour.TourDepartsFromInAustralia != tour.TourTravelEnds
+            ? $"{tour.TourDepartsFromInAustralia} To {tour.TourTravelEnds}"
+            : $"in {tour.TourDepartsFromInAustralia}";
+        additionalProperties.Add(new Dictionary<string, object?>
+        {
+            ["@type"] = "PropertyValue",
+            ["name"] = "Starts and ends",
+            ["value"] = startsAndEnds
+        });
+    }
+    if (!string.IsNullOrWhiteSpace(tour.TourTravelDates))
+    {
+        additionalProperties.Add(new Dictionary<string, object?>
+        {
+            ["@type"] = "PropertyValue",
+            ["name"] = "Travel period",
+            ["value"] = tour.TourTravelDates
+        });
+    }
+    // Accommodation
+    var accommodationNames = new List<string>();
+    if (tour.Selecteddocumentlinkfolders != null)    {
+        foreach (var folder in tour.Selecteddocumentlinkfolders)
+        {
+            if (folder?.SelectedDocumentLinks == null)
+                continue;
+            foreach (var documentLink in folder.SelectedDocumentLinks)
+            {
+                if (documentLink?.LinkDocumentGuid == null)
+                    continue;
+                foreach (var hotel in documentLink.LinkDocumentGuid)
+                {
+                    var hotelName = hotel?.HotelName?.Trim();
+                    if (!string.IsNullOrWhiteSpace(hotelName) &&
+                        !accommodationNames.Contains(
+                            hotelName,
+                            StringComparer.OrdinalIgnoreCase))
+                    {
+                        accommodationNames.Add(hotelName);
+                    }
+                }
+            }
+        }
+    }
+
+    foreach (var hotelName in accommodationNames)
+    {
+        additionalProperties.Add(new Dictionary<string, object?>
+        {
+            ["@type"] = "PropertyValue",
+            ["name"] = "Accommodation",
+            ["value"] = hotelName
+        });
+    }
+
+
+    var tripSchema = new Dictionary<string, object?>
+    {
+        ["@type"] = new[] { "Product", "TouristTrip" },
+        ["@id"] = tripId,
+        ["name"] = cleanTourName,
+        ["url"] = tourPageUrl,
+        ["description"] = tour.TourSummary
     };
 
     if (!string.IsNullOrWhiteSpace(tourImageUrl))
     {
-        touristTripSchema["image"] = tourImageUrl;
+        tripSchema["image"] = tourImageUrl;
+    }
+
+    tripSchema["sku"] = tour.TourCode;
+
+    tripSchema["brand"] = new Dictionary<string, string>
+    {
+        ["@id"] = $"{tourBaseUrl}/#organization"
+    };
+
+    tripSchema["provider"] = new Dictionary<string, string>
+    {
+        ["@id"] = $"{tourBaseUrl}/#organization"
+    };
+
+    tripSchema["touristType"] = tour.TourTypes;
+
+    if (itineraryListElements.Any())
+    {
+        tripSchema["itinerary"] = new Dictionary<string, object?>
+        {
+            ["@type"] = "ItemList",
+            ["numberOfItems"] = itineraryListElements.Count,
+            ["itemListElement"] = itineraryListElements
+        };
+    }
+
+    if (additionalProperties.Any())
+    {
+        tripSchema["additionalProperty"] = additionalProperties;
     }
 
     if (tourPrice.HasValue && tourPrice.Value > 0)
     {
-        touristTripSchema["offers"] = new Dictionary<string, object?>
+        var offerSchema = new Dictionary<string, object?>
         {
             ["@type"] = "Offer",
-            ["name"] = $"{tour.TourName} - {tour.TourCode}",
-            ["price"] = tourPrice,
+            ["url"] = tourPageUrl,
+            ["price"] = tourPrice.Value,
             ["priceCurrency"] = "AUD",
-            ["url"] = tourPageUrl,
-            ["eligibleRegion"] = new Dictionary<string, string>
+            ["availability"] = "https://schema.org/InStock",
+            ["seller"] = new Dictionary<string, string>
             {
-                ["@type"] = "Country",
-                ["name"] = "AU"
+                ["@id"] = $"{tourBaseUrl}/#organization"
             },
-            ["offeredBy"] = new Dictionary<string, string>
-            {
-                ["@type"] = "Organization",
-                ["name"] = "Entire Travel Group",
-                ["url"] = tourBaseUrl
-            }
+            ["description"] = $"From price, {tour.TourPriceTypeLabel}"
         };
-    }
 
-    touristTripSchema["itinerary"] = new Dictionary<string, object?>
-    {
-        ["@type"] = "ItemList",
-        ["numberOfItems"] = tour.TourNights,
-        ["itemListElement"] = itineraryListElements
-    };
-
-    var productSchema = new Dictionary<string, object?>
-    {
-        ["@context"] = "https://schema.org",
-        ["@type"] = "Product",
-        ["name"] = tour.TourName,
-        ["url"] = tourPageUrl,
-        ["description"] = tour.TourSummary,
-        ["image"] = tourImageUrl,
-        ["sku"] = tour.TourCode,
-        ["Mpn"] = tour.TourCode
-    };
-
-    if (tourPrice.HasValue && tourPrice.Value > 0)
-    {
-        productSchema["offers"] = new Dictionary<string, object?>
+        if (!string.IsNullOrWhiteSpace(tour.TourTravelDates))
         {
-            ["@type"] = "Offer",
-            ["url"] = tourPageUrl,
-            ["availability"] = "http://schema.org/OnlineOnly",
-            ["price"] = tourPrice,
-            ["priceCurrency"] = "AUD"
-        };
-    }
-}
+            var travelDates = tour.TourTravelDates.Trim();
 
-<script type="application/ld+json">
-    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(touristTripSchema, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }))
-</script>
-
-<script type="application/ld+json">
-    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(productSchema, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }))
-</script>
-<!-- FAQ schema -->
-@if (Model.FAQs != null && Model.FAQs.Any())
-{
-    <!-- FAQ schema -->
-    <script type="application/ld+json">
-        {
-            "@@context": "https://schema.org",
-            "@@type": "FAQPage",
-            "mainEntity": [
-            @{
-                    var faqSchemaIndex = 0;
-            }
-
-            @foreach (var faq in Model.FAQs)
+            if (travelDates.StartsWith("until ", StringComparison.OrdinalIgnoreCase))
             {
-                    if (faqSchemaIndex > 0)
-                    {
-                            @:,
-                    }
+                var dateText = travelDates.Substring(6).Trim();
 
-                    <text>
-                            {
-                                "@@type": "Question",
-                                "name": @Html.Raw(System.Text.Json.JsonSerializer.Serialize(faq.FAQQuestion)),
-                                "acceptedAnswer": {
-                                    "@@type": "Answer",
-                                    "text": @Html.Raw(System.Text.Json.JsonSerializer.Serialize(faq.FAQAnswer))
-                                }
-                            }
-                    </text>
+                var culture = System.Globalization.CultureInfo.InvariantCulture;
 
-                    faqSchemaIndex++;
+                DateTime validUntil;
+
+                // Try complete date formats first
+                string[] dateFormats =
+                {
+            "dd MMM yyyy",       // 31 Mar 2027
+            "dd MMMM yyyy",      // 31 October 2027
+            "dd MMMM yyyy",      // 04 January 2027
+            "d MMM yyyy",
+            "d MMMM yyyy"
+        };
+
+                if (DateTime.TryParseExact(
+                    dateText,
+                    dateFormats,
+                    culture,
+                    System.Globalization.DateTimeStyles.None,
+                    out validUntil))
+                {
+                    offerSchema["priceValidUntil"] = validUntil.ToString("yyyy-MM-dd");
+                }
+                // Try month and year formats
+                else if (DateTime.TryParseExact(
+                    dateText,
+                    new[] { "MMM yyyy", "MMMM yyyy" },
+                    culture,
+                    System.Globalization.DateTimeStyles.None,
+                    out validUntil))
+                {
+                    var lastDay = DateTime.DaysInMonth(validUntil.Year, validUntil.Month);
+
+                    offerSchema["priceValidUntil"] = new DateTime(
+                        validUntil.Year,
+                        validUntil.Month,
+                        lastDay
+                    ).ToString("yyyy-MM-dd");
+                }
             }
-            ]
         }
-    </script>
+
+        // Same priority as the sidebar and ticker: promotion first, then discount
+        if (pageData.Promotion is { } activePromotion)
+        {
+            var dollarOff = Convert.ToDecimal(activePromotion.PromotionDollarDiscount);
+            var percentOff = Convert.ToDecimal(activePromotion.PromotionPercentDiscount);
+            var saveText = dollarOff > 0
+                ? $"SAVE ${dollarOff.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}PP"
+                : percentOff > 0 ? $"SAVE {percentOff:0}%" : string.Empty;
+
+            offerSchema["name"] = !string.IsNullOrWhiteSpace(activePromotion.PromotionName)
+                ? activePromotion.PromotionName
+                : saveText;
+            offerSchema["priceValidUntil"] = activePromotion.PromotionToDate.ToString("yyyy-MM-dd");
+        }
+        else if (pageData.Discount is { } activeDiscount)
+        {
+            offerSchema["name"] = activeDiscount.DiscountHeading;
+            offerSchema["priceValidUntil"] = activeDiscount.DiscountExpiry.ToString("yyyy-MM-dd");
+        }
+
+        tripSchema["offers"] = offerSchema;
+    }
+
+    var touristTypes = (pageData.TourTypeNames ?? Enumerable.Empty<string>())
+    .Concat(pageData.Experiences?.Select(e => e.ExperienceName)
+            ?? Enumerable.Empty<string>())
+    .Where(name => !string.IsNullOrWhiteSpace(name))
+    .Select(name => name.Trim())
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToList();
+
+if (touristTypes.Any())
+{
+    tripSchema["touristType"] = touristTypes;
 }
+
+
+    ETG.Web.JsonLd.JsonLdGraphHelper.AddNode(Context, tripSchema);
+}
+
+
+
 
 <partial name="~/Views/Shared/Partial/Tour/_TourHeroImageWithSlider.cshtml"
          model="tour" />
@@ -263,7 +385,7 @@ else
                                      folder?.SelectedTourBonuses != null &&
                                      folder.SelectedTourBonuses.Any()))
                                 {
-                                    <li class="nav-item" data-label="highlights" data-mobile-visible="true">
+                                    <li class="nav-item" data-label="entire-bonus" data-mobile-visible="true">
                                         <a class="nav-link" href="#pkg-entire-bonus">Entire Bonus</a>
                                     </li>
                                 }
@@ -479,7 +601,7 @@ else
                             @if (tourMapImage?.LegacyMediaFileAsset?.Url != null)
                             {                                
                                 <img src="@tourMapImage.Imgixify(800, 0, "max", "format,compress")" srcset="@tourMapImage.ImgixSrcset(800, 0, null, "max", "format,compress")" width="800"
-                                     alt="Tour Map"
+                                     alt="@tour.TourMapImageAltTag"
                                      loading="lazy"
                                      class="pkg-overview-image">
                             }
@@ -520,7 +642,7 @@ else
                             </ul>
                             </div>
                         }
-                        <hr class="pkgd-section-divider">
+                        @* <hr class="pkgd-section-divider"> *@
                     }                    
 
                     @if (tour.SelectedTourHighlightFolders != null && tour.SelectedTourHighlightFolders.Any())
@@ -555,7 +677,7 @@ else
                                     }
                                 </ul>
                             </div>
-                            <hr class="pkgd-section-divider">
+                            @* <hr class="pkgd-section-divider"> *@
                         }
                         
                     }
@@ -732,7 +854,7 @@ else
                         <!-- Section: Itinerary -->
                         <div id="pkg-itinerary" class="pkg-section mb-5">
 
-                            <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2 mb-3">
                                 <h2 class="pkg-section-title m-0">
                                     Itinerary
                                 </h2>
@@ -780,7 +902,7 @@ else
                                                 @if (!string.IsNullOrWhiteSpace(
                                                     itinerary.TourItineraryDayCaption))
                                                 {
-                                                    <span class="text-dark fw-bold me-2">
+                                                    <span class="text-dark fw-bold me-2 text-nowrap">
                                                         @itinerary.TourItineraryDayCaption
                                                     </span>
                                                 }
@@ -874,7 +996,7 @@ else
                                                                      width="800"
                                                                      height="450"
                                                                      loading="lazy"
-                                                                     alt="@itinerary.TourItineraryTitle" />
+                                                                     alt="@itinerary.TourItineraryImageAltText" />
 
                                                                 <div class="grad"></div>
 
@@ -1018,15 +1140,12 @@ else
                                                                 {
                                                                     var hotelImages = new[]
                                                                     {
-                                                                        (Image: hotel.HotelImage?.FirstOrDefault() as ETG.Core.Content.MediaFile,  Caption: hotel.HotelCaption),
-                                                                        (Image: hotel.HotelImage2?.FirstOrDefault() as ETG.Core.Content.MediaFile, Caption: hotel.HotelCaption2),
-                                                                        (Image: hotel.HotelImage3?.FirstOrDefault() as ETG.Core.Content.MediaFile, Caption: hotel.HotelCaption3),
-                                                                        (Image: hotel.HotelImage4?.FirstOrDefault() as ETG.Core.Content.MediaFile, Caption: hotel.HotelCaption4)
+                                                                      (Image: hotel.HotelImage?.FirstOrDefault() as ETG.Core.Content.MediaFile, Alt: hotel.HotelImageAltText),
+                                                                      (Image: hotel.HotelImage2?.FirstOrDefault() as ETG.Core.Content.MediaFile, Alt: hotel.HotelImage2AltText),
+                                                                      (Image: hotel.HotelImage3?.FirstOrDefault() as ETG.Core.Content.MediaFile, Alt: hotel.HotelImage3AltText),
+                                                                      (Image: hotel.HotelImage4?.FirstOrDefault() as ETG.Core.Content.MediaFile, Alt: hotel.HotelImage4AltText)
                                                                     }
                                                                     .Where(x => x.Image != null)
-                                                                    .Select(x => (
-                                                                        Image: x.Image,
-                                                                        Alt: string.IsNullOrWhiteSpace(x.Caption) ? hotel.HotelName : x.Caption))
                                                                     .ToList();
 
                                                                     if (hotelImages.Count == 1)
@@ -1177,7 +1296,7 @@ else
                                                             if (image != null)
                                                             {
                                                                 <div class="image position-relative">
-                                                                    <img class="ls-is-cached lazyloaded" src="@image.Imgixify(600, 400)" srcset="@image.ImgixSrcset(600, 400, null)" width="600" height="400" alt="@optionalExtras.OptionalExtrasImageCaption" loading="lazy">
+                                                                    <img class="ls-is-cached lazyloaded" src="@image.Imgixify(600, 400)" srcset="@image.ImgixSrcset(600, 400, null)" width="600" height="400" alt="@optionalExtras.OptionalExtrasImageAltText" loading="lazy">
                                                               @if(!string.IsNullOrWhiteSpace(optionalExtras.OptionalExtrasImageCaption))
                                                                 {
                                                                 <div class="caption">

@@ -73,14 +73,21 @@ public class SmallTilesWidget(
             .ToList();
 
         var tileTasks = retrievedTiles
-            .Where(tile => tile.Image?.Any() == true)
-            .Select(async tile => new SmallTileViewModel(
-                !string.IsNullOrWhiteSpace(tile.Caption) ? tile.Caption : (tile.DocumentName ?? string.Empty),
-                tile.SubCaption ?? string.Empty,
-                GetImageUrl(tile),
-                await GetTileUrlAsync(tile),
-                tile.CtaLabel ?? string.Empty,
-                 tile.Dimensions ?? string.Empty));
+     .Where(tile => tile.Image?.Any() == true)
+     .Select(async tile => new SmallTileViewModel(
+         !string.IsNullOrWhiteSpace(tile.Caption)
+             ? tile.Caption
+             : (tile.DocumentName ?? string.Empty),
+         tile.SubCaption ?? string.Empty,
+         GetImageUrl(tile),
+         !string.IsNullOrWhiteSpace(tile.ImageAltText)
+             ? tile.ImageAltText.Trim()
+             : (!string.IsNullOrWhiteSpace(tile.Caption)
+                 ? tile.Caption
+                 : tile.DocumentName ?? string.Empty),
+         await GetTileUrlAsync(tile),
+         tile.CtaLabel ?? string.Empty,
+         tile.Dimensions ?? string.Empty));
 
         var tiles = (await Task.WhenAll(tileTasks))
             .Where(t => !string.IsNullOrWhiteSpace(t.ImageUrl))
@@ -230,6 +237,7 @@ public class SmallTileViewModel
     public string Caption { get; }
     public string SubCaption { get; }
     public string ImageUrl { get; }
+    public string ImageAltText { get; }
     public string CtaUrl { get; }
     public string CtaLabel { get; }
     public string Dimensions { get; }
@@ -237,6 +245,7 @@ public class SmallTileViewModel
         string caption,
         string subCaption,
         string imageUrl,
+        string imagealttext,
         string ctaUrl,
         string ctaLabel,
         string dimensions)
@@ -244,6 +253,7 @@ public class SmallTileViewModel
         Caption = caption;
         SubCaption = subCaption;
         ImageUrl = imageUrl;
+        ImageAltText = imagealttext;
         CtaUrl = ctaUrl;
         CtaLabel = ctaLabel;
         Dimensions = dimensions;

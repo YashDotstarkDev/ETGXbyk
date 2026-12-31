@@ -58,6 +58,13 @@ public class HtmlTextWidgetProperties : BaseWidgetProperties
        ExplanationText = "When checked, the title will render different background"
    )]
     public bool featuredBackground { get; set; } = false;
+
+    [TextInputComponent(
+       Label = "SectionPadding",
+       Tooltip = "Adjust the padding of the added widget",
+       ExplanationText = "Used to adjust the padding of the Section",
+       Order = 3)]
+    public string SectionPadding { get; set; } = "65";
 }
 
 public class HtmlTextWidgetViewModel(HtmlTextWidgetProperties props)
@@ -65,5 +72,7 @@ public class HtmlTextWidgetViewModel(HtmlTextWidgetProperties props)
     public string Text { get; set; } = props.Text;
 
     public bool featuredBackground { get; set; } = props.featuredBackground;
+
+    public string SectionPadding { get; set; } = props.SectionPadding;
 
 }

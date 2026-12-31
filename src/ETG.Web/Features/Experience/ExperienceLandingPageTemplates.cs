@@ -120,7 +120,9 @@ public class ExperienceLandingPageTemplateController(
                 HeroImageUrl = heroImage?.LegacyMediaFileAsset?.Url ?? galleryImages.FirstOrDefault()?.ImageUrl ?? "",
                 HeroImageAltText = result.Page.ContainerHeroImageAltTag ?? galleryImages.FirstOrDefault()?.AltText ?? "",
                 Heading = result.Page.ContainerHeading ?? "",
-                HeadingText = result.Page.ContainerHeadingText,
+                HeadingText = !string.IsNullOrWhiteSpace(result.Page.CampaignTitle)
+                    ? result.Page.CampaignTitle
+                    : null,
                 HeroCtaBtnText = result.Page.HeroCtaBtnText,
                 HeroCtaBtnUrl = result.Page.HeroCtaBtnUrl,
                 HeroAccreditation = result.Page.ContainerHeroAccreditation,
@@ -128,10 +130,12 @@ public class ExperienceLandingPageTemplateController(
                 HeroContactUsPath = contactUrl,
                 HeroPhone = result.Page.ContainerHeroPhone,
                 UseNewHero = result.Page.UseNewHero,
+                HeroOverlayBrightness = string.IsNullOrWhiteSpace(result.Page.HeroOverlayBrightness) ? "50" : result.Page.HeroOverlayBrightness,
                 GalleryImages = galleryImages
             },
 
             HideShareButton = result.Page.ContainerHideShareButton,
+            ContainerHeadingText = result.Page.ContainerHeadingText ?? string.Empty,
 
             JsonSchema = result.Page.ContainerJsonSchema ?? "",
 
@@ -166,4 +170,6 @@ public class ExperienceLandingPageViewModel
     public HeroViewModel Hero { get; init; } = new();
 
     public bool HideShareButton { get; init; }
+
+    public string ContainerHeadingText { get; init; } = string.Empty;
 }

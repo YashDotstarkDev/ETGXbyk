@@ -1,15 +1,15 @@
-﻿@namespace ETG.Web.Components.EmailBuilder.Widgets.DestinationSingleSet
+@namespace ETG.Web.Components.EmailBuilder.Widgets.DestinationSingleSet
 @using Microsoft.AspNetCore.Components
 
 <!-- == Explore Destination Section == -->
-<table bgcolor="#ffffff" width="100%" border="0" cellspacing="0" cellpadding="0" class="em_full_wrap" style="table-layout:fixed; background-color:#ffffff;">
+<table align="center" bgcolor="#ffffff" width="100%" border="0" cellspacing="0" cellpadding="0" class="em_full_wrap dest-single-widget" style="table-layout:fixed; background-color:#ffffff; margin:0 auto; width:100%;">
     <tr>
-        <td align="center" valign="top">
-            <table align="center" width="600" border="0" cellspacing="0" cellpadding="0" class="em_main_table" style="width:600px; table-layout:fixed;">
+        <td class="d1-gutter" align="center" valign="top">
+            <table align="center" width="600" border="0" cellspacing="0" cellpadding="0" class="em_main_table d1-shell" style="width:100%; max-width:600px; table-layout:fixed;">
                 <tr>
-                    <td class="em_pad" align="center" valign="top" style="padding-bottom:50px;">
-                        <table align="center" width="100%" border="0" cellspacing="0" cellpadding="0">
-                            <tr>
+                    <td class="" align="center" valign="top" style="padding:40px 0px;">
+                        <table align="center" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%;">
+                            <tr class="d1-desktop">
                                 <td align="left" valign="top">
                                     <table align="center" width="100%" border="0" cellspacing="0" cellpadding="0">
                                         <tr>
@@ -18,19 +18,19 @@
                                                     <table align="left" width="290" class="em_wrapper" border="0" cellspacing="0" cellpadding="0" style="width:290px;">
                                                         <tr>
                                                             <td align="center" valign="top">
-                                                                <table align="center" width="100%" border="0" cellspacing="0" cellpadding="0">
+                                                                <table align="center" width="100%" border="0" cellspacing="0" cellpadding="0" style="border-collapse:separate;">
                                                                     @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
                                                                     {
                                                                         <tr>
                                                                             <td align="center" valign="top">
-                                                                                <img class="em_full_img1" src="@Model.ImageUrl" alt="@Model.Label" border="0" width="290" height="161" style="max-width:290px; display:block; font-size:16px; line-height:20px; font-weight:bold; color:#000000; font-family:Plus Jakarta Sans,sans-serif; border-radius:12px 12px 0 0;" />
+                                                                                <img class="em_full_img1" src="@Model.ImageUrl" alt="@Model.Label" border="0" width="290" height="161" style="max-width:290px; display:block; font-size:16px; line-height:20px; font-weight:bold; color:#000000; font-family:Plus Jakarta Sans,sans-serif; border-top-left-radius:12px; border-top-right-radius:12px; border-bottom-right-radius:0; border-bottom-left-radius:0;" />
                                                                             </td>
                                                                         </tr>
                                                                     }
                                                                     @if (!string.IsNullOrWhiteSpace(Model.Label))
                                                                     {
                                                                         <tr>
-                                                                            <td class="em_pad1" align="left" valign="top" bgcolor="#ededed" style="background-color:#ededed; padding:13px 20px; font-size:20px; line-height:28px; font-family: Plus Jakarta Sans, sans-serif; color:#CA568E; letter-spacing: 0.5px;">
+                                                                            <td class="em_pad1" align="left" valign="top" bgcolor="#ededed" style="background-color:#ededed; padding:13px 20px; font-size:20px; line-height:28px; font-family: Plus Jakarta Sans, sans-serif; color:#CA568E; letter-spacing: 0.5px; border-top-left-radius:0; border-top-right-radius:0; border-bottom-right-radius:12px; border-bottom-left-radius:12px;">
                                                                                 @Model.Label
                                                                             </td>
                                                                         </tr>
@@ -43,6 +43,31 @@
                                             </td>
                                         </tr>
                                     </table>
+                                </td>
+                            </tr>
+
+                            <tr class="d1-mobile" style="display:none; mso-hide:all;">
+                                <td align="center" valign="top">
+                                    <a href="@(string.IsNullOrWhiteSpace(Model.Url) ? "#" : Model.Url)" target="_blank" style="display:block; text-decoration:none;">
+                                        <table align="center" width="290" class="d1-card" border="0" cellspacing="0" cellpadding="0" style="width:100%; max-width:290px; margin:0 auto; border-collapse:separate;">
+                                            @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+                                            {
+                                                <tr>
+                                                    <td align="center" valign="top">
+                                                        <img class="d1-card-img" src="@Model.ImageUrl" alt="@Model.Label" border="0" width="290" height="161" style="width:100%; max-width:290px; height:auto; display:block; font-size:16px; line-height:20px; font-weight:bold; color:#000000; font-family:Plus Jakarta Sans,sans-serif; border-top-left-radius:12px; border-top-right-radius:12px; border-bottom-right-radius:0; border-bottom-left-radius:0;" />
+                                                    </td>
+                                                </tr>
+                                            }
+                                            @if (!string.IsNullOrWhiteSpace(Model.Label))
+                                            {
+                                                <tr>
+                                                    <td align="left" valign="top" bgcolor="#ededed" style="background-color:#ededed; padding:13px 20px; font-size:20px; line-height:28px; font-family: Plus Jakarta Sans, sans-serif; color:#CA568E; letter-spacing: 0.5px; border-top-left-radius:0; border-top-right-radius:0; border-bottom-right-radius:12px; border-bottom-left-radius:12px;">
+                                                        @Model.Label
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </table>
+                                    </a>
                                 </td>
                             </tr>
                         </table>

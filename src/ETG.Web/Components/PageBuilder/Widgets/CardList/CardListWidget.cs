@@ -166,6 +166,12 @@ public class CardListWidgetProperties : BaseWidgetProperties
         Order = 9)]
     public string BottomMargin { get; set; } = nameof(CardListMarginSizes.None);
     public CardListMarginSizes BottomMarginParsed => EnumDropDownOptionsProvider<CardListMarginSizes>.Parse(BottomMargin, CardListMarginSizes.None);
+
+    [TextInputComponent(
+        Label = "Image Brightness",
+        ExplanationText = "For adjustment of Images Brightness Enter A value between 0-100",
+        Order = 10)]
+    public string Brightness { get; set; } = "100";
 }
 
 public enum CardListColumns
@@ -215,6 +221,7 @@ public class CardListWidgetViewModel : BaseWidgetViewModel
     public bool ShowCta { get; }
     public CardListMarginSizes TopMargin { get; }
     public CardListMarginSizes BottomMargin { get; }
+    public string Brightness { get; }
 
     public CardListWidgetViewModel(CardListWidgetProperties props, IReadOnlyList<CardListItem> cards)
     {
@@ -227,5 +234,6 @@ public class CardListWidgetViewModel : BaseWidgetViewModel
         ShowCta = props.ShowCta;
         TopMargin = props.TopMarginParsed;
         BottomMargin = props.BottomMarginParsed;
+        Brightness = string.IsNullOrWhiteSpace(props.Brightness) ? "100" : props.Brightness;
     }
 }

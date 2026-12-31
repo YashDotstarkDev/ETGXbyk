@@ -2,56 +2,12 @@
 
 @{
     var pageModel = Model;
-
-    var schema = Model.HomepageJsonSchema ?? "";
-    var pattern = @"<script\b[^>]*>([\s\S]*?)</script\s*>";
-    var options =
-        System.Text.RegularExpressions.RegexOptions.IgnoreCase;
-
-    var blocks = System.Text.RegularExpressions.Regex
-        .Matches(schema, pattern, options)
-        .Cast<System.Text.RegularExpressions.Match>()
-        .Select(m => m.Groups[1].Value)
-        .Append(System.Text.RegularExpressions.Regex.Replace(
-            schema, pattern, "", options));
-}
-
-@section Scripts
-{
-    @foreach (var block in blocks.Where(
-        b => !string.IsNullOrWhiteSpace(b)))
-    {
-        string? json = null;
-
-        try
-        {
-            using var doc =
-                System.Text.Json.JsonDocument.Parse(block);
-
-            if (doc.RootElement.ValueKind is
-                System.Text.Json.JsonValueKind.Object or
-                System.Text.Json.JsonValueKind.Array)
-            {
-                json = System.Text.Json.JsonSerializer.Serialize(
-                    doc.RootElement,
-                    new System.Text.Json.JsonSerializerOptions
-                    {
-                        WriteIndented = true
-                    });
-            }
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            // Invalid JSON: render nothing.
-        }
-
-        if (json is not null)
-        {
-            @Html.Raw("\n<script type=\"application/ld+json\">\n")
-            @Html.Raw(json)
-            @Html.Raw("\n</script>\n")
-        }
-    }
+    var homePrimaryImg = Model.HeroImage?.Imgixify();
+    ETG.Web.JsonLd.JsonLdGraphHelper.SetPageMeta(
+        Context,
+        ViewData["Title"]?.ToString(),
+        null,
+        homePrimaryImg);
 }
 
 @section Styles
@@ -74,6 +30,12 @@
     .proof-points-no-line .section-title {
         border-bottom: none !important;
         text-decoration: none !important;
+    }
+
+    .six-column-callout .experience-matters-row .feature-item > svg {
+        width: 50px !important;
+        height: 50px !important;
+        object-fit: contain;
     }
 </style>
 <!-- HERO -->
@@ -106,7 +68,7 @@
     var singleHeroSlide = heroSlides.FirstOrDefault();
 }
 <div class="position-relative">
-<section class="hero" aria-label="Hero">
+<section class="hero home-hero" aria-label="Hero">
 
     @if (isHeroSlider)
     {
@@ -327,7 +289,71 @@
 
 
 <!-- WHEN EXPERIENCE MATTERS -->
-@if (!string.IsNullOrWhiteSpace(Model.ProofPointsTitle))
+<!-- WHEN EXPERIENCE MATTERS -->
+<!-- WHEN EXPERIENCE MATTERS -->
+@{
+    var proofPointsHeading = Model.ProofPointsTitle ?? string.Empty;
+    var hasProofPointsHeading =
+        !string.IsNullOrWhiteSpace(proofPointsHeading);
+
+    var sixItems = Model.ProofPoints?
+        .Where(item => item is not null)
+        .Take(6)
+        .ToList()
+        ?? new System.Collections.Generic.List<
+            ETG.Web.Features.Home.HomeProofPointViewModel>();
+
+    var hasProofPoints = sixItems.Count > 0;
+}
+
+@if (hasProofPointsHeading || hasProofPoints)
+{
+    <section class="hero-sec-pad hero-sec-pad2 py-4 py-xxl-5 six-column-callout">
+        <div class="container">
+
+            @if (hasProofPointsHeading)
+            {
+                <div class="d-flex justify-content-center border-0 align-items-end title-div"
+                     style="padding-bottom:20px;">
+
+                    <h2 id="experience-title"
+                        class="section-title text-center">
+                        @proofPointsHeading
+                    </h2>
+                </div>
+            }
+
+            @if (hasProofPoints)
+            {
+                <div class="row g-lg-4 text-center experience-matters-row row-cols-2 row-cols-md-@sixItems.Count">
+                    @foreach (var item in sixItems)
+                    {
+                        <div class="col feature-item">
+
+                            @if (!string.IsNullOrWhiteSpace(item.SvgIcon))
+                            {
+                                @Html.Raw(item.SvgIcon)
+                            }
+                            else if (!string.IsNullOrWhiteSpace(item.IconClass))
+                            {
+                                <i class="@item.IconClass"
+                                   aria-hidden="true"></i>
+                            }
+
+                            @if (!string.IsNullOrWhiteSpace(item.Label))
+                            {
+                                <p>@item.Label</p>
+                            }
+
+                        </div>
+                    }
+                </div>
+            }
+
+        </div>
+    </section>
+}
+@* @if (!string.IsNullOrWhiteSpace(Model.ProofPointsTitle))
 {
     <section class="hero-sec-pad hero-sec-pad2 proof-points-no-line">
         <div class="container">
@@ -338,7 +364,7 @@
             </div>
         </div>
     </section>
-}
+} *@
 
 <editable-area area-identifier="editableAreaTop" />
 

@@ -18,7 +18,9 @@ public class HeroViewModel
     public string? HeroForegroundImageUrl { get; init; }
     public string? HeroImageAccreditation { get; init; }
     public bool? DisableOverlay { get; init; }
+    public string HeroOverlayBrightness { get; init; } = "50";
     public bool UseNewHero { get; init; }
+    public bool HideShareButton { get; init; }
     public string? HeroIconSvg { get; init; }
 
     public string? HeroCtaBtnText { get; init; }

@@ -1,10 +1,10 @@
-﻿@model ETG.Web.Components.PageBuilder.Widgets.IconsContent.IconsContentWidgetViewModel
+@model ETG.Web.Components.PageBuilder.Widgets.IconsContent.IconsContentWidgetViewModel
 
 <section class="section-pad careers-why-join" aria-labelledby="why-join-title">
     <div class="container">
         @if (!string.IsNullOrWhiteSpace(Model.Heading))
         {
-            <h2 id="why-join-title" class="section-title text-start mb-5">@Model.Heading</h2>
+            <h2 id="why-join-title" class="section-title text-start mb-5">@Html.Raw(Model.Heading)</h2>
         }
         <div class="widget iconigraphical-content wp" data-widget="iconigraphical-content" style="opacity: 1;">
             <div class="wrapper">

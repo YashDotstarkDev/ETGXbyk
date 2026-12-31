@@ -196,7 +196,7 @@
             <div class="d-flex justify-content-between align-items-end title-div">
                  @if (!string.IsNullOrWhiteSpace(@Model.Heading)) {
                 <h2 id="pom-section-title" class="section-title">
-                    @Model.Heading
+                    @Html.Raw(Model.Heading)
                 </h2>
                  }
                 @if (!string.IsNullOrWhiteSpace(Model.CTALabel)) {
@@ -251,7 +251,7 @@
 @if (Model.DisplayType == "Brand Highlights" && brandItems.Any())
 {
     var logo = Model.BrandHighlightLogo;
-    var logoUrl = logo.Imgixify(width: 260, height: 0, fit: "clip", auto: "format,compress");
+    var logoUrl = logo.Imgixify(width: 300, height: 50, fit: "clip", auto: "format,compress");
 
     <section id="@Model.SectionId"
              class="tahiti-v2-brand-bar brand-bar--inline"
@@ -262,10 +262,10 @@
                 {
                     <img loading="lazy" 
                          src="@logoUrl"
-                         srcset="@logo.ImgixSrcset(260, 0, fit: "clip")"
-                         width="260"
-                         style="width: 260px; max-width: 100%; height: auto;"
-                         alt="@(logo?.LegacyMediaFileTitle ?? "Tahiti Travel Logo")"
+                         srcset="@logo.ImgixSrcset(300, 50, fit: "clip")"
+                         width="300"
+                         style="width: 360px; max-width: 100%; filter:brightness(@(Model.Brightness)%);"
+                         alt="@(Model.ImageAltText)"
                          class="tahiti-v2-brand-icon" />
                 }
             </div>
@@ -297,7 +297,7 @@
 
                     <h2 id="experience-title"
                         class="section-title text-center">
-                        @Html.Raw(FormatLabel(Model.Heading))
+                        @Html.Raw(Model.Heading)
                     </h2>
                 </div>
             }

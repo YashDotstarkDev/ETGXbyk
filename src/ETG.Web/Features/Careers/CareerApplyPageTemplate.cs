@@ -200,8 +200,8 @@ public sealed class CareerRoleInfoViewModel
 {
     public string Title { get; set; } = string.Empty;
 }
-
 public sealed class CareerApplyFormViewModel
+    : System.ComponentModel.DataAnnotations.IValidatableObject
 {
     public string Role { get; set; } = string.Empty;
     public string FirstName { get; set; } = string.Empty;
@@ -214,4 +214,196 @@ public sealed class CareerApplyFormViewModel
 
     public string Friend { get; set; } = string.Empty;
     public string ErrorMessage { get; set; } = string.Empty;
+
+    public IEnumerable<System.ComponentModel.DataAnnotations.ValidationResult>
+        Validate(
+            System.ComponentModel.DataAnnotations.ValidationContext
+                validationContext)
+    {
+        const string namePattern =
+            @"^\p{L}[\p{L}\p{M}]*(?:[ '\u2019-][\p{L}\p{M}]+)*$";
+
+        foreach (var field in new[]
+        {
+            (Name: nameof(FirstName), Value: FirstName, Label: "first name"),
+            (Name: nameof(LastName), Value: LastName, Label: "last name")
+        })
+        {
+            if (string.IsNullOrWhiteSpace(field.Value) ||
+                field.Value.Length > 100 ||
+                !System.Text.RegularExpressions.Regex.IsMatch(
+                    field.Value.Trim(),
+                    namePattern,
+                    System.Text.RegularExpressions.RegexOptions.CultureInvariant,
+                    TimeSpan.FromMilliseconds(100)))
+            {
+                yield return new System.ComponentModel.DataAnnotations.ValidationResult(
+                    $"Please enter a valid {field.Label} using letters, spaces, apostrophes or hyphens (maximum 100 characters).",
+                    new[] { field.Name });
+            }
+        }
+
+        // Retains the existing career handler's required email rule.
+        if (string.IsNullOrWhiteSpace(Email) ||
+            Email.Length > 254 ||
+            Email.Any(char.IsWhiteSpace) ||
+            Email.Any(char.IsControl) ||
+            !new System.ComponentModel.DataAnnotations.EmailAddressAttribute()
+                .IsValid(Email))
+        {
+            yield return new System.ComponentModel.DataAnnotations.ValidationResult(
+                "Please enter a valid email address.",
+                new[] { nameof(Email) });
+        }
+
+        // Country code is optional.
+        if (string.IsNullOrWhiteSpace(Phone))
+        {
+            yield return new System.ComponentModel.DataAnnotations.ValidationResult(
+                "Please enter your phone number.",
+                new[] { nameof(Phone) });
+        }
+        else if (Phone.Length > 40)
+        {
+            yield return new System.ComponentModel.DataAnnotations.ValidationResult(
+                "Please enter a valid phone number.",
+                new[] { nameof(Phone) });
+        }
+        else
+        {
+            string phone = Phone.Trim();
+
+            int digitCount = phone.Count(c => c >= '0' && c <= '9');
+
+            bool invalidFormat =
+                !System.Text.RegularExpressions.Regex.IsMatch(
+                    phone,
+                    @"^\+?[0-9 ()-]+$",
+                    System.Text.RegularExpressions.RegexOptions.CultureInvariant,
+                    TimeSpan.FromMilliseconds(100));
+
+            bool insideParentheses = false;
+            bool hasDigitInside = false;
+
+            foreach (char character in phone)
+            {
+                if (character == '(')
+                {
+                    if (insideParentheses)
+                    {
+                        invalidFormat = true;
+                        break;
+                    }
+
+                    insideParentheses = true;
+                    hasDigitInside = false;
+                }
+                else if (character == ')')
+                {
+                    if (!insideParentheses || !hasDigitInside)
+                    {
+                        invalidFormat = true;
+                        break;
+                    }
+
+                    insideParentheses = false;
+                }
+                else if (insideParentheses &&
+                         character >= '0' && character <= '9')
+                {
+                    hasDigitInside = true;
+                }
+            }
+
+            if (invalidFormat || insideParentheses || digitCount == 0)
+            {
+                yield return new System.ComponentModel.DataAnnotations.ValidationResult(
+                    "Please enter a valid phone number.",
+                    new[] { nameof(Phone) });
+            }
+            else if (digitCount > 15)
+            {
+                yield return new System.ComponentModel.DataAnnotations.ValidationResult(
+                    "Please enter a valid phone number.",
+                    new[] { nameof(Phone) });
+            }
+        }
+
+        if (PreferredContactMethod != "Email" &&
+            PreferredContactMethod != "Phone")
+        {
+            yield return new System.ComponentModel.DataAnnotations.ValidationResult(
+                "Please select Email or Phone.",
+                new[] { nameof(PreferredContactMethod) });
+        }
+
+        if (!string.IsNullOrEmpty(Comments) &&
+            (Comments.Length > 4000 ||
+             Comments.Any(c =>
+                 char.IsControl(c) &&
+                 c != '\r' &&
+                 c != '\n' &&
+                 c != '\t')))
+        {
+            yield return new System.ComponentModel.DataAnnotations.ValidationResult(
+                "Comments must not exceed 4,000 characters or contain unsupported control characters.",
+                new[] { nameof(Comments) });
+        }
+        // Reject SQL/XSS query payloads in comments without blocking normal text.
+        else if (!string.IsNullOrEmpty(Comments) &&
+                 System.Text.RegularExpressions.Regex.IsMatch(
+                     Comments,
+                     @"(\b(SELECT\s+\*|SELECT\s+.+\s+FROM|INSERT\s+INTO|UPDATE\s+.+\s+SET|DELETE\s+FROM|DROP\s+(TABLE|DATABASE)|ALTER\s+TABLE|TRUNCATE\s+TABLE|UNION(\s+ALL)?\s+SELECT|EXEC(UTE)?\s+)\b|(\bOR\b\s+['""]?\d+['""]?\s*=\s*['""]?\d+)|<\/?script\b|javascript:|on\w+\s*=)",
+                     System.Text.RegularExpressions.RegexOptions.IgnoreCase |
+                     System.Text.RegularExpressions.RegexOptions.CultureInvariant,
+                     TimeSpan.FromMilliseconds(100)))
+        {
+            yield return new System.ComponentModel.DataAnnotations.ValidationResult(
+                "Please enter a valid message without script or query syntax.",
+                new[] { nameof(Comments) });
+        }
+
+        if (!string.IsNullOrEmpty(Role) &&
+            (Role.Length > 200 || Role.Any(char.IsControl)))
+        {
+            yield return new System.ComponentModel.DataAnnotations.ValidationResult(
+                "Please select a valid role.",
+                new[] { nameof(Role) });
+        }
+
+        if (!string.IsNullOrEmpty(Friend))
+        {
+            yield return new System.ComponentModel.DataAnnotations.ValidationResult(
+                "Unable to submit this form.",
+                new[] { nameof(Friend) });
+        }
+
+        if (CVFile == null || CVFile.Length == 0)
+        {
+            yield return new System.ComponentModel.DataAnnotations.ValidationResult(
+                "Please choose a CV file.",
+                new[] { nameof(CVFile) });
+        }
+        else if (CVFile.Length > 10 * 1024 * 1024)
+        {
+            yield return new System.ComponentModel.DataAnnotations.ValidationResult(
+                "File size must not exceed 10 MB.",
+                new[] { nameof(CVFile) });
+        }
+        else
+        {
+            string extension = System.IO.Path
+                .GetExtension(CVFile.FileName)
+                .ToLowerInvariant();
+
+            if (extension != ".pdf" &&
+                extension != ".doc" &&
+                extension != ".docx")
+            {
+                yield return new System.ComponentModel.DataAnnotations.ValidationResult(
+                    "Only PDF, DOC, and DOCX files are allowed.",
+                    new[] { nameof(CVFile) });
+            }
+        }
+    }
 }

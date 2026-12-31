@@ -499,13 +499,15 @@
                     // Card top tag: if category is present then category + date, if category is empty then destination + date
                     var displayTag = (category && category.trim()) ? category.trim() : ((destination && destination.trim()) ? destination.trim() : '');
 
+                    var imageAlt = hit.imageAlt || hit.title || '';
+
                     return '<div class="blog-list-card d-flex flex-column h-100">' +
                             (hit.image ? 
                                 '<a href="' + articleUrl + '" class="d-block text-decoration-none">' +
-                                    '<img src="' + hit.image + '" class="blog-list-img" alt="' + (hit.title || '') + '" loading="lazy" />' +
+                                    '<img src="' + hit.image + '" class="blog-list-img" alt="' + imageAlt + '" loading="lazy" />' +
                                 '</a>' :
                                 '<div class="blog-list-img bg-light d-flex align-items-center justify-content-center" style="min-height: 180px;">' +
-                                    '<span class="text-muted small text-center p-2">' + (hit.title || '') + '</span>' +
+                                    '<span class="text-muted small text-center p-2">' + imageAlt + '</span>' +
                                 '</div>'
                             ) +
                             '<div class="blog-list-body flex-grow-1 d-flex flex-column p-4">' +
@@ -552,40 +554,8 @@
                 const nbHits = opts.results.nbHits;
                 const hitsPerPage = opts.results.hitsPerPage;
 
-                // Display count matches total Algolia dashboard records (including top featured articles)
-                let displayCount = nbHits;
-                if (EXCLUDED_IDS.length > 0) {
-                    const uiState = (search && search.getUiState && search.getUiState()) || {};
-                    const indexState = uiState[INDEX] || {};
-                    const q = (indexState.query || '').trim().toLowerCase();
-                    const menu = indexState.menu || {};
-                    const dest = (menu.destination || '').trim().toLowerCase();
-                    const cat = (menu.category || '').trim().toLowerCase();
-                    const exp = (menu.experience || '').trim().toLowerCase();
-
-                    const isFiltered = Boolean(q || dest || cat || exp);
-
-                    if (!isFiltered) {
-                        displayCount = nbHits + EXCLUDED_IDS.length;
-                    } else {
-                        // Check if active filters match any of the featured articles
-                        let matchingFeatured = 0;
-                        const featCards = document.querySelectorAll('#featured-section .blog-list-card');
-                        featCards.forEach(function (card) {
-                            let match = true;
-                            const title = (card.querySelector('.blog-list-title') ? card.querySelector('.blog-list-title').textContent : '').toLowerCase();
-                            const tag = (card.querySelector('.blog-list-tag') ? card.querySelector('.blog-list-tag').textContent : '').toLowerCase();
-                            const link = (card.querySelector('a') ? card.querySelector('a').getAttribute('href') : '').toLowerCase();
-
-                            if (q && !title.includes(q) && !tag.includes(q)) match = false;
-                            if (dest && !link.includes(dest.replace(/\s+/g, '-')) && !tag.includes(dest)) match = false;
-                            if (cat && !tag.includes(cat)) match = false;
-
-                            if (match) matchingFeatured++;
-                        });
-                        displayCount = nbHits + matchingFeatured;
-                    }
-                }
+                // Display count reflects only the Algolia grid results (top 3 featured articles are always excluded)
+                const displayCount = nbHits;
 
                 // Always update the results count from Algolia
                 const countEl = document.getElementById('algolia-stats-count');

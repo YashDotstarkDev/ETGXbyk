@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using CMS.ContentEngine;
 using CSharpFunctionalExtensions;
 using ETG.Core.Components;
@@ -86,6 +86,17 @@ public class FullWidthImageProperties : BaseWidgetProperties
         Label = "Caption",
         Order = 2)]
     public string Caption { get; set; } = "";
+
+    [TextInputComponent(
+        Label = "Image Alt Text",
+        Order = 3)]
+    public string ImageAltText { get; set; } = "";
+
+    [TextInputComponent(
+        Label = "Image Brightness",
+        ExplanationText = "For adjustment of Images Brightness Enter A value between 0-100",
+        Order = 4)]
+    public string Brightness { get; set; } = "100";
 }
 
 public class FullWidthImageWidgetViewModel : BaseWidgetViewModel
@@ -94,10 +105,14 @@ public class FullWidthImageWidgetViewModel : BaseWidgetViewModel
 
     public ImageAssetViewModel Image { get; }
     public string Caption { get; }
+    public string ImageAltText { get; }
+    public string Brightness { get; }
 
     public FullWidthImageWidgetViewModel(ImageAssetViewModel image, FullWidthImageProperties props)
     {
         Image = image;
         Caption = props.Caption ?? "";
+        ImageAltText = props.ImageAltText ?? "";
+        Brightness = string.IsNullOrWhiteSpace(props.Brightness) ? "100" : props.Brightness;
     }
 }

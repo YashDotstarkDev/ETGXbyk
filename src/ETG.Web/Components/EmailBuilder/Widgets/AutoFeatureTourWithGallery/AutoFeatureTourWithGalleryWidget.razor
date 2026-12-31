@@ -7,15 +7,16 @@
     <table align="center" width="100%" border="0"
            cellspacing="0" cellpadding="0"
            bgcolor="#333333"
-           style="background-color:#333333;">
+           class="em_full_wrap aftg-wrap"
+           style="width:100%; table-layout:fixed; background-color:#333333; -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%;">
         <tbody>
             <tr>
-                <td align="center" valign="top"
-                    style="padding:35px 24px;">
+                <td class="aftg-gutter" align="center" valign="top"
+                    style="padding:50px 24px;">
                     <table align="center" width="540" border="0"
                            cellspacing="0" cellpadding="0"
-                           class="em_wrapper"
-                           style="width:540px;max-width:540px;margin:0 auto;">
+                           class="em_wrapper aftg-shell"
+                           style="width:100%; max-width:600px; margin:0 auto; table-layout:fixed;">
                         <tbody>
                             <!-- Configured heading -->
                             @if (!string.IsNullOrWhiteSpace(Model.heading))
@@ -39,18 +40,18 @@
                                             <a href="@Model.EnquiryUrl"
                                                target="_blank"
                                                style="text-decoration:none;">
-                                                <img src="@Model.ImageUrl"
+                                                <img class="aftg-hero" src="@Model.ImageUrl"
                                                      alt="@Model.ImageAlt"
                                                      width="540" border="0"
-                                                     style="display:block;width:100%;max-width:540px;height:auto;margin:0 auto; border-radius:12px;" />
+                                                     style="display:block;width:100%;max-width:600px;height:auto;margin:0 auto; border-radius:12px;" />
                                             </a>
                                         }
                                         else
                                         {
-                                            <img src="@Model.ImageUrl"
+                                            <img class="aftg-hero" src="@Model.ImageUrl"
                                                  alt="@Model.ImageAlt"
                                                  width="540" border="0"
-                                                 style="display:block;width:100%;max-width:540px;height:auto;margin:0 auto; border-radius:12px;" />
+                                                 style="display:block;width:100%;max-width:600px;height:auto;margin:0 auto; border-radius:12px;" />
                                         }
                                     </td>
                                 </tr>
@@ -70,7 +71,7 @@
                                                         <img src="@galleryImg"
                                                              alt=""
                                                              width="174" border="0"
-                                                             style="display:block;width:100%;max-width:174px;height:auto;border-radius:12px;" />
+                                                             style="display:block;width:100%;max-width:200px;height:auto;border-radius:12px;" />
                                                     </td>
                                                 }
                                             </tr>
@@ -87,10 +88,10 @@
                                 </td>
                             </tr>
 
-                            <!-- Meta Line: Duration + Inclusions Icons (Left) & Travel Styles (Right) -->
-                            <tr>
+                            <!-- Meta Line: Desktop (Side-by-side) -->
+                            <tr class="aftg-desktop">
                                 <td align="left" valign="middle" style="padding-bottom:12px;">
-                                    <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                                    <table width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%;">
                                         <tr>
                                             <!-- Duration & Inclusion Icons -->
                                             <td align="left" valign="middle">
@@ -98,7 +99,7 @@
                                                     <tr>
                                                         @if (!string.IsNullOrWhiteSpace(Model.DurationLabel))
                                                         {
-                                                            <td align="left" valign="middle" style="font-family:Arial,sans-serif;font-size:13px;line-height:17px;color:#ffffff;">
+                                                            <td align="left" valign="middle" style="font-family:Arial,sans-serif;font-size:13px;line-height:17px;color:#ffffff;white-space:nowrap;">
                                                                 @Model.DurationLabel
                                                             </td>
                                                             @if (!string.IsNullOrWhiteSpace(Model.TourPriceInclusions))
@@ -134,7 +135,7 @@
                                             <!-- Travel Styles & Experiences (Right) -->
                                             @if (Model.Tags is { Count: > 0 })
                                             {
-                                                <td align="right" valign="middle">
+                                                <td align="right" valign="middle" style="padding-left:12px;">
                                                     <table align="right" border="0" cellspacing="0" cellpadding="0">
                                                         <tr>
                                                             @for (var i = 0; i < Model.Tags.Count; i++)
@@ -159,6 +160,81 @@
                                                 </td>
                                             }
                                         </tr>
+                                    </table>
+                                </td>
+                            </tr>
+
+                            <!-- Meta Line: Mobile (Stacked so icons and tags never collide) -->
+                            <tr class="aftg-mobile" style="display:none; mso-hide:all;">
+                                <td align="left" valign="top" style="padding-bottom:12px;">
+                                    <table width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%;">
+                                        <tr>
+                                            <td align="left" valign="middle">
+                                                <table align="left" border="0" cellspacing="0" cellpadding="0">
+                                                    <tr>
+                                                        @if (!string.IsNullOrWhiteSpace(Model.DurationLabel))
+                                                        {
+                                                            <td class="aftg-meta-text" align="left" valign="middle" style="font-family:Arial,sans-serif;font-size:13px;line-height:17px;color:#ffffff;white-space:nowrap;">
+                                                                @Model.DurationLabel
+                                                            </td>
+                                                            @if (!string.IsNullOrWhiteSpace(Model.TourPriceInclusions))
+                                                            {
+                                                                <td align="left" valign="top" width="9" style="width:9px;font-size:0px;line-height:0px;"><img src="https://www.entiretravel.com.au/edm/images/spacer.gif" alt="" border="0" height="1" width="1" style="display:block;" /></td>
+                                                                <td align="left" valign="middle" style="font-family:Arial,sans-serif;font-size:13px;line-height:17px;color:#CA568E;">|</td>
+                                                            }
+                                                        }
+                                                        @if (Model.TourPriceInclusions.Contains("Flights", StringComparison.OrdinalIgnoreCase))
+                                                        {
+                                                            <td align="left" valign="top" width="9" style="width:9px;font-size:0px;line-height:0px;"><img src="https://www.entiretravel.com.au/edm/images/spacer.gif" alt="" border="0" height="1" width="1" style="display:block;" /></td>
+                                                            <td align="center" valign="middle" style="font-size:0px;line-height:0px;"><img src="https://www.entiretravel.com.au/edm/images/icon1.png" alt="Flights" border="0" width="15" style="max-width:15px;display:block;" /></td>
+                                                        }
+                                                        @if (Model.TourPriceInclusions.Contains("Accommodation", StringComparison.OrdinalIgnoreCase))
+                                                        {
+                                                            <td align="left" valign="top" width="9" style="width:9px;font-size:0px;line-height:0px;"><img src="https://www.entiretravel.com.au/edm/images/spacer.gif" alt="" border="0" height="1" width="1" style="display:block;" /></td>
+                                                            <td align="center" valign="middle" style="font-size:0px;line-height:0px;"><img src="https://www.entiretravel.com.au/edm/images/icon2.png" alt="Accommodation" border="0" width="16" style="max-width:16px;display:block;" /></td>
+                                                        }
+                                                        @if (Model.TourPriceInclusions.Contains("Meals", StringComparison.OrdinalIgnoreCase))
+                                                        {
+                                                            <td align="left" valign="top" width="9" style="width:9px;font-size:0px;line-height:0px;"><img src="https://www.entiretravel.com.au/edm/images/spacer.gif" alt="" border="0" height="1" width="1" style="display:block;" /></td>
+                                                            <td align="center" valign="middle" style="font-size:0px;line-height:0px;"><img src="https://www.entiretravel.com.au/edm/images/icon3.png" alt="Meals" border="0" width="11" style="max-width:11px;display:block;" /></td>
+                                                        }
+                                                        @if (Model.TourPriceInclusions.Contains("Transfer", StringComparison.OrdinalIgnoreCase))
+                                                        {
+                                                            <td align="left" valign="top" width="9" style="width:9px;font-size:0px;line-height:0px;"><img src="https://www.entiretravel.com.au/edm/images/spacer.gif" alt="" border="0" height="1" width="1" style="display:block;" /></td>
+                                                            <td align="center" valign="middle" style="font-size:0px;line-height:0px;"><img src="https://www.entiretravel.com.au/edm/images/icon4.png" alt="Transfer" border="0" width="13" style="max-width:13px;display:block;" /></td>
+                                                        }
+                                                    </tr>
+                                                </table>
+                                            </td>
+                                        </tr>
+                                        @if (Model.Tags is { Count: > 0 })
+                                        {
+                                            <tr>
+                                                <td align="left" valign="middle" style="padding-top:8px;">
+                                                    <table align="left" border="0" cellspacing="0" cellpadding="0">
+                                                        <tr>
+                                                            @for (var i = 0; i < Model.Tags.Count; i++)
+                                                            {
+                                                                var tag = Model.Tags[i];
+                                                                if (i > 0)
+                                                                {
+                                                                    <td class="aftg-meta-text" align="center" valign="middle" style="font-family:Arial,sans-serif;font-size:12px;color:#cccccc;padding:0 8px;">|</td>
+                                                                }
+                                                                if (!string.IsNullOrWhiteSpace(tag.IconUrl))
+                                                                {
+                                                                    <td align="center" valign="middle" style="padding-right:4px;">
+                                                                        <img src="@tag.IconUrl" alt="" width="14" height="14" border="0" style="display:block;width:14px;height:14px;" />
+                                                                    </td>
+                                                                }
+                                                                <td class="aftg-meta-text" align="left" valign="middle" style="font-family:Arial,sans-serif;font-size:12px;line-height:16px;color:#cccccc;">
+                                                                    @tag.Name
+                                                                </td>
+                                                            }
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                        }
                                     </table>
                                 </td>
                             </tr>
@@ -207,44 +283,39 @@
                                 </tr>
                             }
 
-                            <!-- Pricing & CTA Row -->
-                            <tr>
-                                <td align="left" valign="middle" style="padding-top:10px;">
-                                    <table width="100%" border="0" cellspacing="0" cellpadding="0">
-                                        <tr>
-                                            <!-- Price -->
-                                            <td align="left" valign="middle" style="font-family:Arial,sans-serif;font-size:14px;line-height:22px;color:#cccccc;">
-                                                @if (!string.IsNullOrWhiteSpace(Model.CurrentPrice))
-                                                {
-                                                    <span>From </span><strong style="font-size:20px;line-height:24px;color:#ffffff;">@Model.Currency@Model.CurrentPrice</strong>
-                                                    @if (!string.IsNullOrWhiteSpace(Model.PriceTypeLabel))
-                                                    {
-                                                        <span style="padding-left:5px;">@Model.PriceTypeLabel</span>
-                                                    }
-                                                }
-                                            </td>
+                            <!-- Pricing -->
+                            @if (!string.IsNullOrWhiteSpace(Model.CurrentPrice))
+                            {
+                                <tr>
+                                    <td align="left" valign="middle" style="padding-top:10px; font-family:Arial,sans-serif;font-size:14px;line-height:22px;color:#cccccc;">
+                                        <span>From </span><strong style="font-size:20px;line-height:24px;color:#ffffff;">@Model.Currency@Model.CurrentPrice</strong>
+                                        @if (!string.IsNullOrWhiteSpace(Model.PriceTypeLabel))
+                                        {
+                                            <div style="padding-left:5px;">@Model.PriceTypeLabel</div>
+                                        }
+                                    </td>
+                                </tr>
+                            }
 
-                                            <!-- CTA Button -->
-                                            @if (!string.IsNullOrWhiteSpace(Model.EnquiryUrl) && !string.IsNullOrWhiteSpace(Model.ctaCopy))
-                                            {
-                                                <td align="right" valign="middle">
-                                                    <table align="right" border="0" cellspacing="0" cellpadding="0" style="border-collapse: collapse;">
-                                                        <tr>
-                                                            <td align="center" bgcolor="#CA568E" style="background-color:#CA568E;border-radius:12px;padding:10px 24px;">
-                                                                <a href="@Model.EnquiryUrl"
-                                                                   target="_blank"
-                                                                   style="font-family:Arial,sans-serif;font-size:13px;line-height:18px;font-weight:bold;color:#ffffff;text-decoration:none;text-transform:uppercase;display:block;">
-                                                                    @Model.ctaCopy
-                                                                </a>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
+                            <!-- CTA Button (Next line on both desktop and mobile) -->
+                            @if (!string.IsNullOrWhiteSpace(Model.EnquiryUrl) && !string.IsNullOrWhiteSpace(Model.ctaCopy))
+                            {
+                                <tr>
+                                    <td align="left" valign="top" style="padding-top:16px;">
+                                        <table align="left" border="0" cellspacing="0" cellpadding="0" style="border-collapse:separate;">
+                                            <tr>
+                                                <td align="center" bgcolor="#CA568E" style="background-color:#CA568E;border-radius:12px;padding:10px 24px;">
+                                                    <a href="@Model.EnquiryUrl"
+                                                       target="_blank"
+                                                       style="font-family:Arial,sans-serif;font-size:13px;line-height:18px;font-weight:bold;color:#ffffff;text-decoration:none;text-transform:uppercase;display:block;white-space:nowrap;">
+                                                        @Model.ctaCopy
+                                                    </a>
                                                 </td>
-                                            }
-                                        </tr>
-                                    </table>
-                                </td>
-                            </tr>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            }
                         </tbody>
                     </table>
                 </td>

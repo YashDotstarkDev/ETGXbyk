@@ -1,73 +1,163 @@
-﻿@namespace ETG.Web.Components.EmailBuilder.Widgets.FeaturedBlog
+@namespace ETG.Web.Components.EmailBuilder.Widgets.FeaturedBlog
 @using Microsoft.AspNetCore.Components
 
-        <tr>
-          <td align="center" valign="top"><table align="center" width="800" border="0" cellspacing="0" cellpadding="0" style="width: 800px;" class="em_wrapper">
-              <tbody>
-                <tr>
-                  <td align="center" valign="top" style="padding: 0px 130px;" class="em_aside24"><table width="100%" border="0" cellspacing="0" cellpadding="0" align="center" style="border-collapse:separate;">
-                      <tbody>
-                        @if (!string.IsNullOrWhiteSpace(Model.MainHeading))
-                        {
-                        <tr>
-                          <td align="left" valign="top" class="em_defaultlink" style="font-family: Plus Jakarta Sans,sans-serif; font-size: 23px; line-height:25px; font-weight: 800; color: #333333; text-transform: uppercase; padding-bottom: 27px;">@Model.MainHeading</td>
-                        </tr>
-                        }
-                        @if (!string.IsNullOrWhiteSpace(Model.Image))
-                        {
-                        <tr>
-                          <td align="center" valign="top" class="em_full_img"><img src="@Model.Image" width="540" alt="" border="0" style="display: block; max-width: 540px; border-radius: 12px 12px 0px 0px;"/></td>
-                        </tr>
-                        }
-                        <tr>
-                          <td align="center" valign="top" bgcolor="#ffffff" style="border-left: 1px solid #E4E4E4; border-right:1px solid #E4E4E4; padding: 0px 20px; border-bottom: 1px solid #E4E4E4; @(string.IsNullOrWhiteSpace(Model.Image) ? "border-top: 1px solid #E4E4E4; border-radius: 8px;" : "border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;")"><table align="center" width="100%" border="0" cellspacing="0" cellpadding="0">
-                              <tbody>
-                                <tr>
-                                  <td height="20" style="height: 20px; line-height: 0px; font-size: 0px;">&nbsp;</td>
-                                </tr>
-                                @if (!string.IsNullOrWhiteSpace(Model.SubTitle))
-                                {
-                                <tr>
-                                  <td align="left" valign="middle" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 12px; text-transform: uppercase; line-height: 24px; color: #333333; padding-bottom: 6px; font-weight: 400; letter-spacing: 0.1px;"><span style="font-weight: bold; ">@Model.SubTitle</span></td>
-                                </tr>
-                                }
-                                <tr>
-                                  <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 18px; line-height: 26px; font-weight: bold; color: #CA568E; padding-bottom:20px;">@Model.Title</td>
-                                </tr>
-                                @if (!string.IsNullOrWhiteSpace(Model.Description))
-                                {
-                                <tr>
-                                  <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 14px; line-height: 24px; color: #333333; padding-bottom: 19px;">@Model.Description</td>
-                                </tr>
-                                }
-                                <tr>
-                                  <td align="left" valign="top"><table align="left" width="127" border="0" cellspacing="0" cellpadding="0" style="width: 127px; border-collapse: separate;">
-                                      <tr>
-                                      @if (!string.IsNullOrWhiteSpace(Model.CTALabel) && !string.IsNullOrWhiteSpace(Model.CTAUrl)){
-                                    <td align="center" valign="top" style="border: 2px solid #CA568E; border-radius: 12px;">
-                                      <table border="0" cellspacing="0" cellpadding="0">
-                                      <tbody>
-                                           <tr>
-                                              <td class="em_defult em_dm_txt_white" align="center" valign="middle" height="45" style="font-size: 14px; font-family: Arial, sans-serif; font-weight:bold; color: #CA568E; height:45px; text-transform: uppercase;"><a href="@Model.CTAUrl" target="_blank" style="text-decoration:none; color:#CA568E; line-height:45px; display:block;">@Model.CTALabel</a></td>
-                                            </tr>
-                                      </tbody>
-                                      </table>
-                                              </td> }
-                                      </tr>
-                                    </table></td>
-                                </tr>
-                                <tr>
-                                  <td height="40" style="height: 40px; line-height: 0px; font-size: 0px;">&nbsp;</td>
-                                </tr>
-                              </tbody>
-                            </table></td>
-                        </tr>
-                        <tr>
-                          <td height="20" style="height:20px; line-height: 0px; font-size: 0px;">&nbsp;</td>
-                        </tr>
-                      </tbody>
-                    </table></td>
-                </tr>
-              </tbody>
-            </table></td>
-        </tr>
+@{
+    var hasHeading = !string.IsNullOrWhiteSpace(Model.MainHeading);
+    var hasImage = !string.IsNullOrWhiteSpace(Model.Image);
+    var hasSubtitle = !string.IsNullOrWhiteSpace(Model.SubTitle);
+    var hasTitle = !string.IsNullOrWhiteSpace(Model.Title);
+    var hasDescription = !string.IsNullOrWhiteSpace(Model.Description);
+    var hasCta = !string.IsNullOrWhiteSpace(Model.CTALabel)
+        && !string.IsNullOrWhiteSpace(Model.CTAUrl);
+    var hasBody = hasSubtitle || hasTitle || hasDescription || hasCta;
+
+    var imageRadiusStyle = hasBody
+        ? "border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 0; border-bottom-left-radius: 0;"
+        : "border-radius: 12px;";
+    var bodyBorder = hasImage
+        ? "border: 1px solid #E4E4E4; border-color: rgba(128, 128, 128, 0.28); border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px;"
+        : "border: 1px solid #E4E4E4; border-color: rgba(128, 128, 128, 0.28); border-radius: 12px;";
+}
+
+@if (hasHeading || hasImage || hasBody)
+{
+    <tr class="fb-wrap">
+        <td class="fb-gutter" align="center" valign="top"
+            style="padding: 24px 0 20px;">
+            <table role="presentation" align="center" width="100%"
+                   border="0" cellspacing="0" cellpadding="0"
+                   style="width: 100%; max-width: 630px; table-layout: fixed;">
+                <tbody>
+                    <tr>
+                        <td width="15" aria-hidden="true"
+                            style="width: 15px; font-size: 0; line-height: 0;">
+                            &nbsp;
+                        </td>
+
+                        <td align="center" valign="top">
+                            <table class="fb-shell" role="presentation" align="center"
+                                   width="100%" border="0" cellspacing="0" cellpadding="0"
+                                   style="width: 100%; max-width: 600px; table-layout: fixed; border-collapse: separate;">
+                                <tbody>
+                                    @if (hasHeading)
+                                    {
+                                        <tr>
+                                            <td class="em_defaultlink fb-heading" align="left" valign="top"
+                                                style="font-family: Plus Jakarta Sans, Arial, sans-serif;
+                                                font-size: 23px; line-height: 25px; font-weight: 800;
+                                                color: #333333; text-transform: uppercase;
+                                                padding-bottom: 27px; overflow-wrap: anywhere;">
+                                                @Model.MainHeading
+                                            </td>
+                                        </tr>
+                                    }
+
+                                    @if (hasImage)
+                                    {
+                                        <tr>
+                                            <td align="center" valign="top"
+                                                style="font-size: 0; line-height: 0;">
+                                                <img src="@Model.Image" width="600" alt="" border="0"
+                                                     style="display: block; width: 100%; max-width: 600px;
+                                                height: auto; @imageRadiusStyle" />
+                                            </td>
+                                        </tr>
+                                    }
+
+                                    @if (hasBody)
+                                    {
+                                        <tr>
+                                            <td class="fb-body" align="left" valign="top" bgcolor="#ffffff"
+                                                style="padding: 20px 20px 40px; @bodyBorder">
+                                                <table role="presentation" width="100%" border="0"
+                                                       cellspacing="0" cellpadding="0"
+                                                       style="width: 100%; table-layout: fixed;">
+                                                    <tbody>
+                                                        @if (hasSubtitle)
+                                                        {
+                                                            <tr>
+                                                                <td class="em_defaultlink" align="left" valign="top"
+                                                                    style="font-family: Arial, sans-serif; font-size: 12px;
+                                                                    line-height: 24px; font-weight: bold;
+                                                                    text-transform: uppercase; color: #333333;
+                                                                    letter-spacing: 0.1px; padding-bottom: 6px;
+                                                                    overflow-wrap: anywhere;">
+                                                                    @Model.SubTitle
+                                                                </td>
+                                                            </tr>
+                                                        }
+
+                                                        @if (hasTitle)
+                                                        {
+                                                            <tr>
+                                                                <td class="em_defaultlink fb-title" align="left" valign="top"
+                                                                    style="font-family: Arial, sans-serif; font-size: 18px;
+                                                                    line-height: 26px; font-weight: bold;
+                                                                    color: #CA568E; padding-bottom: 20px;
+                                                                    overflow-wrap: anywhere;">
+                                                                    @Model.Title
+                                                                </td>
+                                                            </tr>
+                                                        }
+
+                                                        @if (hasDescription)
+                                                        {
+                                                            <tr>
+                                                                <td class="em_defaultlink" align="left" valign="top"
+                                                                    style="font-family: Arial, sans-serif; font-size: 14px;
+                                                                    line-height: 24px; color: #333333;
+                                                                    padding-bottom: 19px; overflow-wrap: anywhere;">
+                                                                    @Model.Description
+                                                                </td>
+                                                            </tr>
+                                                        }
+
+                                                        @if (hasCta)
+                                                        {
+                                                            <tr>
+                                                                <td align="left" valign="top">
+                                                                    <table role="presentation" align="left" border="0"
+                                                                           cellspacing="0" cellpadding="0"
+                                                                           style="max-width: 100%; border-collapse: separate;">
+                                                                        <tbody>
+                                                                            <tr>
+                                                                                <td class="em_defult em_dm_txt_white"
+                                                                                    align="center" valign="middle"
+                                                                                    style="border: 2px solid #CA568E;
+                                                                                    border-radius: 12px;">
+                                                                                    <a href="@Model.CTAUrl" target="_blank"
+                                                                                       style="display: block; padding: 12px 14px;
+                                                                                        font-family: Arial, sans-serif;
+                                                                                        font-size: 14px; line-height: 20px;
+                                                                                        font-weight: bold; color: #CA568E;
+                                                                                        text-transform: uppercase;
+                                                                                        text-decoration: none;
+                                                                                        overflow-wrap: anywhere;">
+                                                                                        @Model.CTALabel
+                                                                                    </a>
+                                                                                </td>
+                                                                            </tr>
+                                                                        </tbody>
+                                                                    </table>
+                                                                </td>
+                                                            </tr>
+                                                        }
+                                                    </tbody>
+                                                </table>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </td>
+
+                        <td width="15" aria-hidden="true"
+                            style="width: 15px; font-size: 0; line-height: 0;">
+                            &nbsp;
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </td>
+    </tr>
+}

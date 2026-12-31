@@ -1,4 +1,5 @@
-﻿@namespace ETG.Web.Components.EmailBuilder.Widgets.AutoFeatureTour_2024
+@namespace ETG.Web.Components.EmailBuilder.Widgets.AutoFeatureTour_2024
+@using ETG.Web.Components.EmailBuilder
 @using Microsoft.AspNetCore.Components
 @using ETG.Web.Components.PageBuilder.Widgets.Products
 @inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
@@ -20,29 +21,38 @@
         ? $"{request.Scheme}://{request.Host}"
         : Configuration["EmailSettings:AssetBaseUrl"]?.TrimEnd('/') ?? "";
 
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-           border="0" bgcolor="#ffffff">
+    var pomBaseUrl = EmailContentRetrieval.SiteBaseUri?.ToString().TrimEnd('/') ?? "";
+    if (pomBaseUrl.Contains("localhost", StringComparison.OrdinalIgnoreCase))
+    {
+        pomBaseUrl = "https://xbyk.staging.entiretravel.com.au";
+    }
+
+    <table align="center" role="presentation" width="100%" cellpadding="0" cellspacing="0"
+           border="0" bgcolor="#ffffff" class="em_full_wrap aft24-wrap"
+           style="width:100%; table-layout:fixed; background-color:#ffffff; -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%;">
         <tbody>
             <tr>
-                <td align="center" style="padding:12px;">
-                    <table role="presentation" width="304" align="center"
+                <td align="center" class="aft24-gutter" style="padding:24px;">
+                    <table role="presentation" width="540" align="center"
                            cellpadding="0" cellspacing="0" border="0"
-                           style="width:100%;max-width:304px;margin:0 auto;font-family:Arial,sans-serif;">
+                           class="em_wrapper aft24-shell"
+                           style="width:100%;max-width:600px;margin:0 auto;font-family:Arial,sans-serif;table-layout:fixed;">
                         <tbody>
                             <tr>
                                 <td>
-                                    <table role="presentation" cellpadding="0"
+                                    <table role="presentation" width="100%" cellpadding="0"
                                            cellspacing="0" border="0" bgcolor="#ffffff"
-                                           style="border:1px solid #eeeeee;border-radius:18px;box-shadow:0 1px 4px rgba(0,0,0,.08); width:396px">
+                                           style="border-collapse:separate;overflow:hidden;border-radius:18px;box-shadow:0 1px 4px rgba(0,0,0,.08); width:100%; table-layout:fixed;">
                                         <tbody>
                                             @if (hasImage)
                                             {
                                                 var heroUrl = Model.ImageUrl.Imgixify(608, 608);
 
                                                 <tr>
-                                                    <td align="right" valign="top" width="302" height="302" bgcolor="#292929"
+                                                    <td align="right" valign="top" width="100%" height="302" bgcolor="#292929"
                                                         background="@heroUrl"
-                                                        style="width:302px;height:302px;background-image:url('@heroUrl');background-size:cover;background-position:center;border-radius:12px 12px 0 0;">
+                                                        class="aft24-hero"
+                                                        style="width:100%;height:302px;background-image:url('@heroUrl');background-size:cover;background-position:center;border-top-left-radius:18px;border-top-right-radius:18px;border-bottom-right-radius:0;border-bottom-left-radius:0;">
                                                         @if (!string.IsNullOrWhiteSpace(Model.CountryName))
                                                         {
                                                             <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="right" style="margin:16px;">
@@ -61,27 +71,44 @@
                                             }
 
                                             <tr>
-                                                <td align="left"
-                                                    style="padding:14px 4px 0 22px;font-family:Arial,sans-serif;font-size:11px;line-height:17px;color:#666666;">
-                                                    <span>PACKAGE CODE: <strong>@tour.TourCode</strong></span>
-
-                                                    @if (!string.IsNullOrWhiteSpace(Model.PromotionName))
-                                                    {
-                                                        <span style="display:inline-block;margin-left:4px;border-radius:12px;background-color:#292929;padding:2px 8px;margin-left:120px;font-size:9px;font-weight:700;text-transform:uppercase;color:#ffffff;">
-                                                            @Model.PromotionName
-                                                        </span>
-                                                    }
+                                                <td align="left" class="aft24-card-pad" style="padding:14px 22px 0;">
+                                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+                                                        <tbody>
+                                                            <tr>
+                                                                <td align="left" valign="middle"
+                                                                    style="font-family:Arial,sans-serif;font-size:11px;line-height:17px;color:#666666;">
+                                                                    <span>PACKAGE CODE: <strong>@tour.TourCode</strong></span>
+                                                                </td>
+                                                                @if (!string.IsNullOrWhiteSpace(Model.PromotionName))
+                                                                {
+                                                                    <td align="right" valign="middle">
+                                                                        <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="right">
+                                                                            <tbody>
+                                                                                <tr>
+                                                                                    <td bgcolor="#292929"
+                                                                                        class="aft24-promo-badge"
+                                                                                        style="background-color:#292929;border-radius:20px;padding:4px 12px;font-family:Arial,sans-serif;font-size:10px;line-height:14px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#ffffff;white-space:nowrap;">
+                                                                                        @Model.PromotionName
+                                                                                    </td>
+                                                                                </tr>
+                                                                            </tbody>
+                                                                        </table>
+                                                                    </td>
+                                                                }
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
                                                 </td>
                                             </tr>
 
                                            
                                             <tr>
-                                                <td align="left" style="padding:26px 22px 24px;">
+                                                <td align="left" class="aft24-card-pad" style="padding:12px 22px 24px;">
                                                     <table role="presentation" width="100%" cellpadding="0"
-                                                           cellspacing="0" border="0">
+                                                           cellspacing="0" border="0" style="width:100%;">
                                                         <tbody>
                                                             <tr>
-                                                                <td style="font-family:Arial,sans-serif;font-size:20px;line-height:26px;font-weight:700;color:#111111;">
+                                                                <td style="font-family:Arial,sans-serif;font-size:20px;line-height:26px;font-weight:700;color:#111111;word-break:break-word;overflow-wrap:break-word;">
                                                                     @tour.Name
                                                                 </td>
                                                             </tr>
@@ -111,34 +138,13 @@
                                                             @if (!string.IsNullOrWhiteSpace(tour.Description))
                                                             {
                                                                 <tr>
-                                                                    <td style="padding-top:16px;font-family:Arial,sans-serif;font-size:14px;line-height:24px;color:#666666;">
+                                                                    <td style="padding-top:16px;font-family:Arial,sans-serif;font-size:14px;line-height:24px;color:#666666;word-break:break-word;overflow-wrap:break-word;">
                                                                         @(@tour.Description)
                                                                     </td>
                                                                 </tr>
                                                             }
-                                                            @if (hasCta)
-                                                            {
-                                                                <tr>
-                                                                    <td align="left" style="padding-top:16px;">
-                                                                        <table role="presentation" cellpadding="0"
-                                                                               cellspacing="0" border="0">
-                                                                            <tbody>
-                                                                                <tr>
-                                                                                    <td align="center" bgcolor="@pink"
-                                                                                        style="border-radius:6px;">
-                                                                                        <a href="@tour.Path" target="_blank"
-                                                                                           style="display:inline-block;padding:10px 24px;font-family:Arial,sans-serif;font-size:13px;line-height:18px;font-weight:700;text-decoration:none;text-transform:uppercase;color:#ffffff;">
-                                                                                            @Model.CTALabel
-                                                                                        </a>
-                                                                                    </td>
-                                                                                </tr>
-                                                                            </tbody>
-                                                                        </table>
-                                                                    </td>
-                                                                </tr>
-                                                            }
                                                             <tr>
-                                                                <td style="padding-top:28px;font-family:Arial,sans-serif;font-size:11px;line-height:16px;letter-spacing:1px;text-transform:uppercase;color:#666666;">
+                                                                <td style="padding-top:20px;font-family:Arial,sans-serif;font-size:11px;line-height:16px;letter-spacing:1px;text-transform:uppercase;color:#666666;">
                                                                     @tour.DaysFromLabel
                                                                     @if (hasCurrentPrice)
                                                                     {
@@ -195,59 +201,85 @@
                                                                 </tr>
                                                             }
 
-                                                            @if (tour.InclusionIcons is { Count: > 0 })
+                                                            @if (tour.InclusionIcons is { Count: > 0 } || hasCta)
                                                             {
                                                                 var firstIcon = true;
 
                                                                 <tr>
                                                                     <td align="left" style="padding-top:16px;">
-                                                                        <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                                                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
                                                                             <tbody>
                                                                                 <tr>
-                                                                                    @foreach (var icon in tour.InclusionIcons)
+                                                                                    <td align="left" valign="middle" class="aft24-icons-cell">
+                                                                                        @if (tour.InclusionIcons is { Count: > 0 })
+                                                                                        {
+                                                                                            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                                                                                                <tbody>
+                                                                                                    <tr>
+                                                                                                        @foreach (var icon in tour.InclusionIcons)
+                                                                                                        {
+                                                                                                            var imagePath = icon?.Label?.Trim().ToLowerInvariant() switch
+                                                                                                            {
+                                                                                                                "flight" or "flights" => $"{pomBaseUrl}/getContentAsset/7ab355a7-eebe-48f8-a075-e8c9a0d22013/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/flight.png?language=en-AU",
+                                                                                                                "accommodation" or "accomodation" or "accomocation"
+                                                                                                                    => $"{pomBaseUrl}/getContentAsset/2f861d72-3c37-400a-b1e1-e18690629e50/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/Accomodation.png?language=en-AU",
+                                                                                                                "meal" or "meals" => $"{pomBaseUrl}/getContentAsset/82001070-5bbb-4a05-8bb3-31bcaf4d74f8/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/meals.png?language=en-AU",
+                                                                                                                "transfer" or "transfers" => $"{pomBaseUrl}/getContentAsset/8070d1e6-133c-4196-906f-42d016532448/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/transfer.png?language=en-AU",
+                                                                                                                _ => null
+                                                                                                            };
+
+                                                                                                            if (imagePath is null)
+                                                                                                            {
+                                                                                                                continue;
+                                                                                                            }
+
+                                                                                                            if (!firstIcon)
+                                                                                                            {
+                                                                                                                <td width="1" valign="middle"
+                                                                                                                    style="width:1px;font-size:0;line-height:0;">
+                                                                                                                    <span aria-hidden="true"
+                                                                                                                          style="display:block;width:1px;height:20px;background-color:@(pink);">&nbsp;</span>
+                                                                                                                </td>
+                                                                                                            }
+
+                                                                                                            <td align="@(firstIcon ? "left" : "center")"
+                                                                                                                valign="middle"
+                                                                                                                style="height:24px;padding:@(firstIcon ? "0 12px 0 0" : "0 12px");font-size:0;line-height:0;color:@(pink);">
+                                                                                                                <img src="@imagePath" alt="@icon?.Label" width="22" border="0"
+                                                                                                                     style="display:inline-block;width:22px;height:auto;vertical-align:middle;" />
+                                                                                                            </td>
+
+                                                                                                            firstIcon = false;
+                                                                                                        }
+                                                                                                    </tr>
+                                                                                                </tbody>
+                                                                                            </table>
+                                                                                        }
+                                                                                    </td>
+                                                                                    @if (hasCta)
                                                                                     {
-                                                                                        var imagePath = icon?.Label?.Trim().ToLowerInvariant() switch
-                                                                                        {
-                                                                                            "flight" or "flights" => $"{baseUrl}/icons/flight.png",
-                                                                                            "accommodation" or "accomodation" or "accomocation"
-                                                                                                => $"{baseUrl}/icons/Accomodation.png",
-                                                                                            "meal" or "meals" => $"{baseUrl}/icons/meals.png",
-                                                                                            "transfer" or "transfers" => $"{baseUrl}/icons/transfer.png",
-                                                                                            _ => null
-                                                                                        };
-
-                                                                                        if (imagePath is null)
-                                                                                        {
-                                                                                            continue;
-                                                                                        }
-
-                                                                                        if (!firstIcon)
-                                                                                        {
-                                                                                            <td width="1" valign="middle"
-                                                                                                style="width:1px;font-size:0;line-height:0;">
-                                                                                                <span aria-hidden="true"
-                                                                                                      style="display:block;width:1px;height:20px;background-color:@(pink);">&nbsp;</span>
-                                                                                            </td>
-                                                                                        }
-
-                                                                                        <td width="@(firstIcon ? 44 : 60)"
-                                                                                            align="@(firstIcon ? "left" : "center")"
-                                                                                            valign="middle"
-                                                                                            style="height:24px;font-size:0;line-height:0;color:@(pink);">
-                                                                                            <img src="@imagePath" alt="" width="24" border="0"
-                                                                                                 style="display:inline-block;width:24px;height:auto;vertical-align:middle;" />
+                                                                                        <td align="right" valign="middle" class="aft24-cta-cell">
+                                                                                            <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="right">
+                                                                                                <tbody>
+                                                                                                    <tr>
+                                                                                                        <td align="center" bgcolor="@pink"
+                                                                                                            style="border-radius:12px;">
+                                                                                                            <a href="@tour.Path" target="_blank"
+                                                                                                               style="display:inline-block;padding:10px 24px;font-family:Arial,sans-serif;font-size:13px;line-height:18px;font-weight:700;text-decoration:none;text-transform:uppercase;color:#ffffff;white-space:nowrap;">
+                                                                                                                @Model.CTALabel
+                                                                                                            </a>
+                                                                                                        </td>
+                                                                                                    </tr>
+                                                                                                </tbody>
+                                                                                            </table>
                                                                                         </td>
-
-                                                                                        firstIcon = false;
                                                                                     }
                                                                                 </tr>
                                                                             </tbody>
                                                                         </table>
                                                                     </td>
                                                                 </tr>
-                                                            }
-
-                                                           
+                                                            }                                                      
                                                         </tbody>
                                                     </table>
                                                 </td>
@@ -261,8 +293,9 @@
                             {
                                 <tr>
                                     <td align="center" style="padding-top:12px;">
-                                        <img src="@Model.TimerUrl" alt="Offer countdown" width="304" border="0"
-                                             style="display:block;width:100%;max-width:304px;height:auto;" />
+                                        <img src="@Model.TimerUrl" alt="Offer countdown" width="540" border="0"
+                                             class="aft24-timer"
+                                             style="display:block;width:100%;max-width:540px;height:auto;" />
                                     </td>
                                 </tr>
                             }

@@ -35,7 +35,7 @@
         string slug = View.SlugHelper.GenerateSlug($"related-blogs-{Model.Heading}");
         <div class="mb-4">
             <h3 id="@slug" class="mb-0">
-                @Model.Heading
+                @Html.Raw(Model.Heading)
                 <a title="Navigate to this heading"
                    aria-label="Navigate to this heading"
                    class="heading-link"
@@ -64,11 +64,14 @@
                            tabindex="-1"
                            aria-hidden="true"
                            class="related-blogs-widget__img-link d-block overflow-hidden">
-                            <img src="@imageUrl"
-                                 alt="@post.TeaserImage.LegacyMediaFileTitle"
-                                 class="card-img-top object-fit-cover related-blogs-widget__img"
-                                 style="max-height: 210px; width: 100%;"
-                                 loading="lazy">
+                            <picture>
+                                <source media="(max-width: 767px)" srcset="@post.TeaserImage.ImgixMobileSrcset(380, 214, 440)" />
+                                <img src="@imageUrl"
+                                     alt="@post.TeaserImage.LegacyMediaFileTitle"
+                                     class="card-img-top object-fit-cover related-blogs-widget__img"
+                                     style="max-height: 210px; width: 100%; filter:brightness(@(Model.Brightness)%);"
+                                     loading="lazy">
+                            </picture>
                         </a>
                     }
 

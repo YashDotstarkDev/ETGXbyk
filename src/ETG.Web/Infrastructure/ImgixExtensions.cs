@@ -192,6 +192,11 @@ public static class ImgixExtensions
         // Add cs=origin to preserve original color profile and prevent color changes during compression
         sb.Append("&cs=origin");
 
+        if (string.IsNullOrWhiteSpace(existingQuery) || !existingQuery.Contains("q=", StringComparison.OrdinalIgnoreCase))
+        {
+            sb.Append("&q=75");
+        }
+
         if (width > 0)
         {
             sb.Append("&w=").Append(width);
@@ -348,4 +353,60 @@ public static class ImgixExtensions
         string auto = "format,compress",
         string crop = "") =>
         asset?.Url.ImgixSrcset(width, height, dprs, fit, auto, crop) ?? string.Empty;
+
+    /// <summary>
+    /// Generates a 1x/2x/3x DPR srcset for mobile viewports, scaling up small base dimensions
+    /// to at least <paramref name="minMobileWidth"/> while preserving the original aspect ratio.
+    /// </summary>
+    public static string ImgixMobileSrcset(
+        this string? url,
+        int width,
+        int height = 0,
+        int minMobileWidth = 420,
+        string fit = "crop",
+        string auto = "format,compress",
+        string crop = "")
+    {
+        if (width > 0 && width < minMobileWidth)
+        {
+            var scale = (double)minMobileWidth / width;
+            width = minMobileWidth;
+            if (height > 0)
+            {
+                height = (int)Math.Round(height * scale);
+            }
+        }
+
+        return url.ImgixSrcset(width, height, [1, 2, 3], fit, auto, crop);
+    }
+
+    public static string ImgixMobileSrcset(
+        this MediaFile? mediaFile,
+        int width,
+        int height = 0,
+        int minMobileWidth = 420,
+        string fit = "crop",
+        string auto = "format,compress",
+        string crop = "") =>
+        mediaFile?.LegacyMediaFileAsset?.Url.ImgixMobileSrcset(width, height, minMobileWidth, fit, auto, crop) ?? string.Empty;
+
+    public static string ImgixMobileSrcset(
+        this ImageAssetViewModel? imageVm,
+        int width,
+        int height = 0,
+        int minMobileWidth = 420,
+        string fit = "crop",
+        string auto = "format,compress",
+        string crop = "") =>
+        imageVm?.LegacyMediaFileAsset?.Url.ImgixMobileSrcset(width, height, minMobileWidth, fit, auto, crop) ?? string.Empty;
+
+    public static string ImgixMobileSrcset(
+        this ContentItemAsset? asset,
+        int width,
+        int height = 0,
+        int minMobileWidth = 420,
+        string fit = "crop",
+        string auto = "format,compress",
+        string crop = "") =>
+        asset?.Url.ImgixMobileSrcset(width, height, minMobileWidth, fit, auto, crop) ?? string.Empty;
 }

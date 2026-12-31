@@ -103,14 +103,17 @@ public class FeaturedTilesWidget(
             var ctaUrl = await GetCtaUrl(tile, languageName, hydratedItems);
 
             return new ImageTileViewModel(
-                tile.Caption ?? string.Empty,
-                tile.SubCaption ?? string.Empty,
-                imageUrl,
-                ctaUrl,
-                tile.TextUrl?? string.Empty,
-                tile.CtaLabel ?? string.Empty,
-                tile.CardTag ?? string.Empty,
-                tile.Dimensions ?? string.Empty);
+             tile.Caption ?? string.Empty,
+             tile.SubCaption ?? string.Empty,
+             imageUrl,
+             !string.IsNullOrWhiteSpace(tile.ImageAltText)
+                 ? tile.ImageAltText.Trim()
+                 : tile.Caption ?? string.Empty,
+             ctaUrl,
+             tile.TextUrl ?? string.Empty,
+             tile.CtaLabel ?? string.Empty,
+             tile.CardTag ?? string.Empty,
+             tile.Dimensions ?? string.Empty);
         });
 
         var resolvedTiles = await Task.WhenAll(tileTasks);
@@ -325,6 +328,12 @@ public class FeaturedTilesWidgetProperties : BaseWidgetProperties
         ExplanationText = "Optional HTML anchor ID.",
         Order = 6)]
     public string SectionId { get; set; } = string.Empty;
+
+    [TextInputComponent(
+        Label = "Image Brightness",
+        ExplanationText = "For adjustment of Images Brightness Enter A value between 0-100",
+        Order = 7)]
+    public string Brightness { get; set; } = "50";
 }
 
 public class ImageTileViewModel
@@ -332,6 +341,7 @@ public class ImageTileViewModel
     public string Caption { get; }
     public string SubCaption { get; }
     public string ImageUrl { get; }
+    public string ImageAltText { get; }
     public string CtaUrl { get; }
     public string TextUrl { get; }
 
@@ -346,6 +356,7 @@ public class ImageTileViewModel
         string caption,
         string subCaption,
         string imageUrl,
+        string imageAltText,
         string ctaUrl,
         string textUrl,
         string ctaLabel,
@@ -355,6 +366,7 @@ public class ImageTileViewModel
         Caption = caption;
         SubCaption = subCaption;
         ImageUrl = imageUrl;
+        ImageAltText = imageAltText;
         CtaUrl = ctaUrl;
         TextUrl = textUrl;
         CtaLabel = ctaLabel;
@@ -373,7 +385,9 @@ public class FeaturedTilesWidgetViewModel : BaseWidgetViewModel
     public string SectionId { get; }
     public DisplayLayoutOptions DisplayLayout { get; }
 
-    public bool DiffBackground { get; set; } 
+    public bool DiffBackground { get; set; }
+
+    public string Brightness { get; set; }
     public TileTypeOptions TileType { get; }
     public IReadOnlyList<ImageTileViewModel> Tiles { get; }
 
@@ -390,6 +404,7 @@ public class FeaturedTilesWidgetViewModel : BaseWidgetViewModel
         SectionId = props.SectionId;
         DisplayLayout = props.DisplayLayoutParsed;
         DiffBackground = props.DiffBackground;
+        Brightness  = props.Brightness;
         TileType = props.TileTypeParsed;
         Tiles = tiles;
     }

@@ -14,53 +14,13 @@
     var algoliaSearchKey = Configuration["CMSAlgoliaSearch:SearchKey"] ?? "";
     var algoliaIndex = Configuration["CMSAlgoliaSearch:IndexArticle"] ?? "Article";
 
-    var schema = landing.JsonSchema ?? "";
-    var schemaPattern = @"<script\b[^>]*>([\s\S]*?)</script\s*>";
-    var schemaOptions = System.Text.RegularExpressions.RegexOptions.IgnoreCase;
-
-    var schemaBlocks = System.Text.RegularExpressions.Regex
-        .Matches(schema, schemaPattern, schemaOptions)
-        .Cast<System.Text.RegularExpressions.Match>()
-        .Select(m => m.Groups[1].Value)
-        .Append(System.Text.RegularExpressions.Regex.Replace(schema, schemaPattern, "", schemaOptions))
-        .Where(b => !string.IsNullOrWhiteSpace(b))
-        .ToList();
     // Collect featured article URLs so JS can exclude them from Algolia grid
     var featuredUrls = string.Join(",", landing.Articles.Select(a => a.LinkPath?.Trim('/') ?? "").Where(u => !string.IsNullOrEmpty(u)));
-}
 
-@* Custom CMS JsonSchema if present *@
-@foreach (var block in schemaBlocks)
-{
-    string? json = null;
-
-    try
-    {
-        using var doc = System.Text.Json.JsonDocument.Parse(block);
-
-        if (doc.RootElement.ValueKind is
-            System.Text.Json.JsonValueKind.Object or
-            System.Text.Json.JsonValueKind.Array)
-        {
-            json = System.Text.Json.JsonSerializer.Serialize(
-                doc.RootElement,
-                new System.Text.Json.JsonSerializerOptions
-                {
-                    WriteIndented = true
-                });
-        }
-    }
-    catch (System.Text.Json.JsonException)
-    {
-        json = block.Trim();
-    }
-
-    if (!string.IsNullOrWhiteSpace(json))
-    {
-        <script type="application/ld+json">
-            @Html.Raw(json)
-        </script>
-    }
+    ETG.Web.JsonLd.JsonLdGraphHelper.SetPageMeta(
+        Context,
+        primaryImageUrl: !string.IsNullOrWhiteSpace(landing.HeroImageUrl) ? landing.HeroImageUrl.Imgixify() : null,
+        pageType: "CollectionPage");
 }
 
 <!-- PERFORMANCE: Preconnect resource hints for Algolia & jsDelivr CDNs -->
@@ -112,7 +72,7 @@
                                 <div class="blog-list-card h-100 p-0 d-flex flex-column overflow-hidden bg-lightgray">
                                     @if (!string.IsNullOrWhiteSpace(leftImg))
                                     {
-                                        <img src="@leftImg" srcset="@leftSrcset" width="640" height="360" loading="lazy" class="blog-list-img m-0" style="aspect-ratio: 16/9; object-fit: cover; width: 100%; border-radius: 0;" alt="@featuredLeft.Title">
+                                        <img src="@leftImg" srcset="@leftSrcset" width="640" height="360" loading="lazy" class="blog-list-img m-0" style="aspect-ratio: 16/9; object-fit: cover; width: 100%; border-radius: 0;" alt="@featuredLeft.HeroImageAltTag">
                                     }
                                     else
                                     {
@@ -127,7 +87,7 @@
                                         }
                                         <h3 class="blog-list-title fs-4 mb-2 mt-1 fw-bold text-dark" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">@featuredLeft.Title</h3>
                                         <p class="text-muted small mb-3" style="line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;">@featuredLeft.Summary</p>
-                                        <a href="@featuredLeft.LinkPath" class="text-pink fw-bold text-decoration-none mt-auto" style="font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase;">Read full article &rarr;</a>
+                                        <a href="@featuredLeft.LinkPath" class="text-pink fw-bold text-decoration-none mt-auto" style="font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase;">Read full blog &rarr;</a>
                                     </div>
                                 </div>
                             </div>
@@ -146,7 +106,7 @@
                                         <div class="col-12 col-md-5">
                                             @if (!string.IsNullOrWhiteSpace(topImg))
                                             {
-                                                <img src="@topImg" srcset="@topSrcset" width="300" height="200" loading="lazy" class="blog-list-img w-100 h-100 m-0" style="object-fit: cover; border-radius: 0;" alt="@featuredRightTop.Title">
+                                                <img src="@topImg" srcset="@topSrcset" width="300" height="200" loading="lazy" class="blog-list-img w-100 h-100 m-0" style="object-fit: cover; border-radius: 0;" alt="@featuredRightTop.HeroImageAltTag">
                                             }
                                             else
                                             {
@@ -162,7 +122,7 @@
                                             }
                                             <h3 class="blog-list-title fs-5 fw-bold text-dark mt-1 mb-2" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">@featuredRightTop.Title</h3>
                                             <p class="text-muted small mb-3" style="line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">@featuredRightTop.Summary</p>
-                                            <a href="@featuredRightTop.LinkPath" class="text-pink fw-bold text-decoration-none mt-auto" style="font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase;">Read full article &rarr;</a>
+                                            <a href="@featuredRightTop.LinkPath" class="text-pink fw-bold text-decoration-none mt-auto" style="font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase;">Read full blog &rarr;</a>
                                         </div>
                                     </div>
                                 </div>
@@ -178,7 +138,7 @@
                                         <div class="col-12 col-md-5">
                                             @if (!string.IsNullOrWhiteSpace(botImg))
                                             {
-                                                <img src="@botImg" srcset="@botSrcset" width="300" height="200" loading="lazy" class="blog-list-img w-100 h-100 m-0" style="object-fit: cover; border-radius: 0;" alt="@featuredRightBottom.Title">
+                                                <img src="@botImg" srcset="@botSrcset" width="300" height="200" loading="lazy" class="blog-list-img w-100 h-100 m-0" style="object-fit: cover; border-radius: 0;" alt="@featuredRightBottom.HeroImageAltTag">
                                             }
                                             else
                                             {
@@ -194,7 +154,7 @@
                                             }
                                             <h3 class="blog-list-title fs-5 fw-bold text-dark mt-1 mb-2" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">@featuredRightBottom.Title</h3>
                                             <p class="text-muted small mb-3" style="line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">@featuredRightBottom.Summary</p>
-                                            <a href="@featuredRightBottom.LinkPath" class="text-pink fw-bold text-decoration-none mt-auto" style="font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase;">Read full article &rarr;</a>
+                                            <a href="@featuredRightBottom.LinkPath" class="text-pink fw-bold text-decoration-none mt-auto" style="font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase;">Read full blog &rarr;</a>
                                         </div>
                                     </div>
                                 </div>
@@ -293,6 +253,7 @@
     </div>
 </div>
 
+<vc:sticky-bar />
 
 @section Scripts
 {

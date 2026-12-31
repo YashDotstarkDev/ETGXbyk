@@ -7,92 +7,39 @@
     Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = post.Title;
 
-    var currentUrl = $"https://www.entiretravel.com.au{Context.Request.Path.Value}";
+    var baseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    var currentUrl = $"{baseUrl}{Context.Request.Path.Value}";
+    var articleId = $"{currentUrl}#article";
     var heroImg = !string.IsNullOrEmpty(post.HeroImageUrl) ? post.HeroImageUrl.Imgixify() : "";
-    var authorName = !string.IsNullOrEmpty(post.AuthorName) ? post.AuthorName : "Entire Travel Group";
     var modifiedDate = !string.IsNullOrEmpty(post.ModifiedDateIso) ? post.ModifiedDateIso : post.PublishDateIso;
+
+    ETG.Web.JsonLd.JsonLdGraphHelper.SetPageMeta(
+        Context,
+        primaryImageUrl: !string.IsNullOrEmpty(heroImg) ? heroImg : null,
+        mainEntityId: articleId);
+
+    object authorNode = !string.IsNullOrWhiteSpace(post.AuthorName) &&
+        !string.Equals(post.AuthorName.Trim(), "Entire Travel Group", StringComparison.OrdinalIgnoreCase)
+        ? new Dictionary<string, string> { ["@type"] = "Person", ["name"] = post.AuthorName.Trim() }
+        : new Dictionary<string, string> { ["@id"] = $"{baseUrl}/#organization" };
 
     var blogPostingSchema = new Dictionary<string, object?>
     {
-        ["@context"] = "https://schema.org",
         ["@type"] = "BlogPosting",
+        ["@id"] = articleId,
         ["headline"] = post.Title,
-        ["url"] = currentUrl,
         ["description"] = post.Summary,
         ["image"] = heroImg,
         ["datePublished"] = post.PublishDateIso,
         ["dateModified"] = modifiedDate,
-        ["mainEntityOfPage"] = new Dictionary<string, string>
-        {
-            ["@type"] = "WebPage",
-            ["@id"] = currentUrl
-        },
-        ["author"] = new Dictionary<string, string>
-        {
-            ["@type"] = "Person",
-            ["name"] = authorName
-        },
-        ["publisher"] = new Dictionary<string, object>
-        {
-            ["@type"] = "Organization",
-            ["name"] = "Entire Travel Group Pty Ltd",
-            ["logo"] = new Dictionary<string, string>
-            {
-                ["@type"] = "ImageObject",
-                ["url"] = "https://www.entiretravel.com.au/icons/apple-touch-icon.png"
-            }
-        }
+        ["author"] = authorNode,
+        ["publisher"] = new Dictionary<string, string> { ["@id"] = $"{baseUrl}/#organization" },
+        ["mainEntityOfPage"] = new Dictionary<string, string> { ["@id"] = $"{currentUrl}#webpage" },
+        ["inLanguage"] = "en-AU"
     };
 
-    var schema = post.JsonSchema ?? "";
-    var pattern = @"<script\b[^>]*>([\s\S]*?)</script\s*>";
-    var options = System.Text.RegularExpressions.RegexOptions.IgnoreCase;
-
-    var blocks = System.Text.RegularExpressions.Regex
-        .Matches(schema, pattern, options)
-        .Cast<System.Text.RegularExpressions.Match>()
-        .Select(m => m.Groups[1].Value)
-        .Append(System.Text.RegularExpressions.Regex.Replace(schema, pattern, "", options))
-        .Where(b => !string.IsNullOrWhiteSpace(b))
-        .ToList();
-}
-@* JSON-LD BlogPosting Schema *@
-<script type="application/ld+json">
-    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(blogPostingSchema, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }))
-</script>
-
-@* Custom CMS JsonSchema if present *@
-@foreach (var block in blocks)
-{
-    string? json = null;
-
-    try
-    {
-        using var doc = System.Text.Json.JsonDocument.Parse(block);
-
-        if (doc.RootElement.ValueKind is
-            System.Text.Json.JsonValueKind.Object or
-            System.Text.Json.JsonValueKind.Array)
-        {
-            json = System.Text.Json.JsonSerializer.Serialize(
-                doc.RootElement,
-                new System.Text.Json.JsonSerializerOptions
-                {
-                    WriteIndented = true
-                });
-        }
-    }
-    catch (System.Text.Json.JsonException)
-    {
-        json = block.Trim();
-    }
-
-    if (!string.IsNullOrWhiteSpace(json))
-    {
-        <script type="application/ld+json">
-            @Html.Raw(json)
-        </script>
-    }
+    ETG.Web.JsonLd.JsonLdGraphHelper.AddNode(Context, blogPostingSchema);
+    ETG.Web.JsonLd.JsonLdGraphHelper.AddFaqsFromJsonSchema(Context, post.JsonSchema);
 }
 
 
@@ -183,15 +130,20 @@
 
             @* Header *@
             <div class="d-flex justify-content-between align-items-end mb-4 title-div">
-                <h2 class="section-title">Related Cruise Experiences</h2>
+                @if (!string.IsNullOrWhiteSpace(post.RelatedBlogHeading))
+                {
+                    <h2 class="section-title">@Html.Raw(post.RelatedBlogHeading)</h2>
+                }
                 <a href="/blog" class="view-all-btn">View All</a>
             </div>
 
             @* Subtitle *@
-            <p class="text-muted mb-4" style="max-width:640px">
-                Inspiration, tips and travel stories from our team of experts
-                to help you plan your next unforgettable journey.
-            </p>
+            @if (!string.IsNullOrWhiteSpace(post.RelatedBlogDescription))
+            {
+                <p class="text-muted mb-4" style="max-width:640px">
+                    @Html.Raw(post.RelatedBlogDescription)
+                </p>
+            }
 
             @* Cards *@
             <partial name="~/Views/Shared/Partial/Article/RelatedArticlePartial.cshtml" model="post.RelatedArticles.Take(3)" /> 
@@ -210,6 +162,7 @@
 }
 
 <editable-area area-identifier="Bottom" />
+<vc:sticky-bar />
 
 <script>
     function buildTOC() {

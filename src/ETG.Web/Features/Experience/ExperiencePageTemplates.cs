@@ -11,6 +11,7 @@ using ETG.Core.Models;
 using ETG.Core.Models.GoogleReviews;
 using ETG.Core.Models.Tour;
 using ETG.Web.Components.PageBuilder.Widgets.GoogleReviews;
+using ETG.Web.Components.ViewComponents.MainNavigation;
 using ETG.Web.Features;
 using ETG.Web.Features.Experience;
 using ETG.Web.Features.Search;
@@ -151,6 +152,7 @@ public class ExperiencePageTemplateController(
             : new ContactUsViewModel
             {
                 CTAUrl = $"{Request.PathBase}/enquire?experience={experienceAlias}",
+                CTAImageAltText = experience.ExperienceHeroImageAltTag ?? string.Empty,
                 CTABackgroundImage = experience.ExperienceHeroImage?
                     .OfType<MediaFile>()
                     .FirstOrDefault()?.LegacyMediaFileAsset?.Url ?? string.Empty
@@ -167,6 +169,7 @@ public class ExperiencePageTemplateController(
                 HeroImageAltText = experience.ExperienceHeroImageAltTag ?? galleryImages.FirstOrDefault()?.AltText ?? "",
                 HeroForegroundImageUrl = heroForegroundImage?.LegacyMediaFileAsset?.Url,
                 DisableOverlay = experience.DestinationHeroDisableOverlay,
+                HeroOverlayBrightness = string.IsNullOrWhiteSpace(experience.HeroOverlayBrightness) ? "50" : experience.HeroOverlayBrightness,
                 HeroImageAccreditation = experience.ExperienceHeroImageAccreditation,
                 HeroIconSvg = experience.ExperienceSVGIcon,
                 HeroCtaBtnText=experience.HeroCtaBtnText,
@@ -196,6 +199,11 @@ public class ExperiencePageTemplateController(
             metaService.SetMeta(
                 metaFields,
                 heroImage?.LegacyMediaFileAsset?.Url);
+        }
+
+        if (!string.IsNullOrWhiteSpace(contactUs?.CTAUrl))
+        {
+            HttpContext.Items[NavigationViewModel.EnquireUrlHttpContextKey] = contactUs.CTAUrl;
         }
 
         return View("~/Features/Experience/ExperiencePage_Default.cshtml", viewModel);
@@ -326,7 +334,9 @@ public class ExperiencePageTemplateController(
 
         return new TourListingViewModel
         {
-            Heading = $"Featured {experience.ExperienceHeading ?? experience.ExperienceName} Experiences",
+            Heading = !string.IsNullOrWhiteSpace(experience.ExperienceFeatureToursTitle)
+                      ? experience.ExperienceFeatureToursTitle
+                      : $"Featured {experience.ExperienceHeading ?? experience.ExperienceName} Experiences",
             Tours = cards,
             ViewAllUrl = SearchUrlHelper.GetExperienceFilterUrl(configuration["AlgoliaSettings:SearchIndexTour"] ?? "TourPricing-Live", experience.ExperienceName),
             ViewAllButtonLabel = "View All"

@@ -56,21 +56,7 @@
             }
         }, true);
     </script>
-    @{
-        var layoutBaseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
-        var travelAgencySchema = new Dictionary<string, object>
-        {
-            ["@context"] = "https://schema.org",
-            ["@type"] = "TravelAgency",
-            ["name"] = "Entire Travel Group",
-            ["legalName"] = "Entire Travel Group Pty Ltd",
-            ["url"] = layoutBaseUrl,
-            ["logo"] = $"{layoutBaseUrl}/icons/apple-touch-icon.png"
-        };
-    }
-    <script type="application/ld+json">
-        @Html.Raw(System.Text.Json.JsonSerializer.Serialize(travelAgencySchema, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }))
-    </script>
+       @await Html.PartialAsync("_GlobalJsonLd")
 </head>
 
 <body class="d-flex flex-column min-vh-100">
@@ -108,5 +94,6 @@
 
     @RenderSection("Scripts", required: false)
 
+   
 </body>
 </html>

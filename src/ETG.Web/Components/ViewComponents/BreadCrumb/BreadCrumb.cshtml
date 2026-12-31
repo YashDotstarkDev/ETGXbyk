@@ -34,9 +34,10 @@
 
         position++;
 
-        var itemUrl = item.IsCurrentPage || string.IsNullOrWhiteSpace(item.Url)
+        var cleanItemUrl = string.IsNullOrWhiteSpace(item.Url) ? "" : "/" + item.Url.TrimStart('~', '/');
+        var itemUrl = item.IsCurrentPage || string.IsNullOrWhiteSpace(cleanItemUrl)
             ? currentUrl
-            : $"{siteUrl}{item.Url}";
+            : $"{siteUrl}{cleanItemUrl}";
 
         breadcrumbItems.Add(new Dictionary<string, object?>
         {
@@ -82,15 +83,20 @@
         }
         else
         {
-            <a href="@item.Url">@item.Label</a>
+            var cleanHref = string.IsNullOrWhiteSpace(item.Url) ? "#" : "/" + item.Url.TrimStart('~', '/');
+            <a href="@cleanHref">@item.Label</a>
         }
     }
 </div>
 
-<script type="application/ld+json">
-    @Html.Raw(JsonSerializer.Serialize(webPageSchema))
-</script>
+@{
+    ETG.Web.JsonLd.JsonLdGraphHelper.AddNode(Context, new Dictionary<string, object?>
+    {
+        ["@type"] = "BreadcrumbList",
+        ["@id"] = $"{currentUrl}#breadcrumb",
+        ["itemListElement"] = breadcrumbItems
+    });
+}
 
-<script type="application/ld+json">
-    @Html.Raw(JsonSerializer.Serialize(breadcrumbSchema))
-</script>
+
+

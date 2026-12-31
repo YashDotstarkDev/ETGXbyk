@@ -55,6 +55,11 @@ namespace ETG
 		/// <summary>
 		/// OptionalExtrasImageCaption.
 		/// </summary>
+		public string OptionalExtrasImageAltText { get; set; }
+
+		/// <summary>
+		/// OptionalExtrasImageCaption.
+		/// </summary>
 		public string OptionalExtrasImageCaption { get; set; }
 
 

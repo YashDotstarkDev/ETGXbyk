@@ -37,12 +37,12 @@
     </div>
 
     @* SEO Crawler Links (Satisfies SEO requirement: Currency links to #) *@
-    <span class="d-none" aria-hidden="true">
+    @* <span class="d-none" aria-hidden="true">
         @foreach (var currency in Model.Currencies)
         {
             <a href="#" data-currency="@currency">@currency</a>
         }
-    </span>
+    </span> *@
 
     <div class="conversion" style="display:none;"
          data-currency="@Model.CurrentCurrency"

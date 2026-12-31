@@ -90,6 +90,19 @@ public sealed class HomePageTemplateController(
             }
         }
 
+
+        var folders = page.HomepageProofPointsFolder?
+     .OfType<ETG.Core.Content.Folder>()
+     .ToArray()
+     ?? Array.Empty<ETG.Core.Content.Folder>();
+
+        var selectedCtaIcons = folders
+            .SelectMany(folder =>
+                folder.SelectedCTAIcons ?? Enumerable.Empty<CTAIcon>())
+            .ToArray();
+
+        var proofPoints = MapProofPoints(selectedCtaIcons);
+
         var model = new HomePageViewModel
         {
             HeroCaption = page.HomepageHeroCaption ?? string.Empty,
@@ -119,7 +132,8 @@ public sealed class HomePageTemplateController(
                 page.HomepageJsonSchema ?? string.Empty,
             SearchAppId = searchAppId,
             SearchApiKey = searchApiKey,
-            SearchIndexName = searchIndexName
+            SearchIndexName = searchIndexName,
+            ProofPoints = proofPoints
         };
 
         if (page is IMetaDataSchema metaFields)
@@ -134,6 +148,39 @@ public sealed class HomePageTemplateController(
         }
 
         return View("~/Features/Home/HomePage_Default.cshtml", model);
+    }
+
+    private static IReadOnlyList<HomeProofPointViewModel> MapProofPoints(
+        IEnumerable<CTAIcon>? icons)
+    {
+        var proofPoints = new List<HomeProofPointViewModel>();
+
+        var selectedIcons = (icons ?? Enumerable.Empty<CTAIcon>())
+            .Where(icon => icon is not null)
+            .Take(6);
+
+        foreach (var icon in selectedIcons)
+        {
+            var label = icon.CTAIconLabel ?? string.Empty;
+
+            if (proofPoints.Any(existing =>
+                string.Equals(
+                    existing.Label,
+                    label,
+                    StringComparison.Ordinal)))
+            {
+                continue;
+            }
+
+            proofPoints.Add(new HomeProofPointViewModel
+            {
+                Label = label,
+                SvgIcon = icon.CtaSvgIcon ?? string.Empty,
+                IconClass = icon.CTAIconIcon ?? string.Empty
+            });
+        }
+
+        return proofPoints;
     }
 
     private async Task<IReadOnlyList<HomeExperienceViewModel>> GetSelectedExperiencesAsync(

@@ -111,7 +111,8 @@ public class ProductsWidget(
             SectionId = props.SectionId,
             HideViewAllButton = props.HideViewAll,
             ViewAllUrl = props.ViewAllUrl,
-            Tours = tourItems
+            Tours = tourItems,
+            Brightness = string.IsNullOrWhiteSpace(props.Brightness) ? "100" : props.Brightness
         };
 
         return View("~/Components/PageBuilder/Widgets/Products/Products.cshtml", new ProductsWidgetViewModel(props, tourListing));
@@ -206,6 +207,12 @@ public class ProductsWidgetProperties : BaseWidgetProperties
     [TextInputComponent(Label = "Section ID", Order = 5)]
     public string SectionId { get; set; } = "";
 
+    [TextInputComponent(
+        Label = "Image Brightness",
+        ExplanationText = "For adjustment of Images Brightness Enter A value between 0-100",
+        Order = 6)]
+    public string Brightness { get; set; } = "100";
+
     public IReadOnlyList<string> PackageCodes =>
         string.IsNullOrWhiteSpace(TourCodes)
             ? []
@@ -243,6 +250,7 @@ public class ProductsWidgetViewModel : BaseWidgetViewModel
     public string SectionId { get; }
     public IReadOnlyList<string> PackageCodes { get; }
     public TourListingViewModel Tour { get; }
+    public string Brightness { get; }
 
     public ProductsWidgetViewModel(ProductsWidgetProperties props, TourListingViewModel? tourListing = null)
     {
@@ -252,12 +260,14 @@ public class ProductsWidgetViewModel : BaseWidgetViewModel
         HideViewAll = props.HideViewAll;
         SectionId = props.SectionId;
         PackageCodes = props.PackageCodes;
+        Brightness = string.IsNullOrWhiteSpace(props.Brightness) ? "100" : props.Brightness;
         Tour = tourListing ?? new TourListingViewModel
         {
             Heading = Heading,
             SectionId = SectionId,
             HideViewAllButton = HideViewAll,
             ViewAllUrl = ViewAllUrl,
+            Brightness = Brightness,
             Tours = []
         };
     }

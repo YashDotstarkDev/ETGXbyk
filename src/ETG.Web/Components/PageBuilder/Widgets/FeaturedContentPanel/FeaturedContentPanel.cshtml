@@ -8,7 +8,7 @@
                 @if (!string.IsNullOrEmpty(Model.Heading))
                 {
                     <h2 id="every-traveller-title" class="display-5 fw-bold mb-2" style="color: #1a1a1a;">
-                        @Model.Heading
+                        @Html.Raw(Model.Heading)
                     </h2>
                 }
 
@@ -37,8 +37,8 @@
                          width="850"
                          height="550"
                          loading="lazy"
-                         alt="@(string.IsNullOrEmpty(Model.ImageCaption) ? (Model.Image.LegacyMediaFileTitle ?? Model.Heading) : Model.ImageCaption)"
-                         class="img-fluid overlap-img w-100" style="height:85%"/>
+                         alt="@(string.IsNullOrWhiteSpace(Model.ImageAltText) ? Model.Image.LegacyMediaFileTitle : Model.ImageAltText)"
+                         class="img-fluid overlap-img w-100" style="height:85%; filter:brightness(@(Model.Brightness)%);"/>
                 }
 
                 @if (!string.IsNullOrEmpty(Model.Path) && !string.IsNullOrEmpty(Model.CTALabel))

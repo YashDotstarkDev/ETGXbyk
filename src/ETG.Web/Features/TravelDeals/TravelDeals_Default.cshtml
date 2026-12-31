@@ -10,6 +10,11 @@
     var headingPrefix = headingParts.Length > 1 ? string.Join(" ", headingParts.Take(headingParts.Length - 1)) : "";
     var headingHighlight = headingParts.LastOrDefault() ?? "Deals";
     var hasHeroImage = Model.Hero != null && !string.IsNullOrWhiteSpace(Model.Hero.HeroImageUrl);
+
+    ETG.Web.JsonLd.JsonLdGraphHelper.SetPageMeta(
+        Context,
+        primaryImageUrl: hasHeroImage ? Model.Hero!.HeroImageUrl.Imgixify() : null,
+        pageType: "CollectionPage");
 }
 
 <!-- PERFORMANCE: Preconnect resource hints for Algolia & jsDelivr CDNs -->
@@ -131,7 +136,7 @@
         </nav>
     </div>
 </main>
-
+<vc:sticky-bar />
 @section Scripts
 {
     <!-- Algolia InstantSearch & Travel Deals Script -->

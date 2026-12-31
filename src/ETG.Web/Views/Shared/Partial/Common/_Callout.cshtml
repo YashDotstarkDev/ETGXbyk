@@ -52,9 +52,11 @@
                                 <span class="desc-short">@shortText</span>
                                @if(!(shortText==desc)){ 
                                    <span class="desc-full">@desc</span>
-                                <a href="javascript:void(0)"
+                                <span
+                                    role="button" 
+                                    tabindex="0" 
                                    class="link-pink read-more-link"
-                                   data-target="@descId">READ MORE</a>
+                                   data-target="@descId">READ MORE</span>
                                }
                             }
                             else

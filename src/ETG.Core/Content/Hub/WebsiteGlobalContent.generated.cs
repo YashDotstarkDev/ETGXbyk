@@ -59,6 +59,18 @@ namespace ETG.Core.Content
 
 
 		/// <summary>
+			/// WebsiteGlobalContentDisableIndexing.
+		/// </summary>
+		public bool WebsiteGlobalContentEnableIndexing { get; set; }
+
+
+		/// <summary>
+		/// YouTubeApiKey.
+		/// </summary>
+		public string YouTubeApiKey { get; set; }
+
+
+		/// <summary>
 		/// GooglePlaceId.
 		/// </summary>
 		public string GooglePlaceId { get; set; }

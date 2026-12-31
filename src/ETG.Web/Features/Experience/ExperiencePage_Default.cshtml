@@ -21,51 +21,25 @@
 }
 
 @{
-    var schema = experience.JsonSchema ?? "";
-    var pattern = @"<script\b[^>]*>([\s\S]*?)</script\s*>";
-    var options = System.Text.RegularExpressions.RegexOptions.IgnoreCase;
+    var expBaseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    var expPageUrl = $"{expBaseUrl}{Context.Request.Path.Value}";
+    var expPackagesId = $"{expPageUrl}#packages";
+    var hasExpTours = experience.TourListing?.Tours?.Any() == true;
 
-    var blocks = System.Text.RegularExpressions.Regex
-        .Matches(schema, pattern, options)
-        .Cast<System.Text.RegularExpressions.Match>()
-        .Select(m => m.Groups[1].Value)
-        .Append(System.Text.RegularExpressions.Regex.Replace(schema, pattern, "", options))
-        .Where(b => !string.IsNullOrWhiteSpace(b))
-        .ToList();
-}
+    ETG.Web.JsonLd.JsonLdGraphHelper.SetPageMeta(
+        Context,
+        primaryImageUrl: !string.IsNullOrWhiteSpace(experience.Hero?.HeroImageUrl) ? experience.Hero.HeroImageUrl.Imgixify() : null,
+        mainEntityId: hasExpTours ? expPackagesId : null,
+        pageType: "CollectionPage");
 
-@section Scripts
-{
-    @foreach (var block in blocks)
+    if (hasExpTours)
     {
-        string? json = null;
-
-        try
+        foreach (var t in experience.TourListing!.Tours!)
         {
-            using var doc = System.Text.Json.JsonDocument.Parse(block);
-
-            if (doc.RootElement.ValueKind is
-                System.Text.Json.JsonValueKind.Object or
-                System.Text.Json.JsonValueKind.Array)
-            {
-                json = System.Text.Json.JsonSerializer.Serialize(
-                    doc.RootElement,
-                    new System.Text.Json.JsonSerializerOptions
-                    {
-                        WriteIndented = true
-                    });
-            }
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            json = block.Trim();
-        }
-
-        if (!string.IsNullOrWhiteSpace(json))
-        {
-            <script type="application/ld+json">
-                @Html.Raw(json)
-            </script>
+            ETG.Web.JsonLd.JsonLdGraphHelper.AddPackageItem(
+                Context,
+                t.Name,
+                $"{expBaseUrl}/{(t.Path ?? "").TrimStart('~', '/')}");
         }
     }
 }
@@ -83,7 +57,7 @@
 
 <editable-area area-identifier="IntroContent" />
 
-@if (!string.IsNullOrWhiteSpace(experience.Summary))
+@* @if (!string.IsNullOrWhiteSpace(experience.Summary))
 {
     <section class="section-pad bg-lightgray"
              aria-labelledby="experience-info-title">
@@ -98,7 +72,7 @@
             </div>
         </div>
     </section>
-}
+} *@
 
 
 <!-- TOP CONTENT WIDGETS -->

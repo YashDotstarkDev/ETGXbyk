@@ -7,114 +7,82 @@
 @using Kentico.Content.Web.Mvc.PageBuilder
 @using Kentico.PageBuilder.Web.Mvc
 
-@functions {
-    private static string EscapeJsonStringLineBreaks(string value)
-    {
-        var result = new StringBuilder();
-        var insideString = false;
-        var escaped = false;
-
-        foreach (var character in value)
-        {
-            if (!insideString)
-            {
-                result.Append(character);
-
-                if (character == '"')
-                {
-                    insideString = true;
-                }
-
-                continue;
-            }
-
-            if (character == '\r' || character == '\n')
-            {
-                if (escaped)
-                {
-                    result.Append(character == '\r' ? "r" : "n");
-                }
-                else
-                {
-                    result.Append(character == '\r' ? "\\r" : "\\n");
-                }
-
-                escaped = false;
-                continue;
-            }
-
-            result.Append(character);
-
-            if (escaped)
-            {
-                escaped = false;
-            }
-            else if (character == '\\')
-            {
-                escaped = true;
-            }
-            else if (character == '"')
-            {
-                insideString = false;
-            }
-        }
-
-        return result.ToString();
-    }
-}
-
 @{
     var sticky = ViewData["CampaignStickyBar"]
         as ETG.Core.Models.CampaignStickyBarViewModel;
 
-    var schema = Model?.JsonSchema ?? string.Empty;
-    var pattern = @"<script\b[^>]*>([\s\S]*?)</script\s*>";
-    var options = RegexOptions.IgnoreCase;
+    var isPressReleaseDetail = ViewData["IsPressReleaseDetail"] as bool? == true;
+    var heroImageUrl = !string.IsNullOrWhiteSpace(Model?.HeroImageUrl) ? Model.HeroImageUrl.Imgixify() : null;
 
-    var blocks = Regex
-        .Matches(schema, pattern, options)
-        .Cast<Match>()
-        .Select(match => match.Groups[1].Value)
-        .Append(Regex.Replace(schema, pattern, "", options));
-}
-
-@section Scripts
-{
-    @foreach (var block in blocks.Where(
-        value => !string.IsNullOrWhiteSpace(value)))
+    if (isPressReleaseDetail)
     {
-        string? json = null;
-
-        try
+        var prBaseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
+        var prPageUrl = $"{prBaseUrl}{Context.Request.Path.Value}";
+        var prArticleId = $"{prPageUrl}#article";
+        var prHeadline = ViewData["PressReleaseHeadline"] as string;
+        if (string.IsNullOrWhiteSpace(prHeadline))
         {
-            var normalizedBlock = EscapeJsonStringLineBreaks(block);
-
-            using var document = JsonDocument.Parse(normalizedBlock);
-
-            if (document.RootElement.ValueKind is
-                JsonValueKind.Object or JsonValueKind.Array)
-            {
-                json = JsonSerializer.Serialize(
-                    document.RootElement,
-                    new JsonSerializerOptions
-                    {
-                        WriteIndented = true
-                    });
-            }
-        }
-        catch (JsonException)
-        {
-            // Invalid JSON: render nothing.
+            prHeadline = Regex.Replace(Model?.Heading ?? string.Empty, "<.*?>", " ").Trim();
         }
 
-        if (json is not null)
+        ETG.Web.JsonLd.JsonLdGraphHelper.SetPageMeta(
+            Context,
+            primaryImageUrl: heroImageUrl,
+            mainEntityId: prArticleId,
+            pageType: "WebPage");
+
+        ETG.Web.JsonLd.JsonLdGraphHelper.AddNode(Context, new Dictionary<string, object?>
         {
-            @Html.Raw("\n<script type=\"application/ld+json\">\n")
-            @Html.Raw(json)
-            @Html.Raw("\n</script>\n")
-        }
+            ["@type"] = "NewsArticle",
+            ["@id"] = prArticleId,
+            ["headline"] = prHeadline,
+            ["datePublished"] = null,
+            ["author"] = new Dictionary<string, string> { ["@id"] = $"{prBaseUrl}/#organization" },
+            ["publisher"] = new Dictionary<string, string> { ["@id"] = $"{prBaseUrl}/#organization" },
+            ["mainEntityOfPage"] = new Dictionary<string, string> { ["@id"] = $"{prPageUrl}#webpage" },
+            ["inLanguage"] = "en-AU"
+        });
+    }
+    else
+    {
+        var normalizedPath = (Context.Request.Path.Value ?? string.Empty).TrimEnd('/');
+        var containerPageTypeOverrides = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["/about-us"] = "AboutPage",
+            ["/before-you-travel"] = "WebPage",
+            ["/booking-conditions"] = "WebPage",
+            ["/collette-tours"] = "WebPage",
+            ["/community"] = "WebPage",
+            ["/destination-british-columbia"] = "WebPage",
+            ["/feel-the-pulse-new-caledonia"] = "WebPage",
+            ["/freedom-of-choice"] = "WebPage",
+            ["/hauts-de-france-holiday"] = "WebPage",
+            ["/keep-exploring-canada"] = "WebPage",
+            ["/learn-spanish-in-spain"] = "WebPage",
+            ["/marvellous-monaco"] = "WebPage",
+            ["/peace-of-mind"] = "WebPage",
+            ["/privacy-collection-notice"] = "WebPage",
+            ["/privacy-policy"] = "WebPage",
+            ["/rocky-mountaineer-2-with-a-view"] = "WebPage",
+            ["/safe-travels-stamp-by-world-travel-and-tourism"] = "WebPage",
+            ["/sustainable-travel"] = "WebPage",
+            ["/take-me-to-tahiti"] = "WebPage",
+            ["/travel-across-canada-with-via-rail"] = "WebPage",
+            ["/yukon"] = "WebPage"
+        };
+
+        var resolvedPageType = containerPageTypeOverrides.TryGetValue(normalizedPath, out var overrideType)
+            ? overrideType
+            : "CollectionPage";
+
+        ETG.Web.JsonLd.JsonLdGraphHelper.SetPageMeta(
+            Context,
+            primaryImageUrl: heroImageUrl,
+            pageType: resolvedPageType);
     }
 }
+
+    
 
 <vc:bread-crumb />
 
@@ -122,14 +90,43 @@
 {
     if (Model.UseNewHero)
     {
-        <partial name="~/Views/Shared/Partial/Common/_NewHero.cshtml"
-                 model="Model" />
+        <div class="position-relative">
+            <partial name="~/Views/Shared/Partial/Common/_NewHero.cshtml"
+                     model="Model" />
+            @if (!Model.HideShareButton)
+            {
+                <partial name="~/Views/Shared/Partial/Common/_SharePopup.cshtml" />
+            }
+        </div>
     }
     else
     {
         <partial name="~/Views/Shared/Partial/Common/_Hero.cshtml"
                  model="Model" />
     }
+}
+
+@{
+    var containerHeadingText = ViewData["ContainerHeadingText"] as string;
+}
+
+<editable-area area-identifier="IntroContent" />
+
+@if (!string.IsNullOrWhiteSpace(containerHeadingText))
+{
+    <section class="section-pad bg-lightgray"
+             aria-labelledby="generic-info-title">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-10">
+                    <div class="text-muted"
+                         style="line-height:1.8;">
+                        @Html.Raw(containerHeadingText)
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
 }
 
 <editable-area area-identifier="Content" />

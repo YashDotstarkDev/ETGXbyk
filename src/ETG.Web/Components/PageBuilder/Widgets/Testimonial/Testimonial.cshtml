@@ -10,9 +10,9 @@
              sizes="100vw"
              width="1296"
              height="420"
-             alt="@(string.IsNullOrEmpty(Model.Heading) ? (Model.Image.LegacyMediaFileTitle ?? "Culture background") : Model.Heading)"
+             alt="@(Model.ImageAltText)"
              class="cta-bg bg lazyload position-absolute w-100 h-100 top-0 start-0 object-fit-cover"
-             style="z-index: 0;" />
+             style="z-index: 0; filter:brightness(@(Model.Brightness)%);" />
         <div class="cta-overlay tint position-absolute w-100 h-100 top-0 start-0" style="z-index: 1;"></div>
     }
 
@@ -29,7 +29,7 @@
 
                     @if (!string.IsNullOrEmpty(Model.Heading))
                     {
-                        <h2 class="careers-culture-heading">@Model.Heading</h2>
+                        <h2 class="careers-culture-heading">@Html.Raw(Model.Heading)</h2>
                     }
 
                     @if (!string.IsNullOrEmpty(Model.Date))

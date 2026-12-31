@@ -31,7 +31,7 @@ body {
 
 h1, h2, h3, h4, h5, h6 {
   font-weight: 700;
-  text-transform: capitalize !important;
+/*  text-transform: capitalize !important;*/
 }
 
 .accent-italic {
@@ -1029,6 +1029,19 @@ a{
     padding: 8px 4px;
   }
 }
+
+@media (max-width:768px) {
+    .hero,
+    .hero-overlay,
+    .hero-bg {
+        height:auto;
+        aspect-ratio:4/3;
+    }
+   .hero.home-hero,.hero.home-hero .hero-bg {
+        height: 55vh;
+        aspect-ratio: auto;
+     }
+}
 .search-field {
   text-align: left;
   padding: 4px 14px;
@@ -1201,7 +1214,7 @@ a{
   }
 
   .tahiti-hero__title {
-    font-size: clamp(1.6rem, 6vw, 2.4rem);
+    font-size: clamp(1.5rem, 6vw, 2.4rem);
     margin-bottom: 24px;
   }
 
@@ -1210,7 +1223,11 @@ a{
     font-size: 13px;
   }
 }
-
+@media (max-width: 768px) {
+    .tahiti-hero__title.hero-heading br {
+        display: none;
+    }
+}
 .feature-item i {
   font-size: 2.3rem;
   color: var(--etg-pink);
@@ -2596,7 +2613,7 @@ a{
 
 .region-col {
   flex: 0 0 auto;
-  width: 40%;
+  width: 50%;
 }
 
 @media (min-width: 768px) {
@@ -2958,6 +2975,10 @@ a{
     border-bottom: none;
   }
 
+    .dest-zigzag-title {
+        font-size: 25px;
+    }
+
   .zigzag-typo-title {
     margin-bottom: 20px;
   }
@@ -3181,10 +3202,10 @@ a{
   height: 100%;
 }
 
-.hero-swiper .swiper-slide img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.hero-swiper .swiper-slide img, .tahiti-hero .hero-overlay {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 .about-hero-overlay {
@@ -3198,6 +3219,13 @@ a{
   text-align: center;
   line-height: 1.2;
   word-wrap: break-word;
+}
+
+@media (max-width: 992px) {
+    .about-hero-title {
+        padding-left: 50px;
+        padding-right: 50px;
+    }
 }
 
 .about-section-title-left {
@@ -3296,6 +3324,31 @@ a{
 
 .about-video-wrapper:hover .about-video-play-btn i {
   transform: scale(1.1);
+}
+
+@media (max-width: 767.98px) {
+  .about-video.section-pad {
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+
+  .about-video-wrapper {
+    margin-top: 0;
+  }
+
+  .about-video-play-btn i {
+    font-size: 3.25rem !important;
+  }
+
+  .about-video-caption {
+    font-size: 0.78rem;
+    line-height: 1.25;
+    width: 92%;
+    margin-bottom: 0.35rem !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 .about-brands-content ul {
@@ -4431,11 +4484,6 @@ a{
 
 /* Mobile & Tablet — hide prev/next arrows, keep close */
 @media (max-width: 768px) {
-    .lb-btn--prev,
-    .lb-btn--next {
-        display: none;
-    }
-
     .lb-frame {
         border-radius: 14px;
     }
@@ -4866,7 +4914,7 @@ a{
   color: var(--etg-pink)  !important;
   font-weight: 600 !important;
   text-decoration: none !important;
-  text-transform: capitalize !important;
+/*  text-transform: capitalize !important;*/
   letter-spacing: 0.3px !important;
 }
 
@@ -5737,7 +5785,7 @@ a{
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 9rem;
+  gap: 5rem;
   flex-wrap: wrap;
 }
 
@@ -5757,11 +5805,11 @@ a{
 
 @media (max-width: 1200px), (min-width: 2500px) {
     .tahiti-v2-brand-bar .container {
-        gap: 3vw;
+        gap: 1vw;
     }
 }
 
-@media (min-width:2250px){
+@media (min-width:2030px){
     .tahiti-v2-features{
         gap:3vw;
     }
@@ -9074,7 +9122,26 @@ height: 50vh;
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
   transition: color 0.3s ease;
+}
+
+@media (max-width: 768px) {
+  .ui.styled.accordion .title .w-heading {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .ui.styled.accordion .title .heading {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+
+  .ui.styled.accordion .title .w-heading .label {
+    margin-right: 0;
+    font-size: 0.68rem;
+    padding: 5px 10px;
+  }
 }
 
 .ui.styled.accordion .title .dropdown.icon {
@@ -9512,6 +9579,7 @@ height: 50vh;
   align-items: center;
   gap: 15px;
   flex: 1;
+  min-width: 0;
 }
 
 .ui.styled.accordion .title .w-heading .label {
@@ -9538,7 +9606,26 @@ height: 50vh;
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
   transition: color 0.3s ease;
+}
+
+@media (max-width: 768px) {
+  .ui.styled.accordion .title .w-heading {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .ui.styled.accordion .title .heading {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+
+  .ui.styled.accordion .title .w-heading .label {
+    margin-right: 0;
+    font-size: 0.68rem;
+    padding: 5px 10px;
+  }
 }
 
 .ui.styled.accordion .title .dropdown.icon {
@@ -9969,7 +10056,7 @@ html-text .text-wrapper {
     position: relative;
     display: inline-block;
     font-family: "Plus Jakarta Sans", sans-serif;
-    font-size: 2rem;
+/*    font-size: 2rem;*/
     font-weight: 700;
     line-height: 1.2;
     padding-bottom: 16px;
@@ -10017,7 +10104,8 @@ html-text .text-wrapper {
 }
 
 .html-text li {
-    margin-top: 12px;
+    margin-top: 16px;
+    font-size: 1rem;
     line-height: 1.8;
 }
     .html-text a.btn-pink {
@@ -10752,7 +10840,7 @@ html-text .text-wrapper {
     padding: 0px;
 }
 .article-layout h2 {
-        font-size: 2rem;
+/*        font-size: 2rem;*/
         position: relative;
         display: inline-block;
         padding-bottom: 16px;
@@ -10786,7 +10874,7 @@ html-text .text-wrapper {
 }
 
 .html-text h2 {
-    font-size: 2rem;
+/*    font-size: 2rem;*/
     position: relative;
     display: inline-block;
     padding-bottom: 16px;
@@ -12174,6 +12262,15 @@ body.filter-offcanvas-open .connect-bar {
   padding-bottom: 0;
 }
 
+.zigzag-section + .zigzag-section, .Inpartnersip-Section + .Inpartnersip-Section {
+    padding-top: 0;
+}
+
+/* 1st widget (any widget followed by another): remove bottom padding */
+.zigzag-section:has(+ .zigzag-section) {
+    padding-bottom: 0;
+}
+
 @media print{
     .no-print{
         display:none !important;
@@ -12235,3 +12332,28 @@ body.filter-offcanvas-open .connect-bar {
 }
 .infoBox .info-window p { font-size: 14px; }
 .infoBox .info-window h4 { font-family: Lato, Arial, sans-serif; font-weight: 600; margin: 0 0 10px !important; }
+
+.sentence-case{
+    text-transform:lowercase;
+}
+.sentence-case::first-letter{
+  text-transform:uppercase;
+}
+.cap-wrap{
+    width:85%;
+}
+
+/*@media (max-width:1100px){
+    .cap-wrap {
+        width: 200px;
+    }
+}*/
+@media (max-width:768px){
+    .cap-wrap{
+        width:100%;
+    }
+    .blogs-hero {
+        min-height:0 !important;
+        aspect-ratio:4/3;
+    }
+}

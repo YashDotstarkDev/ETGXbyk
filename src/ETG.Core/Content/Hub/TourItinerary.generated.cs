@@ -61,6 +61,11 @@ namespace ETG
 		/// <summary>
 		/// TourItineraryImageCaption.
 		/// </summary>
+		public string TourItineraryImageAltText { get; set; }
+
+		/// <summary>
+		/// TourItineraryImageCaption.
+		/// </summary>
 		public string TourItineraryImageCaption { get; set; }
 
 

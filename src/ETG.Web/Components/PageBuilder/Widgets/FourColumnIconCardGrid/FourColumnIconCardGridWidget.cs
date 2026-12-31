@@ -94,6 +94,12 @@ public class FourColumnIconCardGridWidgetProperties : BaseWidgetProperties
         Label = "Footer Text",
         Order = 4)]
     public string FooterText { get; set; } = "";
+
+    [TextInputComponent(
+        Label = "Image Brightness",
+        ExplanationText = "For adjustment of Images Brightness Enter A value between 0-100",
+        Order = 5)]
+    public string Brightness { get; set; } = "100";
 }
 
 public class FourColumnIconCardGridWidgetViewModel : BaseWidgetViewModel
@@ -103,6 +109,7 @@ public class FourColumnIconCardGridWidgetViewModel : BaseWidgetViewModel
     public string ShortDescription { get; }
     public IEnumerable<Card> FeaturesCards { get; }
     public string FooterText { get; }
+    public string Brightness { get; }
 
     public FourColumnIconCardGridWidgetViewModel(FourColumnIconCardGridWidgetProperties props, IEnumerable<Card> cards)
     {
@@ -110,5 +117,6 @@ public class FourColumnIconCardGridWidgetViewModel : BaseWidgetViewModel
         ShortDescription = props.ShortDescription;
         FeaturesCards = cards;
         FooterText = props.FooterText;
+        Brightness = string.IsNullOrWhiteSpace(props.Brightness) ? "100" : props.Brightness;
     }
 }

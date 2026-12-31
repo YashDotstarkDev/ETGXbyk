@@ -105,6 +105,7 @@
                                type="tel"
                                class="form-control contact-input"
                                id="phone"
+                               pattern="^\+?[0-9 ()-]+$"
                                autocomplete="tel"
                                required />
                         <div class="invalid-feedback">
@@ -150,6 +151,9 @@
                               id="comments"
                               rows="4"
                               placeholder="optional"></textarea>
+                    <div class="invalid-feedback">
+                        Please enter a valid message.
+                    </div>
                 </div>
 
                 <!-- reCAPTCHA v3 Partial View -->
@@ -169,6 +173,8 @@
     <editable-area area-identifier="editableBottom" />
 }
 
+<vc:sticky-bar />
+
 <script>
     document.addEventListener("DOMContentLoaded", function() {
         const form = document.getElementById("careerApplyForm");
@@ -178,6 +184,7 @@
         const lastName = document.getElementById("lastName");
         const email = document.getElementById("email");
         const phone = document.getElementById("phone");
+        const comments = document.getElementById("comments");
         const cvFile = document.getElementById("cvFile");
         const cvFileName = document.getElementById("cvFileName");
         const errorMessage = document.getElementById("formErrorMessage");
@@ -228,40 +235,87 @@
             field.classList.remove("is-invalid");
         }
 
+        const nameRegex = /^\p{L}[\p{L}\p{M}]*(?:[ '\u2019-][\p{L}\p{M}]+)*$/u;
+        const emailRegex = /^[A-Za-z0-9._+-]+@@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+        const dangerousQueryRegex = /(\b(SELECT\s+\*|SELECT\s+.+\s+FROM|INSERT\s+INTO|UPDATE\s+.+\s+SET|DELETE\s+FROM|DROP\s+(TABLE|DATABASE)|ALTER\s+TABLE|TRUNCATE\s+TABLE|UNION(\s+ALL)?\s+SELECT|EXEC(UTE)?\s+)\b|(\bOR\b\s+['"]?\d+['"]?\s*=\s*['"]?\d+)|<\/?script\b|javascript:|on\w+\s*=)/i;
+
         function isValidEmail(value) {
-            return /^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/.test(value);
+            return value.length <= 254 && emailRegex.test(value);
         }
 
         function isValidPhone(value) {
-            return /^[0-9\s\+\-\(\)]{6,20}$/.test(value);
+            if (!value || value.length > 40 || !/^\+?[0-9 ()-]+$/.test(value)) {
+                return false;
+            }
+            const digits = value.replace(/\D/g, "");
+            if (digits.length < 8 || digits.length > 15) {
+                return false;
+            }
+            if (digits.length > 1 && digits.split("").every(d => d === digits[0])) {
+                return false;
+            }
+            let insideParen = false;
+            let hasDigitInside = false;
+            for (const ch of value) {
+                if (ch === "(") {
+                    if (insideParen) return false;
+                    insideParen = true;
+                    hasDigitInside = false;
+                } else if (ch === ")") {
+                    if (!insideParen || !hasDigitInside) return false;
+                    insideParen = false;
+                } else if (insideParen && ch >= "0" && ch <= "9") {
+                    hasDigitInside = true;
+                }
+            }
+            return !insideParen;
         }
+
+        [firstName, lastName, email, phone, comments].forEach(field => {
+            field?.addEventListener("input", function() {
+                if (field === comments && dangerousQueryRegex.test(this.value.trim())) return;
+                clearFieldError(this);
+            });
+        });
 
         form.addEventListener("submit", async function(e) {
             e.preventDefault();
             let isValid = true;
 
-            [firstName, lastName, email, phone].forEach(clearFieldError);
+            [firstName, lastName, email, phone, comments].forEach(clearFieldError);
             const cvError = document.getElementById("cvFileError");
             if (cvError) cvError.classList.add("d-none");
             if (errorMessage) errorMessage.classList.add("d-none");
 
             const hasVowel = (val) => /[aeiouy]/i.test(val);
+            const fnValue = firstName.value.trim();
+            const lnValue = lastName.value.trim();
+            const emailValue = email.value.trim();
+            const phoneValue = phone.value.trim();
+            const commentsValue = comments ? comments.value.trim() : "";
 
-            if (!firstName.value.trim() || !hasVowel(firstName.value)) { 
-                showFieldError(firstName, "Please enter a valid first name"); 
-                isValid = false; 
+            if (!fnValue || !nameRegex.test(fnValue) || /http/i.test(fnValue) || !hasVowel(fnValue)) {
+                showFieldError(firstName, "Please enter a valid first name");
+                isValid = false;
             }
-            if (!lastName.value.trim() || !hasVowel(lastName.value)) { 
-                showFieldError(lastName, "Please enter a valid last name"); 
-                isValid = false; 
+            if (!lnValue || !nameRegex.test(lnValue) || /http/i.test(lnValue) || !hasVowel(lnValue)) {
+                showFieldError(lastName, "Please enter a valid last name");
+                isValid = false;
+            } else if (fnValue && fnValue.toLowerCase() === lnValue.toLowerCase()) {
+                showFieldError(lastName, "First and last name cannot be the same.");
+                isValid = false;
             }
-            if (!email.value.trim() || !isValidEmail(email.value.trim())) { 
-                showFieldError(email, "Please enter your email address."); 
-                isValid = false; 
+            if (!emailValue || !isValidEmail(emailValue)) {
+                showFieldError(email, "Email must be a valid e-mail");
+                isValid = false;
             }
-            if (!phone.value.trim()) { 
-                showFieldError(phone, "Please enter a valid value"); 
-                isValid = false; 
+            if (!phoneValue || !isValidPhone(phoneValue)) {
+                showFieldError(phone, "Please enter a valid phone number.");
+                isValid = false;
+            }
+            if (commentsValue && dangerousQueryRegex.test(commentsValue)) {
+                showFieldError(comments, "Please enter a valid message without script or query syntax.");
+                isValid = false;
             }
 
             if (!cvFile.files || cvFile.files.length === 0) {

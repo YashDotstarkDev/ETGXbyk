@@ -8,13 +8,13 @@
 }
 <vc:bread-crumb />
 <partial name="~/Views/Shared/Partial/Tour/_TourHeroImageWithSlider.cshtml"
-         model="tour" 
+         model="tour"
          view-data='new ViewDataDictionary(ViewData)
          {
              ["ShareLinks"] = shareLinks
          }' />
 
- @if (!string.IsNullOrWhiteSpace(tour.TourDepartureCity) && !string.IsNullOrWhiteSpace(tour.TourCode))
+ @if (tour != null && !string.IsNullOrWhiteSpace(tour.TourDepartureCity) && !string.IsNullOrWhiteSpace(tour.TourCode))
 {
     <div class="pkg-header-wrapper border-top border-info border-2" style="background-color: #fff9fb;">
         <div class="container">
@@ -53,9 +53,13 @@
                     <input asp-for="Form.TourDiscountText" type="hidden" />
                     <input asp-for="Form.PreferredDestination" type="hidden" />
 
-                     <div id="tourFormErrorMessage" class="alert alert-danger d-none mb-4" role="alert"></div>
+                    <div id="tourFormErrorMessage"
+                         class="alert alert-danger @(string.IsNullOrWhiteSpace(form.ErrorMessage) ? "d-none" : "") mb-4"
+                         role="alert">
+                        @form.ErrorMessage
+                    </div>
 
-                     <div class="row g-3 mb-3">
+                    <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <label asp-for="Form.FirstName" class="form-label">First name <span class="text-pink">*</span></label>
                             <input asp-for="Form.FirstName"
@@ -90,6 +94,7 @@
                             <input asp-for="Form.Phone"
                                    id="tourPhone"
                                    type="tel"
+                                   pattern="^\+?[0-9 ()-]+$"
                                    class="form-control contact-input"
                                    autocomplete="tel" />
                             <div class="invalid-feedback">Please enter a valid phone number.</div>
@@ -121,6 +126,7 @@
                                   id="tourMessage"
                                   class="form-control contact-input"
                                   rows="5"></textarea>
+                        <div class="invalid-feedback">Please enter a valid message.</div>
                     </div>
 
                     <div class="mb-4 form-check mt-3">
@@ -128,7 +134,7 @@
                                class="form-check-input"
                                type="checkbox"
                                id="subscribeNews" />
-                        <label class="form-check-label"for="subscribeNews">
+                        <label class="form-check-label" for="subscribeNews">
                             Subscribe to our newsletter for special deals.
                         </label>
                     </div>
@@ -142,8 +148,8 @@
 
             <vc:generic-enquire-sidebar />
 
+        </div>
     </div>
-</div>
 </div>
 
 <script>
@@ -175,12 +181,40 @@
             field.removeAttribute("aria-invalid");
         }
 
+        const nameRegex = /^\p{L}[\p{L}\p{M}]*(?:[ '\u2019-][\p{L}\p{M}]+)*$/u;
+        const emailRegex = /^[A-Za-z0-9._+-]+@@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+        const dangerousQueryRegex = /(\b(SELECT\s+\*|SELECT\s+.+\s+FROM|INSERT\s+INTO|UPDATE\s+.+\s+SET|DELETE\s+FROM|DROP\s+(TABLE|DATABASE)|ALTER\s+TABLE|TRUNCATE\s+TABLE|UNION(\s+ALL)?\s+SELECT|EXEC(UTE)?\s+)\b|(\bOR\b\s+['"]?\d+['"]?\s*=\s*['"]?\d+)|<\/?script\b|javascript:|on\w+\s*=)/i;
+
         function isValidEmail(val) {
-            return /^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/.test(val);
+            return val.length <= 254 && emailRegex.test(val);
         }
 
         function isValidPhone(val) {
-            return /^[0-9\s\+\-\(\)]{6,20}$/.test(val);
+            if (!val || val.length > 40 || !/^\+?[0-9 ()-]+$/.test(val)) {
+                return false;
+            }
+            const digits = val.replace(/\D/g, "");
+            if (digits.length < 8 || digits.length > 15) {
+                return false;
+            }
+            if (digits.length > 1 && digits.split("").every(d => d === digits[0])) {
+                return false;
+            }
+            let insideParen = false;
+            let hasDigitInside = false;
+            for (const ch of val) {
+                if (ch === "(") {
+                    if (insideParen) return false;
+                    insideParen = true;
+                    hasDigitInside = false;
+                } else if (ch === ")") {
+                    if (!insideParen || !hasDigitInside) return false;
+                    insideParen = false;
+                } else if (insideParen && ch >= "0" && ch <= "9") {
+                    hasDigitInside = true;
+                }
+            }
+            return !insideParen;
         }
 
         // Toggle required marker dynamically
@@ -199,8 +233,15 @@
         methodEmail?.addEventListener("change", updateMethodMarkers);
         methodPhone?.addEventListener("change", updateMethodMarkers);
 
-        [firstName, lastName, email, phone, message].forEach(input => {
+        [firstName, lastName, email, phone].forEach(input => {
             input?.addEventListener("input", () => clearFieldError(input));
+        });
+
+        message?.addEventListener("input", function () {
+            const val = this.value.trim();
+            if (val.length <= 4000 && !dangerousQueryRegex.test(val)) {
+                clearFieldError(this);
+            }
         });
 
         function validateForm() {
@@ -216,8 +257,8 @@
             if (!fnVal) {
                 showFieldError(firstName, "Please enter your first name.");
                 isValid = false;
-            } else if (/\d/.test(fnVal)) {
-                showFieldError(firstName, "First name cannot contain numbers.");
+            } else if (fnVal.length > 100 || !nameRegex.test(fnVal)) {
+                showFieldError(firstName, "First name can contain only letters, spaces, apostrophes and hyphens.");
                 isValid = false;
             } else if (/http/i.test(fnVal)) {
                 showFieldError(firstName, "Please enter a valid first name.");
@@ -229,8 +270,8 @@
             if (!lnVal) {
                 showFieldError(lastName, "Please enter your last name.");
                 isValid = false;
-            } else if (/\d/.test(lnVal)) {
-                showFieldError(lastName, "Last name cannot contain numbers.");
+            } else if (lnVal.length > 100 || !nameRegex.test(lnVal)) {
+                showFieldError(lastName, "Last name can contain only letters, spaces, apostrophes and hyphens.");
                 isValid = false;
             } else if (/http/i.test(lnVal)) {
                 showFieldError(lastName, "Please enter a valid last name.");
@@ -269,6 +310,16 @@
                     showFieldError(phone, "Please enter a valid phone number.");
                     isValid = false;
                 }
+            }
+
+            // 4. Message validation
+            const msgVal = message ? message.value.trim() : "";
+            if (msgVal.length > 4000) {
+                showFieldError(message, "Message cannot exceed 4,000 characters.");
+                isValid = false;
+            } else if (msgVal && dangerousQueryRegex.test(msgVal)) {
+                showFieldError(message, "Message contains unsupported script or query text.");
+                isValid = false;
             }
 
             return isValid;

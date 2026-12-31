@@ -31,7 +31,7 @@ public sealed class GenericPageQueryHandler(
 
         // Preserve the non-recursive Container query.
         var pageQuery = new ContentItemQueryBuilder()
-            .ForWebPage(request.Page);
+        .ForWebPage(request.Page, parameters => parameters.WithLinkedItems(1));
 
         var pages = await Executor.GetMappedWebPageResult<Container>(
             pageQuery,

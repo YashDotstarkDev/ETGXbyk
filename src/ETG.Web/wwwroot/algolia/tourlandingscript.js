@@ -1407,30 +1407,20 @@
             const expVal = formatDisplayName(rawExpVal);
             const kwVal = kwEl ? kwEl.value.trim() : '';
 
-            if (search.renderState && search.renderState[searchIndex]) {
-                if (search.renderState[searchIndex].searchBox) {
-                    search.renderState[searchIndex].searchBox.refine(kwVal);
+            if (search.helper) {
+                search.helper.setQuery(kwVal);
+
+                search.helper.clearRefinements('Destinations');
+                if (destVal && destVal !== 'all') {
+                    search.helper.toggleFacetRefinement('Destinations', destVal);
                 }
-                if (search.renderState[searchIndex].menu) {
-                    if (search.renderState[searchIndex].menu.Destinations) {
-                        if (destVal === 'all' || !destVal) {
-                            const cur = search.helper && search.helper.getHierarchicalFacetBreadcrumb('Destinations')[0];
-                            if (cur) search.renderState[searchIndex].menu.Destinations.refine(cur);
-                            else search.renderState[searchIndex].menu.Destinations.refine('');
-                        } else {
-                            search.renderState[searchIndex].menu.Destinations.refine(destVal);
-                        }
-                    }
-                    if (search.renderState[searchIndex].menu.Experiences) {
-                        if (expVal === 'all' || !expVal) {
-                            const cur = search.helper && search.helper.getHierarchicalFacetBreadcrumb('Experiences')[0];
-                            if (cur) search.renderState[searchIndex].menu.Experiences.refine(cur);
-                            else search.renderState[searchIndex].menu.Experiences.refine('');
-                        } else {
-                            search.renderState[searchIndex].menu.Experiences.refine(expVal);
-                        }
-                    }
+
+                search.helper.clearRefinements('Experiences');
+                if (expVal && expVal !== 'all') {
+                    search.helper.toggleFacetRefinement('Experiences', expVal);
                 }
+
+                search.helper.setPage(0).search();
             }
         });
     }

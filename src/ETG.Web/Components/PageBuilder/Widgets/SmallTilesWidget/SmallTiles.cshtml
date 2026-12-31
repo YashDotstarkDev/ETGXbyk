@@ -6,7 +6,12 @@
     string Cap(string? text) =>
         string.IsNullOrWhiteSpace(text)
             ? string.Empty
-            : CultureInfo.CurrentCulture.TextInfo.ToTitleCase(text.ToLower());
+            : System.Text.RegularExpressions.Regex.Replace(
+                text,
+                @"(<[^>]+>|&[a-zA-Z0-9#]+;)|([^<&]+)",
+                m => m.Groups[1].Success
+                    ? m.Groups[1].Value
+                    : CultureInfo.CurrentCulture.TextInfo.ToTitleCase(m.Groups[2].Value.ToLower()));
 
     (int w, int h) GetDimensions(string? dimensions, int defaultW, int defaultH)
     {
@@ -68,7 +73,7 @@
             {
                 <div class="title-div mb-4">
                     <div class="d-flex flex-row justify-content-between align-items-center gap-3">
-                        <h2 id="destinations-title-@Model.SectionId" class="section-title mb-0">@Cap(Model.Heading)</h2>
+                        <h2 id="destinations-title-@Model.SectionId" class="section-title mb-0 no-titlecase" style="text-transform: none !important;">@Html.Raw(Model.Heading)</h2>
                         @if (hasViewAllLink)
                         {
                             <a href="@viewAllUrl" class="view-all-btn" target="_blank" rel="noopener noreferrer">@Model.CtaButtonText</a>
@@ -99,8 +104,11 @@
 
                     <div class="col-md-3">
                         <a href="@(string.IsNullOrWhiteSpace(tiles[0].CtaUrl) ? "#" : tiles[0].CtaUrl)" class="dest-tile dest-tall">
-                            <img loading="lazy" src="@tiles[0].ImageUrl.Imgixify(w0, h0)" srcset="@tiles[0].ImageUrl.ImgixSrcset(w0, h0, null)" sizes="(min-width:768px) 25vw, 100vw" width="@w0" height="@h0" alt="@tiles[0].Caption" style="aspect-ratio: 278 / 433; filter: brightness(@(Model.Brightness)%);" />
-                            <span class="dest-label">@Cap(tiles[0].Caption)</span>
+                            <picture>
+                                <source media="(max-width: 767px)" srcset="@tiles[0].ImageUrl.ImgixMobileSrcset(w0, h0, 420)" />
+                                <img loading="lazy" src="@tiles[0].ImageUrl.Imgixify(w0, h0)" srcset="@tiles[0].ImageUrl.ImgixSrcset(w0, h0, null)" width="@w0" height="@h0" alt="@(string.IsNullOrWhiteSpace(tiles[0].ImageAltText) ? tiles[0].Caption : tiles[0].ImageAltText)" style="aspect-ratio: 278 / 433; filter: brightness(@(Model.Brightness)%);" />
+                            </picture>
+                            <span class="dest-label no-titlecase" style="text-transform: none !important;">@tiles[0].Caption</span>
                         </a>
                     </div>
 
@@ -111,8 +119,11 @@
                                 var (w, h) = GetDimensions(tile.Dimensions, 278, 248);
                                 <div class="col-6">
                                     <a href="@(string.IsNullOrWhiteSpace(tile.CtaUrl) ? "#" : tile.CtaUrl)" class="dest-tile">
-                                        <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" sizes="(min-width:768px) 25vw, 50vw" width="@w" height="@h" alt="@tile.Caption" style="filter: brightness(@(Model.Brightness)%);" />
-                                        <span class="dest-label">@Cap(tile.Caption)</span>
+                                        <picture>
+                                            <source media="(max-width: 767px)" srcset="@tile.ImageUrl.ImgixMobileSrcset(w, h, 320)" />
+                                            <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" width="@w" height="@h" alt="@(string.IsNullOrWhiteSpace(tile.ImageAltText) ? tile.Caption : tile.ImageAltText)" style="filter: brightness(@(Model.Brightness)%);" />
+                                        </picture>
+                                        <span class="dest-label no-titlecase" style="text-transform: none !important;">@tile.Caption</span>
                                     </a>
                                 </div>
                             }
@@ -121,8 +132,11 @@
 
                     <div class="col-md-3">
                         <a href="@(string.IsNullOrWhiteSpace(tiles[5].CtaUrl) ? "#" : tiles[5].CtaUrl)" class="dest-tile dest-tall">
-                            <img loading="lazy" src="@tiles[5].ImageUrl.Imgixify(w5, h5)" srcset="@tiles[5].ImageUrl.ImgixSrcset(w5, h5, null)" sizes="(min-width:768px) 25vw, 100vw" width="@w5" height="@h5" alt="@tiles[5].Caption" style="filter: brightness(@(Model.Brightness)%);" />
-                            <span class="dest-label">@Cap(tiles[5].Caption)</span>
+                            <picture>
+                                <source media="(max-width: 767px)" srcset="@tiles[5].ImageUrl.ImgixMobileSrcset(w5, h5, 420)" />
+                                <img loading="lazy" src="@tiles[5].ImageUrl.Imgixify(w5, h5)" srcset="@tiles[5].ImageUrl.ImgixSrcset(w5, h5, null)" width="@w5" height="@h5" alt="@(string.IsNullOrWhiteSpace(tiles[5].ImageAltText) ? tiles[5].Caption : tiles[5].ImageAltText)" style="filter: brightness(@(Model.Brightness)%);" />
+                            </picture>
+                            <span class="dest-label no-titlecase" style="text-transform: none !important;">@tiles[5].Caption</span>
                         </a>
                     </div>
                 }
@@ -134,8 +148,11 @@
                         var (w, h) = GetDimensions(tile.Dimensions, 278, 248);
                         <div class="@GetColClass(i, count)">
                             <a href="@(string.IsNullOrWhiteSpace(tile.CtaUrl) ? "#" : tile.CtaUrl)" class="dest-tile">
-                                <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" width="@w" height="@h" alt="@tile.Caption" style="filter: brightness(@(Model.Brightness)%);" />
-                                <span class="dest-label">@Cap(tile.Caption)</span>
+                                <picture>
+                                    <source media="(max-width: 767px)" srcset="@tile.ImageUrl.ImgixMobileSrcset(w, h, 420)" />
+                                    <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" width="@w" height="@h" alt="@(string.IsNullOrWhiteSpace(tile.ImageAltText) ? tile.Caption : tile.ImageAltText)" style="filter: brightness(@(Model.Brightness)%);" />
+                                </picture>
+                                <span class="dest-label no-titlecase" style="text-transform: none !important;">@tile.Caption</span>
                             </a>
                         </div>
                     }
@@ -146,34 +163,36 @@
 }
 else
 {
-    
-      
-    
+
+  
+
     <section class="section-pad" aria-labelledby="regions-title-@sectionKey" xpc-preview-outline="@Model.ComponentName">
         <div class="container">
             @if (!string.IsNullOrWhiteSpace(Model.Heading))
             {
-                <div class="d-flex justify-content-between align-items-end mb-4 title-div">
-                    <h2 id="regions-title-@sectionKey" class="section-title">@Cap(Model.Heading)</h2>
+                <div class="title-div mb-4">
+                    <div class="d-flex flex-row justify-content-between align-items-center gap-3">
+                        <h2 id="regions-title-@sectionKey" class="section-title no-titlecase" style="text-transform: none !important;">@Html.Raw(Model.Heading)</h2>
 
-                    @if (hasViewAllLink)
+                        @if (hasViewAllLink)
+                        {
+                            <a href="@viewAllUrl" class="view-all-btn" target="_blank" rel="noopener noreferrer">@Model.CtaButtonText</a>
+                        }
+                        else if (hasExtraTiles)
+                        {
+                            <button type="button" class="view-all-btn"
+                                    data-toggle-tiles="@sectionKey"
+                                    data-label="@Model.CtaButtonText"
+                                    aria-expanded="false"
+                                    aria-controls="regions-tiles-@sectionKey">
+                                @Model.CtaButtonText
+                            </button>
+                        }
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.ShortDescription))
                     {
-                        <a href="@viewAllUrl" class="view-all-btn" target="_blank" rel="noopener noreferrer">@Model.CtaButtonText</a>
+                        <p class="section-description mb-0">@Model.ShortDescription</p>
                     }
-                    else if (hasExtraTiles)
-                    {
-                        <button type="button" class="view-all-btn"
-                                data-toggle-tiles="@sectionKey"
-                                data-label="@Model.CtaButtonText"
-                                aria-expanded="false"
-                                aria-controls="regions-tiles-@sectionKey">
-                            @Model.CtaButtonText
-                        </button>
-                    }
-                @if (!string.IsNullOrWhiteSpace(Model.ShortDescription))
-                {
-                    <p class="section-description mb-0">@Model.ShortDescription</p>
-                }
                 </div>
             }
 
@@ -186,8 +205,11 @@ else
 
                     <div class="region-col@(isExtra ? " region-extra d-none" : "")">
                         <a href="@(string.IsNullOrWhiteSpace(tile.CtaUrl) ? "#" : tile.CtaUrl)" class="region-app-tile">
-                            <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" sizes="(min-width:768px) 25vw, 50vw" width="@w" height="@h" alt="@Cap(tile.Caption)" />
-                            <span class="region-app-label">@tile.Caption</span>
+                            <picture>
+                                <source media="(max-width: 767px)" srcset="@tile.ImageUrl.ImgixMobileSrcset(w, h, 300)" />
+                                <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" width="@w" height="@h" alt="@(string.IsNullOrWhiteSpace(tile.ImageAltText) ? tile.Caption : tile.ImageAltText)" style="filter: brightness(@(Model.Brightness)%);" />
+                            </picture>
+                            <span class="region-app-label no-titlecase" style="text-transform: none !important;">@tile.Caption</span>
                         </a>
                     </div>
                 }
@@ -197,20 +219,20 @@ else
         @if (hasExtraTiles)
         {
             <script>
-                    (function () {
-                        var btn = document.querySelector('[data-toggle-tiles="@sectionKey"]');
-                        var grid = document.getElementById('regions-tiles-@sectionKey');
-                        if (!btn || !grid) return;
+                (function () {
+                    var btn = document.querySelector('[data-toggle-tiles="@sectionKey"]');
+                    var grid = document.getElementById('regions-tiles-@sectionKey');
+                    if (!btn || !grid) return;
 
-                        btn.addEventListener('click', function () {
-                            var expanded = btn.getAttribute('aria-expanded') === 'true';
-                            grid.querySelectorAll('.region-extra').forEach(function (el) {
-                                el.classList.toggle('d-none', expanded);
-                            });
-                            btn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
-                            btn.textContent = expanded ? 'View All' : 'Show Less';
+                    btn.addEventListener('click', function () {
+                        var expanded = btn.getAttribute('aria-expanded') === 'true';
+                        grid.querySelectorAll('.region-extra').forEach(function (el) {
+                            el.classList.toggle('d-none', expanded);
                         });
-                    })();
+                        btn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+                        btn.textContent = expanded ? 'View All' : 'Show Less';
+                    });
+                })();
             </script>
         }
     </section>

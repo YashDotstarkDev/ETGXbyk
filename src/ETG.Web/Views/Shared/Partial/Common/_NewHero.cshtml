@@ -109,9 +109,9 @@
                     <div class="swiper-slide position-relative w-100 h-100">
                         <picture>
                             <source media="(max-width: 767px)"
-                                    srcset="@slide.ImageUrl.ImgixSrcset(768, 960, null)"
-                                    width="768"
-                                    height="960" />
+                                    srcset="@slide.ImageUrl.ImgixSrcset(480, 360, null)"
+                                    width="480"
+                                    height="360" />
                             <img src="@slide.ImageUrl.Imgixify(1920, 600)"
                                  srcset="@slide.ImageUrl.ImgixSrcset(1920, 600, new[] { 1 })"
                                  width="1920"
@@ -120,6 +120,7 @@
                                  class="hero-bg"
                                  loading="@(sIdx == 0 ? "eager" : "lazy")"
                                  fetchpriority="@(sIdx == 0 ? "high" : "auto")"
+                                 style="filter: brightness(@(Model.HeroOverlayBrightness)%);"
                                  decoding="async" />
                         </picture>
                         @if (!string.IsNullOrWhiteSpace(slideCaption))
@@ -149,9 +150,9 @@
         {
             <picture>
                 <source media="(max-width: 767px)"
-                        srcset="@singleSlide.ImageUrl.ImgixSrcset(768, 960, null)"
-                        width="768"
-                        height="960" />
+                        srcset="@singleSlide.ImageUrl.ImgixSrcset(480, 360, null)"
+                        width="480"
+                        height="360" />
                 <img src="@singleSlide.ImageUrl.Imgixify(1920, 600)"
                      srcset="@singleSlide.ImageUrl.ImgixSrcset(1920, 600, new[] { 1 })"
                      width="1920"
@@ -160,14 +161,10 @@
                      class="hero-bg"
                      fetchpriority="high"
                      loading="eager"
+                     style="filter: brightness(@(Model.HeroOverlayBrightness)%);"
                      decoding="async" />
             </picture>
         }
-    }
-
-    @if (Model.DisableOverlay != true)
-    {
-        <div class="hero-overlay"></div>
     }
 
     @if (!string.IsNullOrWhiteSpace(Model.HeroForegroundImageUrl))

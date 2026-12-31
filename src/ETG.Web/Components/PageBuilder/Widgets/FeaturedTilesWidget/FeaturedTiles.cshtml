@@ -7,7 +7,12 @@
     string Cap(string? text) =>
         string.IsNullOrWhiteSpace(text)
             ? string.Empty
-            : CultureInfo.CurrentCulture.TextInfo.ToTitleCase(text.ToLower());
+            : System.Text.RegularExpressions.Regex.Replace(
+                text,
+                @"(<[^>]+>|&[a-zA-Z0-9#]+;)|([^<&]+)",
+                m => m.Groups[1].Success
+                    ? m.Groups[1].Value
+                    : CultureInfo.CurrentCulture.TextInfo.ToTitleCase(m.Groups[2].Value.ToLower()));
 
     (int w, int h) GetDimensions(string? dimensions, int defaultW, int defaultH)
     {
@@ -46,7 +51,7 @@
                         <div class="d-flex flex-row justify-content-between align-items-center gap-3">
                             @if (!string.IsNullOrWhiteSpace(Model.Heading))
                             {
-                                <h2 id="home-featured-title-@Model.SectionId" class="section-title mb-0">@Cap(Model.Heading)</h2>
+                                <h2 id="home-featured-title-@Model.SectionId" class="section-title mb-0 no-titlecase" style="text-transform: none !important;">@Html.Raw(Model.Heading)</h2>
                             }
                         </div>
                         @if (!string.IsNullOrWhiteSpace(Model.Description))
@@ -64,10 +69,13 @@
                             @if (Model.TileType == TileTypeOptions.TilesAreLinks)
                             {
                                 <a href="@(string.IsNullOrWhiteSpace(tile.CtaUrl) ? tile.TextUrl : tile.CtaUrl)" class="home-featured-card">
-                                    <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" sizes="(min-width:992px) 17vw, (min-width:768px) 33vw, 50vw" width="@w" height="@h" alt="@Cap(tile.Caption)" />
+                                    <picture>
+                                        <source media="(max-width: 767px)" srcset="@tile.ImageUrl.ImgixMobileSrcset(w, h, 360)" />
+                                        <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" width="@w" height="@h" alt="@(string.IsNullOrWhiteSpace(tile.ImageAltText) ? tile.Caption : tile.ImageAltText)" style="filter:brightness(@(Model.Brightness)%);"  />
+                                    </picture>
                                     <div class="home-featured-overlay"></div>
 
-                                     @if (!string.IsNullOrWhiteSpace(tile.CardTag))
+                                    @if (!string.IsNullOrWhiteSpace(tile.CardTag))
                                     {
                                         if (string.Equals(tile.CardTag, "ON SALE", StringComparison.OrdinalIgnoreCase))
                                         {
@@ -85,23 +93,27 @@
                                         {
                                             <div class="home-featured-badge hf-badge-sale">@tile.CardTag</div>
                                         }
-                                    } 
+                                    }
 
                                     <div class="home-featured-content">
-                                        <h3>@Cap(tile.Caption)</h3>
-                                         @if(!string.IsNullOrWhiteSpace(tile.SubCaption)){
-                                      <p style="margin:0; font-size:x-small;">@Cap(tile.SubCaption)</p>
-                                    }
+                                        <h3 class="no-titlecase" style="text-transform: none !important;">@tile.Caption</h3>
+                                        @if (!string.IsNullOrWhiteSpace(tile.SubCaption))
+                                        {
+                                            <p class="no-titlecase" style="margin:0; font-size:x-small; text-transform: none !important;">@tile.SubCaption</p>
+                                        }
                                     </div>
                                 </a>
                             }
                             else
                             {
                                 <div class="home-featured-card">
-                                    <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" sizes="(min-width:992px) 17vw, (min-width:768px) 33vw, 50vw" width="@w" height="@h" alt="@Cap(tile.Caption)" />
+                                    <picture>
+                                        <source media="(max-width: 767px)" srcset="@tile.ImageUrl.ImgixMobileSrcset(w, h, 360)" />
+                                        <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" width="@w" height="@h" alt="@(string.IsNullOrWhiteSpace(tile.ImageAltText) ? tile.Caption : tile.ImageAltText)" style="filter:brightness(@(Model.Brightness)%); "/>
+                                    </picture>
                                     <div class="home-featured-overlay"></div>
 
-                                     @if (!string.IsNullOrWhiteSpace(tile.CardTag))
+                                    @if (!string.IsNullOrWhiteSpace(tile.CardTag))
                                     {
                                         if (string.Equals(tile.CardTag, "ON SALE", StringComparison.OrdinalIgnoreCase))
                                         {
@@ -119,13 +131,14 @@
                                         {
                                             <div class="home-featured-badge hf-badge-sale">@tile.CardTag</div>
                                         }
-                                    } 
+                                    }
 
                                     <div class="home-featured-content">
-                                        <h3>@Cap(tile.Caption)</h3>
-                                         @if(!string.IsNullOrWhiteSpace(tile.SubCaption)){
-                                      <p style="margin:0; font-size:x-small;">@Cap(tile.SubCaption)</p>
-                                    }
+                                        <h3 class="no-titlecase" style="text-transform: none !important;">@tile.Caption</h3>
+                                        @if (!string.IsNullOrWhiteSpace(tile.SubCaption))
+                                        {
+                                            <p class="no-titlecase" style="margin:0; font-size:x-small; text-transform: none !important;">@tile.SubCaption</p>
+                                        }
                                     </div>
                                 </div>
                             }
@@ -144,7 +157,7 @@
                 {
                     <div class="title-div mb-4">
                         <div class="d-flex flex-row justify-content-between align-items-center gap-3">
-                            <h2 id="style-title-@Model.SectionId" class="section-title mb-0">@Cap(Model.Heading)</h2>
+                            <h2 id="style-title-@Model.SectionId" class="section-title mb-0 no-titlecase" style="text-transform: none !important;">@Html.Raw(Model.Heading)</h2>
                         </div>
                     </div>
                 }
@@ -157,20 +170,28 @@
                             @if (Model.TileType == TileTypeOptions.TilesAreLinks)
                             {
                                 <a href="@(string.IsNullOrWhiteSpace(tile.CtaUrl) ? tile.TextUrl : tile.CtaUrl)" class="style-tile">
-                                    <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" sizes="(min-width:992px) 17vw, (min-width:768px) 33vw, 50vw" width="@w" height="@h" alt="@Cap(tile.Caption)" />
-                                    <p>@Cap(tile.Caption)</p>
-                                     @if(!string.IsNullOrWhiteSpace(tile.SubCaption)){
-                                      <p style="margin:0; font-size:x-small;">@Cap(tile.SubCaption)</p>
+                                    <picture>
+                                        <source media="(max-width: 767px)" srcset="@tile.ImageUrl.ImgixMobileSrcset(w, h, 360)" />
+                                        <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" width="@w" height="@h" alt="@(string.IsNullOrWhiteSpace(tile.ImageAltText) ? tile.Caption : tile.ImageAltText)" style="filter:brightness(@(Model.Brightness)%);"  />
+                                    </picture>
+                                    <p class="no-titlecase" style="margin-bottom:0; text-transform: none !important;">@tile.Caption</p>
+                                    @if (!string.IsNullOrWhiteSpace(tile.SubCaption))
+                                    {
+                                        <p style="margin:5px 0px; font-size:smaller; font-weight:500; line-height:15px; text-transform: none !important;" class="sentence-case cap-wrap no-titlecase">@tile.SubCaption</p>
                                     }
                                 </a>
                             }
                             else
                             {
                                 <div class="style-tile">
-                                    <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" sizes="(min-width:992px) 17vw, (min-width:768px) 33vw, 50vw" width="@w" height="@h" alt="@Cap(tile.Caption)" />
-                                    <p style="margin-bottom:0;">@Cap(tile.Caption)</p>
-                                    @if(!string.IsNullOrWhiteSpace(tile.SubCaption)){
-                                      <p style="margin:0; font-size:x-small;">@Cap(tile.SubCaption)</p>
+                                    <picture>
+                                        <source media="(max-width: 767px)" srcset="@tile.ImageUrl.ImgixMobileSrcset(w, h, 360)" />
+                                        <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" width="@w" height="@h" alt="@(string.IsNullOrWhiteSpace(tile.ImageAltText) ? tile.Caption : tile.ImageAltText)" style="filter:brightness(@(Model.Brightness)%);"  />
+                                    </picture>
+                                    <p class="no-titlecase" style="margin-bottom:0; text-transform: none !important;">@tile.Caption</p>
+                                    @if (!string.IsNullOrWhiteSpace(tile.SubCaption))
+                                    {
+                                        <p style="margin:5px 0px; font-size:smaller;font-weight-500; line-height:15px; text-transform: none !important;" class="sentence-case cap-wrap no-titlecase">@tile.SubCaption</p>
                                     }
                                 </div>
                             }
@@ -189,7 +210,7 @@
                 @if (!string.IsNullOrWhiteSpace(Model.Heading))
                 {
                     <div class="title-div">
-                        <h2 id="featured-title-@Model.SectionId" class="section-title">@Cap(Model.Heading)</h2>
+                        <h2 id="featured-title-@Model.SectionId" class="section-title no-titlecase" style="text-transform: none !important;">@Html.Raw(Model.Heading)</h2>
                     </div>
                 }
 
@@ -202,12 +223,16 @@
                             {
                                 <a href="@(string.IsNullOrWhiteSpace(tile.CtaUrl) ? tile.TextUrl : tile.CtaUrl)" class="text-decoration-none">
                                     <article class="card-tile">
-                                        <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" sizes="(min-width:992px) 17vw, (min-width:768px) 33vw, 50vw" width="@w" height="@h" alt="@Cap(tile.Caption)" />
+                                        <picture>
+                                            <source media="(max-width: 767px)" srcset="@tile.ImageUrl.ImgixMobileSrcset(w, h, 420)" />
+                                            <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" width="@w" height="@h" alt="@(string.IsNullOrWhiteSpace(tile.ImageAltText) ? tile.Caption : tile.ImageAltText)" style="filter:brightness(@(Model.Brightness)%);" />
+                                        </picture>
                                         <div class="card-tile-overlay">
-                                            <h3>@Cap(tile.Caption)</h3>
-                                      @if(!string.IsNullOrWhiteSpace(tile.SubCaption)){
-                                      <p style="margin:0; font-size:x-small;">@Cap(tile.SubCaption)</p>
-                                    }
+                                            <h3 class="no-titlecase" style="text-transform: none !important;">@tile.Caption</h3>
+                                            @if (!string.IsNullOrWhiteSpace(tile.SubCaption))
+                                            {
+                                                <p class="no-titlecase" style="margin:0; font-size:x-small; text-transform: none !important;">@tile.SubCaption</p>
+                                            }
                                         </div>
                                     </article>
                                 </a>
@@ -215,12 +240,16 @@
                             else
                             {
                                 <article class="card-tile">
-                                    <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" sizes="(min-width:992px) 17vw, (min-width:768px) 33vw, 50vw" width="@w" height="@h" alt="@Cap(tile.Caption)" />
+                                    <picture>
+                                        <source media="(max-width: 767px)" srcset="@tile.ImageUrl.ImgixMobileSrcset(w, h, 420)" />
+                                        <img loading="lazy" src="@tile.ImageUrl.Imgixify(w, h)" srcset="@tile.ImageUrl.ImgixSrcset(w, h, null)" width="@w" height="@h" alt="@(string.IsNullOrWhiteSpace(tile.ImageAltText) ? tile.Caption : tile.ImageAltText)" style="filter:brightness(@(Model.Brightness)%);" />
+                                    </picture>
                                     <div class="card-tile-overlay">
-                                        <h3>@Cap(tile.Caption)</h3>
-                                      @if(!string.IsNullOrWhiteSpace(tile.SubCaption)){
-                                      <p style="margin:0; font-size:x-small;">@Cap(tile.SubCaption)</p>
-                                    }
+                                        <h3 class="no-titlecase" style="text-transform: none !important;">@tile.Caption</h3>
+                                        @if (!string.IsNullOrWhiteSpace(tile.SubCaption))
+                                        {
+                                            <p class="no-titlecase" style="margin:0; font-size:x-small; text-transform: none !important;">@tile.SubCaption</p>
+                                        }
                                     </div>
                                 </article>
                             }

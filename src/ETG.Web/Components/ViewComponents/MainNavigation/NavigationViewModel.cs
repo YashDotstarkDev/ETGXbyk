@@ -3,14 +3,18 @@ namespace ETG.Web.Components.ViewComponents.MainNavigation;
 
 public class NavigationViewModel
 {
+    public const string EnquireUrlHttpContextKey = "NavEnquireUrl";
+
     public List<NavigationItemViewModel> RootItems { get; set; } = new();
     public ETG.Web.Components.ViewComponents.Shared.WebsiteLayoutContentViewModel? Layout { get; set; }
+    public string? EnquireUrl { get; set; }
 
     public NavigationViewModel WithLayout(ETG.Web.Components.ViewComponents.Shared.WebsiteLayoutContentViewModel? layout) =>
         new()
         {
             RootItems = RootItems,
-            Layout = layout
+            Layout = layout,
+            EnquireUrl = EnquireUrl
         };
 
     public List<NavigationItemViewModel> GetAllItemsFlattened()

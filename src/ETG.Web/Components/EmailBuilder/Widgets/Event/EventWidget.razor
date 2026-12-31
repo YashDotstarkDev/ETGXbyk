@@ -1,236 +1,269 @@
-﻿@namespace ETG.Web.Components.EmailBuilder.Widgets.Event
+@namespace ETG.Web.Components.EmailBuilder.Widgets.Event
 @using Microsoft.AspNetCore.Components
 @using Microsoft.AspNetCore.Mvc.Rendering
 
+@{
+    var locations = new[]
+    {
+        (Name: Model.Location1, Start: Model.Location1StartDate,
+            End: Model.Location1EndDate, BottomPadding: "26px"),
+        (Name: Model.Location2, Start: Model.Location2StartDate,
+            End: Model.Location2EndDate, BottomPadding: "28px"),
+        (Name: Model.Location3, Start: Model.Location3StartDate,
+            End: Model.Location3EndDate, BottomPadding: "26px")
+    };
+
+    var hasCta = !string.IsNullOrWhiteSpace(Model.CTALabel)
+        && !string.IsNullOrWhiteSpace(Model.CTAUrl);
+}
+
+<table class="em_full_wrap" role="presentation" align="center" width="100%" border="0" cellspacing="0" cellpadding="0" bgcolor="#333333" style="width:100%; table-layout:fixed; background-color:#333333;">
+    <tbody>
         <tr>
-          <td align="center" valign="top"><table align="center" width="800" border="0" cellspacing="0" cellpadding="0" style="width: 800px;" class="em_wrapper">
-              <tbody>
+            <td align="center" valign="top" bgcolor="#333333" style="background-color:#333333;">
+        <table class="em_wrapper event-shell" align="center" width="600"
+               border="0" cellspacing="0" cellpadding="0"
+               style="width: 100%; max-width: 600px; margin: 0 auto;">
+            <tbody>
                 <tr>
-                  <td align="center" valign="top" style="padding: 0px 100px;" class="em_aside24"><table width="100%" border="0" cellspacing="0" cellpadding="0" align="center">
-                      <tbody>
-                        <tr>
-                          <td align="center" valign="top" bgcolor="#333333" style="padding: 0px 30px; border-radius: 8px;" class="em_aside15A"><table align="center" width="100%" border="0" cellspacing="0" cellpadding="0">
-                              <tbody>
+                    <td class="em_aside24 event-gutter" align="center" valign="top"
+                        >
+                        <table align="center" width="100%" border="0"
+                               cellspacing="0" cellpadding="0">
+                            <tbody>
                                 <tr>
-                                  <td height="35" style="height:35px; line-height: 0px; font-size: 0px;">&nbsp;</td>
-                                </tr>
-                                <tr>
-                                  <td align="left" valign="top" style="padding-bottom:20px;"><table align="left" border="0" cellspacing="0" cellpadding="0">
-                                      <tbody>
-                                        <tr>
-                                          <td align="center" valign="middle" style="line-height: 0px; font-size: 0px; padding-right: 7px;"><img src="https://www.entiretravel.com.au/edm/images2024/img11.png" width="17" alt="" style="display: block; max-width:17px;"/></td>
-                                          <td align="left" valign="top" class="em_defaultlink" style="font-family:Plus Jakarta Sans,sans-serif; font-size: 23px; line-height:25px; font-weight: 600; color: #ffffff; text-transform: uppercase;">@Model.Title</td>
-                                        </tr>
-                                      </tbody>
-                                    </table></td>
-                                </tr>
-                                @if (!string.IsNullOrWhiteSpace(Model.Image))
-                                {
-                                <tr>
-                                  <td align="center" valign="top" class="em_full_img"><img src="@Model.Image" width="540" alt="@Model.Title" border="0" style="display: block; max-width: 540px; font-family: Arial,sans-serif; font-size: 15px; line-height: 17px; color: #ffffff;border-radius:12px"/></td>
-                                </tr>
-                                <tr>
-                                  <td height="46" style="height:46px; line-height: 0px; font-size: 0px;">&nbsp;</td>
-                                </tr>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(Model.Description))
-                                {
-                                <tr>
-                                                    <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 18px; line-height: 26px; color: #ffffff; padding-bottom: 17px;">@((MarkupString)(Model.Description ?? string.Empty)) </td>
-                                </tr>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(Model.Copy))
-                                {
-                                <tr>
-                                  <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 14px; line-height: 24px; color: #ffffff;">@Model.Copy</td>
-                                </tr>
-                                }
-                                <tr>
-                                  <td height="44" style="height:44px; line-height: 0px; font-size: 0px;">&nbsp;</td>
-                                </tr>
-                                <tr>
-                                  <td height="1" style="height: 1px; line-height: 0px; font-size: 0px;" bgcolor="#686868"></td>
-                                </tr>
-                                @if (!string.IsNullOrWhiteSpace(Model.Location1))
-                                {
-                                <tr>
-                                  <td height="17" style="height:17px; line-height: 0px; font-size: 0px;">&nbsp;</td>
-                                </tr>
-                                <tr>
-                                  <td align="center" valign="top" style="padding-bottom: 26px;" class="em_pbottom"><table align="center" width="100%" border="0" cellspacing="0" cellpadding="0">
-                                      <tbody>
-                                        <tr>
-                                          <th align="center" valign="top" class="em_clear"><table width="152" align="left" style="width: 152px;" class="em_wrapper" border="0" cellspacing="0" cellpadding="0">
-                                              <tbody>
+                                    <td class="em_aside15A" align="center" valign="top"
+                                        bgcolor="#333333">
+                                        <table align="center" width="100%" border="0"
+                                               cellspacing="0" cellpadding="0">
+                                            <tbody>
                                                 <tr>
-                                                  <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 20px; line-height:25px; font-weight: bold; color: #ffffff;">@Model.Location1</td>
+                                                    <td class="event-top-space" height="35"
+                                                        style="height: 50px; line-height: 0; font-size: 0;">
+                                                        &nbsp;
+                                                    </td>
                                                 </tr>
-                                              </tbody>
-                                            </table>
-                                          </th>
-                                          <th width="31" style="width: 31px;" class="em_hide em_h20">&nbsp;</th>
-                                          <th align="center" valign="top" class="em_clear em_ptopb" style="padding-top: 2px;"><table width="357" align="left" style="width: 357px;" class="em_wrapper" border="0" cellspacing="0" cellpadding="0">
-                                              <tbody>
                                                 <tr>
-                                                  <td align="left" valign="top"><table  align="left" border="0" cellspacing="0" cellpadding="0">
-                                                      <tbody>
-                                                        <tr>
-                                                          <td align="left" valign="top" class="em_defaultlink em_f16" style="font-family: Arial,sans-serif; font-size: 18px;  line-height: 25px; color: #ffffff; font-weight: bold;"><span style="font-size: 12px;">DATE</span><br />
-                                                             @Model.Location1StartDate?.ToString("dd MMM yyyy")</td>
-                                                        </tr>
-                                                      </tbody>
-                                                    </table></td>
-                                                  <td width="18" style="width: 18px; line-height: 0px; font-size: 0px;" class="em_side24">&nbsp;</td>
-                                                  <td align="left" valign="top"><table align="left" border="0" cellspacing="0" cellpadding="0">
-                                                      <tbody>
-                                                        <tr>
-                                                          <td align="left" valign="top" class="em_defaultlink em_f16" style="font-family: Arial,sans-serif; font-size: 18px;  line-height: 25px; color: #ffffff; font-weight: bold;"><span style="font-size: 12px;">TIME</span><br />
-                                                            @Model.Location1StartDate?.ToString("h:mm tt") - @Model.Location1EndDate?.ToString("h:mm tt") </td>
-                                                        </tr>
-                                                      </tbody>
-                                                    </table></td>
-                                                  <td width="60" style="width: 60px;" class="em_hide">&nbsp;</td>
+                                                    <td align="left" valign="top" style="padding-bottom: 20px;">
+                                                        <table align="left" border="0" cellspacing="0" cellpadding="0">
+                                                            <tbody>
+                                                                <tr>
+                                                                    <td align="center" valign="middle"
+                                                                        style="line-height: 0; font-size: 0; padding-right: 7px;">
+                                                                        <img src="https://www.entiretravel.com.au/edm/images2024/img11.png"
+                                                                             width="17" alt=""
+                                                                             style="display: block; max-width: 17px;" />
+                                                                    </td>
+                                                                    <td class="em_defaultlink event-title" align="left" valign="top"
+                                                                        style="font-family: Plus Jakarta Sans, sans-serif;
+                                                                        font-size: 23px; line-height: 25px; font-weight: 600;
+                                                                        color: #ffffff; text-transform: uppercase;">
+                                                                        @Model.Title
+                                                                    </td>
+                                                                </tr>
+                                                            </tbody>
+                                                        </table>
+                                                    </td>
                                                 </tr>
-                                              </tbody>
-                                            </table>
-                                          </th>
-                                        </tr>
-                                      </tbody>
-                                    </table></td>
-                                </tr>
-                                <tr>
-                                  <td height="1" style="height: 1px; line-height: 0px; font-size: 0px;" bgcolor="#686868"></td>
-                                </tr>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(Model.Location2))
-                                {
-                                <tr>
-                                  <td height="17" style="height:17px; line-height: 0px; font-size: 0px;">&nbsp;</td>
-                                </tr>
-                                <tr>
-                                  <td align="center" valign="top" style="padding-bottom: 28px;" class="em_pbottom"><table align="center" width="100%" border="0" cellspacing="0" cellpadding="0">
-                                      <tbody>
-                                        <tr>
-                                          <th align="center" valign="top" class="em_clear"><table width="152" align="left" style="width: 152px;" class="em_wrapper" border="0" cellspacing="0" cellpadding="0">
-                                              <tbody>
+
+                                                @if (!string.IsNullOrWhiteSpace(Model.Image))
+                                                {
+                                                    <tr>
+                                                        <td class="em_full_img" align="center" valign="top">
+                                                            <img class="event-image" src="@Model.Image"
+                                                                 width="600" alt="@Model.Title" border="0"
+                                                                 style="display: block; max-width: 600px;
+                                                            font-family: Arial, sans-serif; font-size: 15px;
+                                                            line-height: 17px; color: #ffffff; border-radius: 12px;" />
+                                                        </td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td class="event-image-space" height="46"
+                                                            style="height: 46px; line-height: 0; font-size: 0;">
+                                                            &nbsp;
+                                                        </td>
+                                                    </tr>
+                                                }
+
+                                                @if (!string.IsNullOrWhiteSpace(Model.Description))
+                                                {
+                                                    <tr>
+                                                        <td class="em_defaultlink event-description" align="left" valign="top"
+                                                            style="font-family: Arial, sans-serif; font-size: 18px;
+                                                            line-height: 26px; color: #ffffff; padding-bottom: 17px;">
+                                                            @((MarkupString)(Model.Description ?? string.Empty))
+                                                        </td>
+                                                    </tr>
+                                                }
+
+                                                @if (!string.IsNullOrWhiteSpace(Model.Copy))
+                                                {
+                                                    <tr>
+                                                        <td class="em_defaultlink event-copy" align="left" valign="top"
+                                                            style="font-family: Arial, sans-serif; font-size: 14px;
+                                                            line-height: 24px; color: #ffffff;">
+                                                            @Model.Copy
+                                                        </td>
+                                                    </tr>
+                                                }
+
                                                 <tr>
-                                                  <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 20px; line-height:25px; font-weight: bold; color: #ffffff;">@Model.Location2</td>
+                                                    <td class="event-list-space" height="44"
+                                                        style="height: 44px; line-height: 0; font-size: 0;">
+                                                        &nbsp;
+                                                    </td>
                                                 </tr>
-                                              </tbody>
-                                            </table>
-                                          </th>
-                                          <th width="31" style="width: 31px;" class="em_hide em_h20">&nbsp;</th>
-                                          <th align="center" valign="top" class="em_clear em_ptopb" style="padding-top: 2px;"><table width="357" align="left" style="width: 357px;" class="em_wrapper" border="0" cellspacing="0" cellpadding="0">
-                                              <tbody>
                                                 <tr>
-                                                  <td align="left" valign="top"><table  align="left" border="0" cellspacing="0" cellpadding="0">
-                                                      <tbody>
-                                                        <tr>
-                                                          <td align="left" valign="top" class="em_defaultlink em_f16" style="font-family: Arial,sans-serif; font-size: 18px;  line-height: 25px; color: #ffffff; font-weight: bold;"><span style="font-size: 12px;">DATE</span><br />
-                                                              @Model.Location2StartDate?.ToString("dd MMM yyyy")</td>
-                                                        </tr>
-                                                      </tbody>
-                                                    </table></td>
-                                                  <td width="18" style="width: 18px; line-height: 0px; font-size: 0px;" class="em_side24">&nbsp;</td>
-                                                  <td align="left" valign="top"><table align="left" border="0" cellspacing="0" cellpadding="0">
-                                                      <tbody>
-                                                        <tr>
-                                                          <td align="left" valign="top" class="em_defaultlink em_f16" style="font-family: Arial,sans-serif; font-size: 18px;  line-height: 25px; color: #ffffff; font-weight: bold;"><span style="font-size: 12px;">TIME</span><br />
-                                                            @Model.Location2StartDate?.ToString("h:mm tt") - @Model.Location2EndDate?.ToString("h:mm tt") </td>
-                                                        </tr>
-                                                      </tbody>
-                                                    </table></td>
-                                                  <td width="60" style="width: 60px;" class="em_hide">&nbsp;</td>
+                                                    <td height="1" bgcolor="#686868"
+                                                        style="height: 1px; line-height: 0; font-size: 0;"></td>
                                                 </tr>
-                                              </tbody>
-                                            </table>
-                                          </th>
-                                        </tr>
-                                      </tbody>
-                                    </table></td>
-                                </tr>
-                                <tr>
-                                  <td height="1" style="height: 1px; line-height: 0px; font-size: 0px;" bgcolor="#686868"></td>
-                                </tr>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(Model.Location3))
-                                {
-                                <tr>
-                                  <td height="17" style="height:17px; line-height: 0px; font-size: 0px;">&nbsp;</td>
-                                </tr>
-                                <tr>
-                                  <td align="center" valign="top" style="padding-bottom: 26px;" class="em_pbottom"><table align="center" width="100%" border="0" cellspacing="0" cellpadding="0">
-                                      <tbody>
-                                        <tr>
-                                          <th align="center" valign="top" class="em_clear"><table width="152" align="left" style="width: 152px;" class="em_wrapper" border="0" cellspacing="0" cellpadding="0">
-                                              <tbody>
+
+                                                @foreach (var location in locations)
+                                                {
+                                                    if (string.IsNullOrWhiteSpace(location.Name))
+                                                    {
+                                                        continue;
+                                                    }
+
+                                                    <tr>
+                                                        <td height="17"
+                                                            style="height: 17px; line-height: 0; font-size: 0;">
+                                                            &nbsp;
+                                                        </td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td class="em_pbottom" align="center" valign="top"
+                                                            style="padding-bottom: @location.BottomPadding;">
+                                                            <table align="center" width="100%" border="0"
+                                                                   cellspacing="0" cellpadding="0">
+                                                                <tbody>
+                                                                    <tr>
+                                                                        <th class="em_clear event-city-col" align="center" valign="top">
+                                                                            <table class="em_wrapper event-city-table" align="left" width="152"
+                                                                                   border="0" cellspacing="0" cellpadding="0" style="width: 152px;">
+                                                                                <tbody>
+                                                                                    <tr>
+                                                                                        <td class="em_defaultlink" align="left" valign="top"
+                                                                                            style="font-family: Arial, sans-serif; font-size: 20px;
+                                                                                            line-height: 25px; font-weight: bold; color: #ffffff;">
+                                                                                            @location.Name
+                                                                                        </td>
+                                                                                    </tr>
+                                                                                </tbody>
+                                                                            </table>
+                                                                        </th>
+
+                                                                        <th class="em_hide em_h20 event-desktop-spacer" width="31"
+                                                                            style="width: 31px;">&nbsp;</th>
+
+                                                                        <th class="em_clear em_ptopb event-details-col" align="center" valign="top"
+                                                                            style="padding-top: 2px;">
+                                                                            <table class="em_wrapper event-details-table" align="left" width="357"
+                                                                                   border="0" cellspacing="0" cellpadding="0" style="width: 357px;">
+                                                                                <tbody>
+                                                                                    <tr>
+                                                                                        <td class="event-date-col" align="left" valign="top">
+                                                                                            <table align="left" border="0" cellspacing="0" cellpadding="0">
+                                                                                                <tbody>
+                                                                                                    <tr>
+                                                                                                        <td class="em_defaultlink em_f16 event-date-value"
+                                                                                                            align="left" valign="top"
+                                                                                                            style="font-family: Arial, sans-serif; font-size: 18px;
+                                                                                                            line-height: 25px; color: #ffffff; font-weight: bold;">
+                                                                                                            <span style="font-size: 12px;">DATE</span><br />
+                                                                                                            @(location.Start?.ToString("dd MMM yyyy"))
+                                                                                                        </td>
+                                                                                                    </tr>
+                                                                                                </tbody>
+                                                                                            </table>
+                                                                                        </td>
+
+                                                                                        <td class="em_side24 event-date-time-gap" width="18"
+                                                                                            style="width: 18px; line-height: 0; font-size: 0;">
+                                                                                            &nbsp;
+                                                                                        </td>
+
+                                                                                        <td class="event-time-col" align="left" valign="top">
+                                                                                            <table align="left" border="0" cellspacing="0" cellpadding="0">
+                                                                                                <tbody>
+                                                                                                    <tr>
+                                                                                                        <td class="em_defaultlink em_f16 event-time-value"
+                                                                                                            align="left" valign="top"
+                                                                                                            style="font-family: Arial, sans-serif; font-size: 18px;
+                                                                                                            line-height: 25px; color: #ffffff; font-weight: bold;">
+                                                                                                            <span style="font-size: 12px;">TIME</span><br />
+                                                                                                            @(location.Start?.ToString("h:mm tt")) - @(location.End?.ToString("h:mm tt"))
+                                                                                                        </td>
+                                                                                                    </tr>
+                                                                                                </tbody>
+                                                                                            </table>
+                                                                                        </td>
+
+                                                                                        <td class="em_hide event-desktop-spacer" width="60"
+                                                                                            style="width: 60px;">
+                                                                                            &nbsp;
+                                                                                        </td>
+                                                                                    </tr>
+                                                                                </tbody>
+                                                                            </table>
+                                                                        </th>
+                                                                    </tr>
+                                                                </tbody>
+                                                            </table>
+                                                        </td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td height="1" bgcolor="#686868"
+                                                            style="height: 1px; line-height: 0; font-size: 0;"></td>
+                                                    </tr>
+                                                }
+
                                                 <tr>
-                                                  <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 20px; line-height:25px; font-weight: bold; color: #ffffff;">@Model.Location3</td>
+                                                    <td height="18"
+                                                        style="height: 18px; line-height: 0; font-size: 0;">
+                                                        &nbsp;
+                                                    </td>
                                                 </tr>
-                                              </tbody>
-                                            </table>
-                                          </th>
-                                          <th width="31" style="width: 31px;" class="em_hide em_h20">&nbsp;</th>
-                                          <th align="center" valign="top" class="em_clear em_ptopb" style="padding-top: 2px;"><table width="357" align="left" style="width: 357px;" class="em_wrapper" border="0" cellspacing="0" cellpadding="0">
-                                              <tbody>
                                                 <tr>
-                                                  <td align="left" valign="top"><table  align="left" border="0" cellspacing="0" cellpadding="0">
-                                                      <tbody>
-                                                        <tr>
-                                                          <td align="left" valign="top" class="em_defaultlink em_f16" style="font-family: Arial,sans-serif; font-size: 18px;  line-height: 25px; color: #ffffff; font-weight: bold;"><span style="font-size: 12px;">DATE</span><br />
-                                                              @Model.Location3StartDate?.ToString("dd MMM yyyy")</td>
-                                                        </tr>
-                                                      </tbody>
-                                                    </table></td>
-                                                  <td width="18" style="width: 18px; line-height: 0px; font-size: 0px;" class="em_side24">&nbsp;</td>
-                                                  <td align="left" valign="top"><table align="left" border="0" cellspacing="0" cellpadding="0">
-                                                      <tbody>
-                                                        <tr>
-                                                          <td align="left" valign="top" class="em_defaultlink em_f16"  style="font-family: Arial,sans-serif; font-size: 18px;  line-height: 25px; color: #ffffff; font-weight: bold;"><span style="font-size: 12px;">TIME</span><br />
-                                                             @Model.Location3StartDate?.ToString("h:mm tt") - @Model.Location3EndDate?.ToString("h:mm tt") </td>
-                                                        </tr>
-                                                      </tbody>
-                                                    </table></td>
-                                                  <td width="60" style="width: 60px;" class="em_hide">&nbsp;</td>
+                                                    <td align="left" valign="top">
+                                                        @if (hasCta)
+                                                        {
+                                                            <table align="left" bgcolor="#CA568E" border="0"
+                                                                   cellspacing="0" cellpadding="0"
+                                                                   style="background-color: #CA568E; border-radius: 12px;">
+                                                                <tbody>
+                                                                    <tr>
+                                                                        <td class="em_defaultlink" align="center" valign="middle" height="48"
+                                                                            style="font-size: 14px; font-family: Arial, sans-serif;
+                                                                            font-weight: bold; color: #ffffff; height: 48px;
+                                                                            text-transform: uppercase; padding: 0 20px;">
+                                                                            <a href="@Model.CTAUrl" target="_blank"
+                                                                               style="text-decoration: none; color: #ffffff;
+                                                                            line-height: 48px; display: block;">@Model.CTALabel</a>
+                                                                        </td>
+                                                                    </tr>
+                                                                </tbody>
+                                                            </table>
+                                                        }
+                                                    </td>
                                                 </tr>
-                                              </tbody>
-                                            </table>
-                                          </th>
-                                        </tr>
-                                      </tbody>
-                                    </table></td>
+                                                <tr>
+                                                    <td class="event-panel-bottom-space" height="77"
+                                                        style="height: 50px; line-height: 0; font-size: 0;">
+                                                        &nbsp;
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </td>
                                 </tr>
-                                <tr>
-                                  <td height="1" style="height: 1px; line-height: 0px; font-size: 0px;" bgcolor="#686868"></td>
-                                </tr>
-                                }
-                                <tr>
-                                  <td height="18" style="height:18px; line-height: 0px; font-size: 0px;">&nbsp;</td>
-                                </tr>
-                                <tr>
-                                  <td align="left" valign="top">
-                                    @if (!string.IsNullOrWhiteSpace(Model.CTALabel) && !string.IsNullOrWhiteSpace(Model.CTAUrl))
-                                                                                  {
-                                  <table align="left" bgcolor="#CA568E" border="0" cellspacing="0" cellpadding="0" style="background-color:#CA568E; border-radius:12px;">
-                                    <tr>
-                                      <td class="em_defaultlink" align="center" valign="middle" height="48" style="font-size: 14px; font-family: Arial, sans-serif; font-weight:bold; color: #ffffff; height:48px; text-transform: uppercase; padding: 0 20px;"><a href="@Model.CTAUrl" target="_blank" style="text-decoration:none; color:#ffffff; line-height:48px; display:block;">@Model.CTALabel</a></td>
-                                      </tr>
-                                                           </table>
-                                                                                   }
-                                  </td>
-                                </tr>
-                                <tr>
-                                  <td height="77" style="height:77px; line-height: 0px; font-size: 0px;">&nbsp;</td>
-                                </tr>
-                              </tbody>
-                            </table></td>
-                        </tr>
-                        <tr>
-                          <td height="80" style="height:80px; line-height: 0px; font-size: 0px;">&nbsp;</td>
-                        </tr>
-                      </tbody>
-                    </table></td>
+                            </tbody>
+                        </table>
+                    </td>
                 </tr>
-              </tbody>
-            </table></td>
+            </tbody>
+        </table>
+            </td>
         </tr>
+    </tbody>
+</table>

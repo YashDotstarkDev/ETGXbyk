@@ -74,7 +74,8 @@ public class TravelDealsPageTemplateController(
             HeadingText = pageItem.PageHeroCaption,
             HeroImageUrl = heroImageUrl,
             HeroImageAltText = pageItem.PageHeroImageAltTag ?? string.Empty,
-            HeroCaption = pageItem.PageHeroCaption
+            HeroCaption = pageItem.PageHeroCaption,
+            HeroOverlayBrightness = string.IsNullOrWhiteSpace(pageItem.HeroOverlayBrightness) ? "50" : pageItem.HeroOverlayBrightness
         };
 
         return View("~/Features/TravelDeals/TravelDeals_Default.cshtml", viewModel);

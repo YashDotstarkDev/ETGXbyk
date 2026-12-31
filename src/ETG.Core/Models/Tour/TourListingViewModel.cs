@@ -1,4 +1,4 @@
-﻿namespace ETG.Core.Models.Tour;
+namespace ETG.Core.Models.Tour;
 
 /// <summary>
 /// View model for a single tour card, mapped from <see cref="ETG.Tour.Tour"/>.
@@ -99,4 +99,5 @@ public class TourListingViewModel
     public bool HideViewAllButton { get; init; }
     public string ViewAllUrl { get; init; } = "#";
     public string ViewAllButtonLabel { get; init; } = "View All";
+    public string Brightness { get; init; } = "100";
 }

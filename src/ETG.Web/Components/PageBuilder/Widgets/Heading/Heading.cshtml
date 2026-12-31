@@ -29,7 +29,7 @@
 <div xpc-preview-outline="@Model.ComponentName" xpc-preview-outline-remove-element="true">
     @Html.Raw(open)
     @{
-        @Model.HeadingText
+        @Html.Raw(Model.HeadingText)
         if (Model.HeadingAnchorSlug.TryGetValue(out string? slug))
         {
             <a title="Navigate to this heading" aria-label="Navigate to this heading" class="heading-link" href="#@slug"></a>

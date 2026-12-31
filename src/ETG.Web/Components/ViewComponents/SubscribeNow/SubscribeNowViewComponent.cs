@@ -40,8 +40,16 @@ public class SubscribeNowViewModel
     public string? Friend { get; set; }
 
     // Optional: supplied by the page, omitted by the footer.
+    [StringLength(100, ErrorMessage = "First name cannot exceed 100 characters.")]
+    [RegularExpression(
+        @"^\p{L}[\p{L}\p{M}]*(?:[ '\u2019-][\p{L}\p{M}]+)*$",
+        ErrorMessage = "First name can contain only letters, spaces, apostrophes and hyphens.")]
     public string? FirstName { get; set; }
 
+    [StringLength(100, ErrorMessage = "Last name cannot exceed 100 characters.")]
+    [RegularExpression(
+        @"^\p{L}[\p{L}\p{M}]*(?:[ '\u2019-][\p{L}\p{M}]+)*$",
+        ErrorMessage = "Last name can contain only letters, spaces, apostrophes and hyphens.")]
     public string? LastName { get; set; }
 }
 
@@ -57,6 +65,38 @@ public static class GetSubscribeNowQuery
         if (model == null)
         {
             throw new ArgumentNullException(nameof(model));
+        }
+
+        // Server-side honeypot validation.
+        if (!string.IsNullOrEmpty(model.Friend))
+        {
+            return false;
+        }
+
+        // Names remain optional because the footer does not supply them.
+        const string namePattern =
+            @"^\p{L}[\p{L}\p{M}]*(?:[ '\u2019-][\p{L}\p{M}]+)*$";
+
+        foreach (var name in new[] { model.FirstName, model.LastName })
+        {
+            if (string.IsNullOrEmpty(name))
+            {
+                continue;
+            }
+
+            if (name.Length > 100 || string.IsNullOrWhiteSpace(name))
+            {
+                return false;
+            }
+
+            if (!System.Text.RegularExpressions.Regex.IsMatch(
+                    name.Trim(),
+                    namePattern,
+                    System.Text.RegularExpressions.RegexOptions.CultureInvariant,
+                    TimeSpan.FromMilliseconds(100)))
+            {
+                return false;
+            }
         }
 
         var validationResults = new List<ValidationResult>();

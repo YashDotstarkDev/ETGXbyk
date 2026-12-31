@@ -210,6 +210,12 @@ public class SwiperWidgetProperties : BaseWidgetProperties
 
     [TextInputComponent(Label = "Custom CSS Class", Order = 25)]
     public string CustomCssClass { get; set; } = "";
+
+    [TextInputComponent(
+        Label = "Image Brightness",
+        ExplanationText = "For adjustment of Images Brightness Enter A value between 0-100",
+        Order = 26)]
+    public string Brightness { get; set; } = "100";
 }
 public class SwiperWidgetViewModel : BaseWidgetViewModel
 {
@@ -242,6 +248,7 @@ public class SwiperWidgetViewModel : BaseWidgetViewModel
     public string Effect { get; }
     public string CustomCssClass { get; }
     public MarginSizes Padding { get; }
+    public string Brightness { get; }
 
     public SwiperWidgetViewModel(SwiperWidgetProperties props, IReadOnlyList<SwiperSlideItem> slides, Maybe<SwiperSlidesGroup> group)
     {
@@ -273,6 +280,7 @@ public class SwiperWidgetViewModel : BaseWidgetViewModel
         Effect = string.IsNullOrWhiteSpace(props.Effect) ? "slide" : props.Effect;
         CustomCssClass = props.CustomCssClass;
         Padding = props.PaddingParsed;
+        Brightness = string.IsNullOrWhiteSpace(props.Brightness) ? "100" : props.Brightness;
     }
 }
 

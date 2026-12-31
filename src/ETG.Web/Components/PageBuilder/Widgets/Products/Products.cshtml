@@ -1,5 +1,18 @@
-﻿@using ETG.Web.Components.PageBuilder.Widgets.Products
+@using System.Linq
+@using ETG.Web.Components.PageBuilder.Widgets.Products
 
 @model ProductsWidgetViewModel
+
+@if (Model?.Tour?.Tours?.Any() == true)
+{
+    var baseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    foreach (var t in Model.Tour.Tours)
+    {
+        ETG.Web.JsonLd.JsonLdGraphHelper.AddPackageItem(
+            Context,
+            t.Name,
+            $"{baseUrl}/{(t.Path ?? "").TrimStart('~', '/')}");
+    }
+}
 
 <partial name="Partial/Tour/_TourListing" model="Model.Tour" />

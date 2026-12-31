@@ -1,391 +1,504 @@
 @namespace ETG.Web.Components.EmailBuilder.Widgets.FeaturedTour
 @using Microsoft.AspNetCore.Components
 
-@* Suppress Razor HTML validation for email templates *@
-@* Email HTML has different rules than web HTML *@
+@using System
+@using System.Collections.Generic
+@using System.Linq
 
+@{
+    var selectedInclusions = new HashSet<string>(
+        (Model.inclusions?.ToString() ?? "")
+            .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(value => value.Trim()),
+        StringComparer.OrdinalIgnoreCase);
 
-<!-- == Featured_Tour Section == -->
-<table bgcolor="#333333" width="100%" border="0" cellspacing="0" cellpadding="0" class="em_full_wrap" style="table-layout:fixed; background-color:#333333;">
-  <tr>
-    <td align="center" valign="top"><table align="center" width="600" border="0" cellspacing="0" cellpadding="0" class="em_main_table" style="width:600px; table-layout:fixed;">
-        <tr>
-          <td class="em_pad" align="left" valign="top" style="padding:47px 0px 11px; font-size:20px; line-height:28px;  font-family: Plus Jakarta Sans, sans-serif; color:#ffffff; letter-spacing: 0.5px; text-transform:uppercase; font-weight:600;">@Model.heading</td>
-        </tr>
-        <tr>
-          <td class="em_pbottom" align="left" valign="top" style="padding-bottom:25px;"><img class="em_full_img" src="@Model.image" alt="@Model.title" border="0" width="600" height="345" style="max-width:600px; display:block; font-size:16px; line-height:20px; font-weight:bold; color:#ffffff; font-family:Arial,sans-serif; border-radius: 12px 12px 0px 0px; "/></td>
-        </tr>
-        <tr>
-          <td class="em_defaultlink em_aside15" align="left" valign="top" style="font-size:20px; line-height:28px;  font-family: Arial, sans-serif; color:#ffffff; letter-spacing: 0.5px; font-weight:500; padding-bottom:7px;">@Model.title</td>
-        </tr>
-        <tr>
-          <td class="em_defaultlink em_aside15 em_pbottom" align="left" valign="top" style=" font-size:14px; line-height:25px;  font-family: Arial, sans-serif; color:#ffffff; padding-bottom:18px;">@Model.copy</td>
-        </tr>
-        <tr>
-          <td align="center" valign="top"><table align="left" width="100%" border="0" cellspacing="0" cellpadding="0">
-              <tr>
-                                @{
-                                    // Split the comma-separated text field into clean, case-insensitive values
-                                    var selected = new HashSet<string>(
-                                        (Model.inclusions?.ToString() ?? "")
-                                            .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
-                                            .Select(x => x.Trim()),
-                                        StringComparer.OrdinalIgnoreCase);
+    var inclusionIcons = new[]
+    {
+        (Name: "Flights", File: "icon1.png", Width: 15),
+        (Name: "Accommodation", File: "icon2.png", Width: 16),
+        (Name: "Meals", File: "icon3.png", Width: 11),
+        (Name: "Transfer", File: "icon4.png", Width: 13)
+    };
 
-                                    // Accepted values, their icons and widths (shown in this fixed order)
-                                    var icons = new[]
-                                    {
-                                        new { Name = "Flights",       File = "icon1.png", Width = 15 },
-                                        new { Name = "Accommodation", File = "icon2.png", Width = 16 },
-                                        new { Name = "Meals",         File = "icon3.png", Width = 11 },
-                                        new { Name = "Transfer",      File = "icon4.png", Width = 13 }
-                                    };
-                                }
-                                <td align="left" valign="top" class="em_p1" style="padding-bottom:8px;">
-                                    <table align="left" border="0" cellspacing="0" cellpadding="0">
+    var benefits = new[]
+    {
+        (Top: "CHANGE", Bottom: "OF MIND", Line1: "No Extra Fees", Line2: "From us",
+            Asset: "f308f23b-e571-4a94-91fa-17fb8783dd00", File: "Change-of-Mind.svg"),
+        (Top: "ON GROUND", Bottom: "SUPPORT", Line1: "Local Experts", Line2: "to Assist you",
+            Asset: "012dfe1c-59e9-46e4-b86f-a02df38acd21", File: "On-Ground-Support.svg"),
+        (Top: "FIXED", Bottom: "PRICES", Line1: "No Currency", Line2: "Risk for you",
+            Asset: "11f3c260-3e2d-4338-b812-4256860cd54a", File: "Fixed-Prices.svg"),
+        (Top: "PROUDLY", Bottom: "AUSTRALIAN", Line1: "Family Owned &", Line2: "Operated",
+            Asset: "b5dc58fb-9fb3-4a21-badd-1158d78b0385", File: "Proudly-Australian.svg"),
+        (Top: "ATIA & CATO", Bottom: "ACCREDITED", Line1: "Trusted by", Line2: "the Trade",
+            Asset: "a9ccf768-813a-49de-98b7-672a5c20ff9f", File: "Industry-Accredited.svg"),
+        (Top: "SUSTAINABLE", Bottom: "TRAVEL", Line1: "Planting Trees", Line2: "for you",
+            Asset: "6639c2bf-9ff9-4037-8dd6-ff6aa3828261", File: "Sustainable-Travel.svg")
+    };
+}
+
+<table class="em_full_wrap ft-wrap" role="presentation" bgcolor="#333333"
+       width="100%" border="0" cellspacing="0" cellpadding="0"
+       style="width:100%; table-layout:fixed; background-color:#333333;">
+    <tbody>
+        <tr>
+            <td class="ft-gutter" align="center" valign="top">
+                <table class="em_main_table ft-shell" role="presentation" align="center"
+                       width="600" border="0" cellspacing="0" cellpadding="0"
+                       style="width:100%; max-width:600px; table-layout:fixed;">
+                    <tbody>
+                        <tr>
+                            <td class="ft-heading" align="left" valign="top"
+                                style="padding:50px 0 11px; font:600 20px/28px 'Plus Jakarta Sans', Arial, sans-serif;
+                                color:#fff; letter-spacing:.5px; text-transform:uppercase;">
+                                @Model.heading
+                            </td>
+                        </tr>
+
+                        @if (!string.IsNullOrWhiteSpace(Model.image))
+                        {
+                            <tr>
+                                <td align="left" valign="top" style="padding-bottom:25px;">
+                                    <img class="ft-hero" src="@Model.image" alt="@Model.title"
+                                         width="600" height="345" border="0"
+                                         style="display:block; width:100%; max-width:600px;
+                                    color:#fff; border-top-left-radius:12px; border-top-right-radius:12px; border-bottom-right-radius:0; border-bottom-left-radius:0;" />
+                                </td>
+                            </tr>
+                        }
+
+                        <tr>
+                            <td align="left" valign="top"
+                                style="font:500 20px/28px Arial,sans-serif; color:#fff;
+                                letter-spacing:.5px; padding-bottom:7px;">
+                                @Model.title
+                            </td>
+                        </tr>
+                        <tr>
+                            <td align="left" valign="top"
+                                style="font:14px/25px Arial,sans-serif; color:#fff; padding-bottom:18px;">
+                                @Model.copy
+                            </td>
+                        </tr>
+                        <tr>
+                            <td align="left" valign="top" style="padding-bottom:8px;">
+                                <table role="presentation" align="left" border="0"
+                                       cellspacing="0" cellpadding="0">
+                                    <tbody>
                                         <tr>
-                                            <td align="left" valign="middle" style="font-size:14px; line-height:17px; font-family: Arial, sans-serif; color:#ffffff;">@Model.nights nights</td>
-                                            <td align="left" valign="top" width="9" style="width:9px; font-size:0px; line-height:0px;"><img src="https://www.entiretravel.com.au/edm/images/spacer.gif" alt="" border="0" height="1" width="1" style="display:block;" /></td>
-                                            <td align="left" valign="top" style="font-size:14px; line-height:17px; font-family: Arial, sans-serif; color:#ffffff;">|</td>
-                                            @foreach (var icon in icons)
+                                            <td valign="middle" style="font:14px/17px Arial,sans-serif; color:#fff;">
+                                                @Model.nights nights
+                                            </td>
+                                            <td width="9" style="width:9px; font-size:0;">&nbsp;</td>
+                                            <td valign="middle" style="font:14px/17px Arial,sans-serif; color:#fff;">|</td>
+                                            @foreach (var icon in inclusionIcons)
                                             {
-                                                if (selected.Contains(icon.Name))
+                                                if (selectedInclusions.Contains(icon.Name))
                                                 {
-                                                    <td align="left" valign="top" width="9" style="width:9px; font-size:0px; line-height:0px;"><img src="https://www.entiretravel.com.au/edm/images/spacer.gif" alt="" border="0" height="1" width="1" style="display:block;" /></td>
-                                                    <td align="center" valign="middle" style="font-size:0px; line-height:0px;"><img src="https://www.entiretravel.com.au/edm/images/@icon.File" alt="@icon.Name" border="0" width="@icon.Width" style="max-width:@(icon.Width)px; display:block;" /></td>
+                                                    <td width="9" style="width:9px; font-size:0;">&nbsp;</td>
+                                                    <td align="center" valign="middle" style="font-size:0; line-height:0;">
+                                                        <img src="@($"https://www.entiretravel.com.au/edm/images/{icon.File}")"
+                                                             alt="@icon.Name" width="@icon.Width" border="0"
+                                                             style="display:block; max-width:@(icon.Width)px;" />
+                                                    </td>
                                                 }
                                             }
                                         </tr>
-                                    </table>
-                                </td>
-              </tr>
-            </table></td>
-        </tr>
-        <tr>
-          <td class="em_defaultlink em_aside15" align="left" valign="top" style="font-size:14px; line-height:25px;  font-family: Arial, sans-serif; color:#929497;">From <span style="color:#ffffff; font-weight:bold;">$@Model.price per person</span></td>
-        </tr>
-        <tr>
-          <td class="em_defaultlink em_pbottom em_aside15" align="left" valign="top" style="font-size:14px; line-height:25px;  font-family: Arial, sans-serif; color:#929497; padding-bottom:25px;">@Model.departure</td>
-        </tr>
+                                    </tbody>
+                                </table>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td align="left" valign="top" style="font:14px/25px Arial,sans-serif; color:#929497;">
+                                From <span style="color:#fff; font-weight:bold;">$@Model.price per person</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td align="left" valign="top"
+                                style="font:14px/25px Arial,sans-serif; color:#929497; padding-bottom:25px;">
+                                @Model.departure
+                            </td>
+                        </tr>
 
-        @if (Model.hasPeaceOfMind)
-        {
-            var pomBaseUrl = EmailContentRetrieval.SiteBaseUri?.ToString().TrimEnd('/')
-                ?? "https://xbyk.staging.entiretravel.com.au";
-            if (pomBaseUrl.Contains("localhost", StringComparison.OrdinalIgnoreCase))
-            {
-                pomBaseUrl = "https://xbyk.staging.entiretravel.com.au";
-            }
-            <tr>
-                <td align="left" valign="top" style="padding-bottom:36px;">
-                    <table width="600" border="0" cellspacing="0" cellpadding="0" style="width:100%; max-width:600px; table-layout:fixed;">
-                        <tr>
-                            <td align="left" valign="top" style="padding-bottom:16px; font-family:Plus Jakarta Sans, Arial, Helvetica, sans-serif; font-size:20px; line-height:28px; font-weight:700; color:#ffffff; margin:0;">
-                                Peace Of Mind Booking Plan
-                            </td>
-                        </tr>
-                        <tr>
-                            <td align="center" valign="top">
-                                <table width="600" border="0" cellspacing="0" cellpadding="0" style="width:100%; max-width:600px; table-layout:fixed; background-color:#ffffff; border:1px solid #cccccc; border-radius:10px; border-collapse:separate; border-spacing:0; overflow:hidden;">
-                                    <tr>
-                                        <td width="100" align="center" valign="middle" style="width:16.66%; background-color:#ffffff; border-right:1px solid #cccccc; padding:14px 4px; text-align:center; vertical-align:middle;">
-                                            <span style="font-family:Plus Jakarta Sans, Arial, Helvetica, sans-serif; font-size:10px; font-weight:800; color:#1a1a1a; text-transform:uppercase; margin:0; line-height:1.2; text-align:center; display:block;">CHANGE</span>
-                                            <table width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; margin:8px 0;">
-                                                <tr>
-                                                    <td align="right" valign="middle" style="width:20%; font-family:Arial, Helvetica, sans-serif; font-size:24px; line-height:1; color:#c04071; font-weight:700; text-align:right; vertical-align:middle;">&middot;</td>
-                                                    <td align="center" valign="middle" style="width:60%; padding:0 2px; text-align:center; vertical-align:middle;">
-                                                        <img src="@($"{pomBaseUrl}/getContentAsset/f308f23b-e571-4a94-91fa-17fb8783dd00/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/Change-of-Mind.svg?language=en-AU")" alt="Change of Mind" width="44" height="44" border="0" style="display:block; width:44px; max-width:100%; height:auto; margin:0 auto;" />
-                                                    </td>
-                                                    <td align="left" valign="middle" style="width:20%; font-family:Arial, Helvetica, sans-serif; font-size:24px; line-height:1; color:#c04071; font-weight:700; text-align:left; vertical-align:middle;">&middot;</td>
-                                                </tr>
-                                            </table>
-                                            <span style="font-family:Plus Jakarta Sans, Arial, Helvetica, sans-serif; font-size:10px; font-weight:800; color:#1a1a1a; text-transform:uppercase; margin:0; line-height:1.2; text-align:center; display:block;">OF MIND</span>
-                                        </td>
-                                        <td width="100" align="center" valign="middle" style="width:16.66%; background-color:#ffffff; border-right:1px solid #cccccc; padding:14px 4px; text-align:center; vertical-align:middle;">
-                                            <span style="font-family:Plus Jakarta Sans, Arial, Helvetica, sans-serif; font-size:10px; font-weight:800; color:#1a1a1a; text-transform:uppercase; margin:0; line-height:1.2; text-align:center; display:block;">ON GROUND</span>
-                                            <table width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; margin:8px 0;">
-                                                <tr>
-                                                    <td align="right" valign="middle" style="width:20%; font-family:Arial, Helvetica, sans-serif; font-size:24px; line-height:1; color:#c04071; font-weight:700; text-align:right; vertical-align:middle;">&middot;</td>
-                                                    <td align="center" valign="middle" style="width:60%; padding:0 2px; text-align:center; vertical-align:middle;">
-                                                        <img src="@($"{pomBaseUrl}/getContentAsset/012dfe1c-59e9-46e4-b86f-a02df38acd21/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/On-Ground-Support.svg?language=en-AU")" alt="On Ground Support" width="44" height="44" border="0" style="display:block; width:44px; max-width:100%; height:auto; margin:0 auto;" />
-                                                    </td>
-                                                    <td align="left" valign="middle" style="width:20%; font-family:Arial, Helvetica, sans-serif; font-size:24px; line-height:1; color:#c04071; font-weight:700; text-align:left; vertical-align:middle;">&middot;</td>
-                                                </tr>
-                                            </table>
-                                            <span style="font-family:Plus Jakarta Sans, Arial, Helvetica, sans-serif; font-size:10px; font-weight:800; color:#1a1a1a; text-transform:uppercase; margin:0; line-height:1.2; text-align:center; display:block;">SUPPORT</span>
-                                        </td>
-                                        <td width="100" align="center" valign="middle" style="width:16.66%; background-color:#ffffff; border-right:1px solid #cccccc; padding:14px 4px; text-align:center; vertical-align:middle;">
-                                            <span style="font-family:Plus Jakarta Sans, Arial, Helvetica, sans-serif; font-size:10px; font-weight:800; color:#1a1a1a; text-transform:uppercase; margin:0; line-height:1.2; text-align:center; display:block;">FIXED</span>
-                                            <table width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; margin:8px 0;">
-                                                <tr>
-                                                    <td align="right" valign="middle" style="width:20%; font-family:Arial, Helvetica, sans-serif; font-size:24px; line-height:1; color:#c04071; font-weight:700; text-align:right; vertical-align:middle;">&middot;</td>
-                                                    <td align="center" valign="middle" style="width:60%; padding:0 2px; text-align:center; vertical-align:middle;">
-                                                        <img src="@($"{pomBaseUrl}/getContentAsset/11f3c260-3e2d-4338-b812-4256860cd54a/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/Fixed-Prices.svg?language=en-AU")" alt="Fixed Prices" width="44" height="44" border="0" style="display:block; width:44px; max-width:100%; height:auto; margin:0 auto;" />
-                                                    </td>
-                                                    <td align="left" valign="middle" style="width:20%; font-family:Arial, Helvetica, sans-serif; font-size:24px; line-height:1; color:#c04071; font-weight:700; text-align:left; vertical-align:middle;">&middot;</td>
-                                                </tr>
-                                            </table>
-                                            <span style="font-family:Plus Jakarta Sans, Arial, Helvetica, sans-serif; font-size:10px; font-weight:800; color:#1a1a1a; text-transform:uppercase; margin:0; line-height:1.2; text-align:center; display:block;">PRICES</span>
-                                        </td>
-                                        <td width="100" align="center" valign="middle" style="width:16.66%; background-color:#ffffff; border-right:1px solid #cccccc; padding:14px 4px; text-align:center; vertical-align:middle;">
-                                            <span style="font-family:Plus Jakarta Sans, Arial, Helvetica, sans-serif; font-size:10px; font-weight:800; color:#1a1a1a; text-transform:uppercase; margin:0; line-height:1.2; text-align:center; display:block;">PROUDLY</span>
-                                            <table width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; margin:8px 0;">
-                                                <tr>
-                                                    <td align="right" valign="middle" style="width:20%; font-family:Arial, Helvetica, sans-serif; font-size:24px; line-height:1; color:#c04071; font-weight:700; text-align:right; vertical-align:middle;">&middot;</td>
-                                                    <td align="center" valign="middle" style="width:60%; padding:0 2px; text-align:center; vertical-align:middle;">
-                                                        <img src="@($"{pomBaseUrl}/getContentAsset/b5dc58fb-9fb3-4a21-badd-1158d78b0385/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/Proudly-Australian.svg?language=en-AU")" alt="Proudly Australian" width="44" height="44" border="0" style="display:block; width:44px; max-width:100%; height:auto; margin:0 auto;" />
-                                                    </td>
-                                                    <td align="left" valign="middle" style="width:20%; font-family:Arial, Helvetica, sans-serif; font-size:24px; line-height:1; color:#c04071; font-weight:700; text-align:left; vertical-align:middle;">&middot;</td>
-                                                </tr>
-                                            </table>
-                                            <span style="font-family:Plus Jakarta Sans, Arial, Helvetica, sans-serif; font-size:10px; font-weight:800; color:#1a1a1a; text-transform:uppercase; margin:0; line-height:1.2; text-align:center; display:block;">AUSTRALIAN</span>
-                                        </td>
-                                        <td width="100" align="center" valign="middle" style="width:16.66%; background-color:#ffffff; border-right:1px solid #cccccc; padding:14px 4px; text-align:center; vertical-align:middle;">
-                                            <span style="font-family:Plus Jakarta Sans, Arial, Helvetica, sans-serif; font-size:10px; font-weight:800; color:#1a1a1a; text-transform:uppercase; margin:0; line-height:1.2; text-align:center; display:block;">ATIA &amp; CATO</span>
-                                            <table width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; margin:8px 0;">
-                                                <tr>
-                                                    <td align="right" valign="middle" style="width:20%; font-family:Arial, Helvetica, sans-serif; font-size:24px; line-height:1; color:#c04071; font-weight:700; text-align:right; vertical-align:middle;">&middot;</td>
-                                                    <td align="center" valign="middle" style="width:60%; padding:0 2px; text-align:center; vertical-align:middle;">
-                                                        <img src="@($"{pomBaseUrl}/getContentAsset/a9ccf768-813a-49de-98b7-672a5c20ff9f/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/Industry-Accredited.svg?language=en-AU")" alt="Industry Accredited" width="44" height="44" border="0" style="display:block; width:44px; max-width:100%; height:auto; margin:0 auto;" />
-                                                    </td>
-                                                    <td align="left" valign="middle" style="width:20%; font-family:Arial, Helvetica, sans-serif; font-size:24px; line-height:1; color:#c04071; font-weight:700; text-align:left; vertical-align:middle;">&middot;</td>
-                                                </tr>
-                                            </table>
-                                            <span style="font-family:Plus Jakarta Sans, Arial, Helvetica, sans-serif; font-size:10px; font-weight:800; color:#1a1a1a; text-transform:uppercase; margin:0; line-height:1.2; text-align:center; display:block;">ACCREDITED</span>
-                                        </td>
-                                        <td width="100" align="center" valign="middle" style="width:16.66%; background-color:#ffffff; padding:14px 4px; text-align:center; vertical-align:middle;">
-                                            <span style="font-family:Plus Jakarta Sans, Arial, Helvetica, sans-serif; font-size:10px; font-weight:800; color:#1a1a1a; text-transform:uppercase; margin:0; line-height:1.2; text-align:center; display:block;">SUSTAINABLE</span>
-                                            <table width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; margin:8px 0;">
-                                                <tr>
-                                                    <td align="right" valign="middle" style="width:20%; font-family:Arial, Helvetica, sans-serif; font-size:24px; line-height:1; color:#c04071; font-weight:700; text-align:right; vertical-align:middle;">&middot;</td>
-                                                    <td align="center" valign="middle" style="width:60%; padding:0 2px; text-align:center; vertical-align:middle;">
-                                                        <img src="@($"{pomBaseUrl}/getContentAsset/6639c2bf-9ff9-4037-8dd6-ff6aa3828261/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/Sustainable-Travel.svg?language=en-AU")" alt="Sustainable Travel" width="44" height="44" border="0" style="display:block; width:44px; max-width:100%; height:auto; margin:0 auto;" />
-                                                    </td>
-                                                    <td align="left" valign="middle" style="width:20%; font-family:Arial, Helvetica, sans-serif; font-size:24px; line-height:1; color:#c04071; font-weight:700; text-align:left; vertical-align:middle;">&middot;</td>
-                                                </tr>
-                                            </table>
-                                            <span style="font-family:Plus Jakarta Sans, Arial, Helvetica, sans-serif; font-size:10px; font-weight:800; color:#1a1a1a; text-transform:uppercase; margin:0; line-height:1.2; text-align:center; display:block;">TRAVEL</span>
-                                        </td>
-                                    </tr>
-                                </table>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td align="center" valign="top">
-                                <table width="600" border="0" cellspacing="0" cellpadding="0" style="width:100%; max-width:600px; table-layout:fixed;">
-                                    <tr>
-                                        <td width="100" align="center" valign="top" style="width:16.66%; padding:10px 4px 0; font-family:Plus Jakarta Sans, Arial, Helvetica, sans-serif; font-size:11px; font-weight:600; line-height:1.35; color:#ffffff; text-align:center;">No Extra Fees<br />From us</td>
-                                        <td width="100" align="center" valign="top" style="width:16.66%; padding:10px 4px 0; font-family:Plus Jakarta Sans, Arial, Helvetica, sans-serif; font-size:11px; font-weight:600; line-height:1.35; color:#ffffff; text-align:center;">Local Experts<br />to Assist you</td>
-                                        <td width="100" align="center" valign="top" style="width:16.66%; padding:10px 4px 0; font-family:Plus Jakarta Sans, Arial, Helvetica, sans-serif; font-size:11px; font-weight:600; line-height:1.35; color:#ffffff; text-align:center;">No Currency<br />Risk for you</td>
-                                        <td width="100" align="center" valign="top" style="width:16.66%; padding:10px 4px 0; font-family:Plus Jakarta Sans, Arial, Helvetica, sans-serif; font-size:11px; font-weight:600; line-height:1.35; color:#ffffff; text-align:center;">Family Owned &amp;<br />Operated</td>
-                                        <td width="100" align="center" valign="top" style="width:16.66%; padding:10px 4px 0; font-family:Plus Jakarta Sans, Arial, Helvetica, sans-serif; font-size:11px; font-weight:600; line-height:1.35; color:#ffffff; text-align:center;">Trusted by<br />the Trade</td>
-                                        <td width="100" align="center" valign="top" style="width:16.66%; padding:10px 4px 0; font-family:Plus Jakarta Sans, Arial, Helvetica, sans-serif; font-size:11px; font-weight:600; line-height:1.35; color:#ffffff; text-align:center;">Planting Trees<br />for you</td>
-                                    </tr>
-                                </table>
-                            </td>
-                        </tr>
-                    </table>
-                </td>
-            </tr>
-        }
-        
-        @if (Model.experiences is { Count: > 0 })
-        {
-            <tr>
-                <td align="left" valign="top" style="padding-bottom:20px;">
-                    <table width="600" border="0" cellspacing="0" cellpadding="0" style="width:600px; max-width:600px; table-layout:fixed; border-collapse:separate; border-spacing:0;">
-                        @for (var i = 0; i < Model.experiences.Count; i += 2)
+                        @if (Model.hasPeaceOfMind)
                         {
-                            var leftExp = Model.experiences[i];
-                            var hasRightExp = (i + 1) < Model.experiences.Count;
-                            var rightExp = hasRightExp ? Model.experiences[i + 1] : null;
-                            var leftDesc = TruncateText(leftExp.Description, 115);
-                            var rightDesc = rightExp is not null ? TruncateText(rightExp.Description, 115) : string.Empty;
+                            var pomBaseUrl = EmailContentRetrieval.SiteBaseUri?.ToString().TrimEnd('/')
+                                ?? "https://xbyk.staging.entiretravel.com.au";
 
-                            <!-- Row 1: Card Image, Heading & Truncated Description (equal height across sibling cells) -->
+                            if (pomBaseUrl.Contains("localhost", StringComparison.OrdinalIgnoreCase))
+                            {
+                                pomBaseUrl = "https://xbyk.staging.entiretravel.com.au";
+                            }
+
                             <tr>
-                                <!-- Left Experience Card Top -->
-                                <td width="292" valign="top" bgcolor="#ffffff" style="width:292px; background-color:#ffffff; border-radius:12px 12px 0 0; border-top:1px solid #e6e2de; border-left:1px solid #e6e2de; border-right:1px solid #e6e2de; vertical-align:top;">
-                                    <table width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; table-layout:fixed;">
-                                        @if (!string.IsNullOrWhiteSpace(leftExp.HeroImageUrl))
-                                        {
-                                            <tr>
-                                                <td align="left" valign="top" height="165" style="height:165px; padding:0; font-size:0px; line-height:0px;">
-                                                    <a href="@leftExp.Url" target="_blank" style="text-decoration:none; display:block;">
-                                                        <img src="@leftExp.HeroImageUrl" alt="@leftExp.Heading" width="290" height="165" border="0" style="display:block; width:100%; max-width:290px; height:165px; object-fit:cover; border-radius:12px 12px 0 0;" />
-                                                    </a>
-                                                </td>
-                                            </tr>
-                                        }
-                                        <tr>
-                                            <td align="left" valign="top" style="padding:14px 16px 8px; vertical-align:top;">
-                                                <p style="font-family:'Plus Jakarta Sans', Arial, Helvetica, sans-serif; font-size:15px; font-weight:700; color:#1a1a1a; margin:0 0 8px 0; line-height:1.3;">
-                                                    <a href="@leftExp.Url" target="_blank" style="text-decoration:none; color:#1a1a1a;">@leftExp.Heading</a>
-                                                </p>
-                                                @if (!string.IsNullOrWhiteSpace(leftDesc))
+                                <td align="left" valign="top"
+                                    style="padding-bottom:16px; font:700 20px/28px 'Plus Jakarta Sans', Arial, sans-serif;
+                                    color:#fff;">
+                                    Peace Of Mind Booking Plan
+                                </td>
+                            </tr>
+
+                            @foreach (var columns in new[] { 6, 2 })
+                            {
+                                var mobile = columns == 2;
+                                var layoutClass = mobile ? "ft-mobile" : "ft-desktop";
+                                var layoutStyle = mobile ? "display:none; mso-hide:all;" : "";
+                                var benefitWidth = mobile ? "50%" : "16.6667%";
+
+                                <tr class="@layoutClass" style="@layoutStyle">
+                                    <td align="left" valign="top" style="padding-bottom:36px;">
+                                        <table role="presentation" width="100%" border="0"
+                                               cellspacing="0" cellpadding="0" style="width:100%; table-layout:fixed;">
+                                            <tbody>
+                                                @if (mobile)
                                                 {
-                                                    <p style="font-family:'Plus Jakarta Sans', Arial, Helvetica, sans-serif; font-size:13px; font-weight:400; line-height:1.5; color:#555555; margin:0;">@leftDesc</p>
+                                                    <tr>
+                                                        <td class="ft-pom-rule" style="padding-bottom:24px;">
+                                                            <table role="presentation" width="136" border="0"
+                                                                   cellspacing="0" cellpadding="0" style="width:136px;">
+  
+                                                            </table>
+                                                        </td>
+                                                    </tr>
                                                 }
+
+                                                @for (var first = 0; first < benefits.Length; first += columns)
+                                                {
+                                                    var lastPair = first + columns == benefits.Length;
+                                                    var captionClass = lastPair
+                                                        ? "ft-benefit-caption ft-benefit-caption-last"
+                                                        : "ft-benefit-caption";
+
+                                                    <tr>
+                                                        <td>
+                                                            <table role="presentation" width="100%" border="0"
+                                                                   cellspacing="0" cellpadding="0"
+                                                                   style="width:100%; table-layout:fixed; background:#fff;
+                                                                border:1px solid #ccc; border-radius:10px;
+                                                                border-collapse:separate; border-spacing:0;">
+                                                                <tbody>
+                                                                    <tr>
+                                                                        @for (var col = 0; col < columns; col++)
+                                                                        {
+                                                                            var benefit = benefits[first + col];
+                                                                            var divider = col < columns - 1 ? "1px solid #ccc" : "0";
+                                                                            var iconUrl = $"{pomBaseUrl}/getContentAsset/{benefit.Asset}/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/{benefit.File}?language=en-AU";
+
+                                                                            <td class="ft-benefit-icon" width="@benefitWidth"
+                                                                                align="center" valign="middle"
+                                                                                style="padding:14px 4px; border-right:@divider;
+                                                                                font:800 10px/12px 'Plus Jakarta Sans', Arial, sans-serif;
+                                                                                color:#1a1a1a;">
+                                                                                <span style="display:block;">@benefit.Top</span>
+                                                                                <table role="presentation" width="100%" border="0"
+                                                                                       cellspacing="0" cellpadding="0"
+                                                                                       style="width:100%; margin:8px 0;">
+                                                                                    <tr>
+                                                                                        <td width="20%" align="right" valign="middle"
+                                                                                            style="font:bold 24px/1 Arial,sans-serif; color:#c04071;">
+                                                                                            &middot;
+                                                                                        </td>
+                                                                                        <td width="60%" align="center" valign="middle">
+                                                                                            <img src="@iconUrl" alt="" width="44" height="44" border="0"
+                                                                                                 style="display:block; width:44px; max-width:100%;
+                                                                                            height:auto; margin:0 auto;" />
+                                                                                        </td>
+                                                                                        <td width="20%" align="left" valign="middle"
+                                                                                            style="font:bold 24px/1 Arial,sans-serif; color:#c04071;">
+                                                                                            &middot;
+                                                                                        </td>
+                                                                                    </tr>
+                                                                                </table>
+                                                                                <span style="display:block;">@benefit.Bottom</span>
+                                                                            </td>
+                                                                        }
+                                                                    </tr>
+                                                                </tbody>
+                                                            </table>
+                                                        </td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td>
+                                                            <table role="presentation" width="100%" border="0"
+                                                                   cellspacing="0" cellpadding="0"
+                                                                   style="width:100%; table-layout:fixed;">
+                                                                <tbody>
+                                                                    <tr>
+                                                                        @for (var col = 0; col < columns; col++)
+                                                                        {
+                                                                            var benefit = benefits[first + col];
+                                                                            <td class="@captionClass" width="@benefitWidth"
+                                                                                align="center" valign="top"
+                                                                                style="padding:10px 4px 0;
+                                                                                font:600 11px/15px 'Plus Jakarta Sans', Arial, sans-serif;
+                                                                                color:#fff;">
+                                                                                @benefit.Line1<br />@benefit.Line2
+                                                                            </td>
+                                                                        }
+                                                                    </tr>
+                                                                </tbody>
+                                                            </table>
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </td>
+                                </tr>
+                            }
+                        }
+
+                        @if (Model.experiences is { Count: > 0 })
+                        {
+                            @foreach (var columns in new[] { 2, 1 })
+                            {
+                                var mobile = columns == 1;
+                                var layoutClass = mobile ? "ft-mobile" : "ft-desktop";
+                                var layoutStyle = mobile ? "display:none; mso-hide:all;" : "";
+                                var cardWidth = mobile ? "100%" : "292";
+                                var cardCssWidth = mobile ? "100%" : "292px";
+                                var tableStyle = mobile ? "width:100%;" : "width:600px; max-width:100%;";
+                                var span = mobile ? 1 : 3;
+
+                                <tr class="@layoutClass" style="@layoutStyle">
+                                    <td align="left" valign="top" style="padding-bottom:20px;">
+                                        <table role="presentation" width="100%" border="0" cellspacing="0"
+                                               cellpadding="0" style="@tableStyle table-layout:fixed;
+                                            border-collapse:separate; border-spacing:0;">
+                                            <tbody>
+                                                @for (var first = 0; first < Model.experiences.Count; first += columns)
+                                                {
+                                                    <tr>
+                                                        @for (var col = 0; col < columns; col++)
+                                                        {
+                                                            var index = first + col;
+
+                                                            if (col > 0)
+                                                            {
+                                                                <td width="16" style="width:16px; font-size:0; line-height:0;">&nbsp;</td>
+                                                            }
+
+                                                            if (index < Model.experiences.Count)
+                                                            {
+                                                                var item = Model.experiences[index];
+                                                                var description = TruncateText(item.Description, 115);
+
+                                                                <td width="@cardWidth" valign="top" bgcolor="#ffffff"
+                                                                    style="width:@cardCssWidth; background:#fff;
+                                                                    border:1px solid #e6e2de; border-bottom:0;
+                                                                    border-top-left-radius:12px; border-top-right-radius:12px; border-bottom-right-radius:0; border-bottom-left-radius:0;">
+                                                                    <table role="presentation" width="100%" border="0" cellspacing="0"
+                                                                           cellpadding="0" style="width:100%; table-layout:fixed;">
+                                                                        <tbody>
+                                                                            @if (!string.IsNullOrWhiteSpace(item.HeroImageUrl))
+                                                                            {
+                                                                                <tr>
+                                                                                    <td class="ft-experience-image-cell" valign="top" height="165"
+                                                                                        style="height:165px; font-size:0; line-height:0;">
+                                                                                        <a href="@item.Url" target="_blank"
+                                                                                           style="display:block; text-decoration:none;">
+                                                                                            <img class="ft-experience-image" src="@item.HeroImageUrl"
+                                                                                                 alt="@item.Heading" width="290" height="165" border="0"
+                                                                                                 style="display:block; width:100%; max-width:100%;
+                                                                                            height:165px; object-fit:cover;
+                                                                                            border-top-left-radius:12px; border-top-right-radius:12px; border-bottom-right-radius:0; border-bottom-left-radius:0;" />
+                                                                                        </a>
+                                                                                    </td>
+                                                                                </tr>
+                                                                            }
+                                                                            <tr>
+                                                                                <td align="left" valign="top" style="padding:14px 16px 8px;">
+                                                                                    <p style="font:700 15px/1.3 'Plus Jakarta Sans', Arial, sans-serif;
+                                                                                        color:#1a1a1a; margin:0 0 8px;">
+                                                                                        <a href="@item.Url" target="_blank"
+                                                                                           style="text-decoration:none; color:#1a1a1a;">@item.Heading</a>
+                                                                                    </p>
+                                                                                    @if (!string.IsNullOrWhiteSpace(description))
+                                                                                    {
+                                                                                        <p style="font:400 13px/1.5 'Plus Jakarta Sans', Arial, sans-serif;
+                                                                                        color:#555; margin:0;">@description</p>
+                                                                                    }
+                                                                                </td>
+                                                                            </tr>
+                                                                        </tbody>
+                                                                    </table>
+                                                                </td>
+                                                            }
+                                                            else
+                                                            {
+                                                                <td width="@cardWidth" style="width:@cardCssWidth;">&nbsp;</td>
+                                                            }
+                                                        }
+                                                    </tr>
+                                                    <tr>
+                                                        @for (var col = 0; col < columns; col++)
+                                                        {
+                                                            var index = first + col;
+
+                                                            if (col > 0)
+                                                            {
+                                                                <td width="16" style="width:16px; font-size:0; line-height:0;">&nbsp;</td>
+                                                            }
+
+                                                            if (index < Model.experiences.Count)
+                                                            {
+                                                                var item = Model.experiences[index];
+                                                                <td width="@cardWidth" align="left" valign="bottom" bgcolor="#ffffff"
+                                                                    style="width:@cardCssWidth; background:#fff; padding:8px 16px 16px;
+                                                                    border:1px solid #e6e2de; border-top:0;
+                                                                    border-top-left-radius:0; border-top-right-radius:0; border-bottom-right-radius:12px; border-bottom-left-radius:12px;">
+                                                                    <p style="font:700 12px/1.3 'Plus Jakarta Sans', Arial, sans-serif; margin:0;">
+                                                                        <a href="@item.Url" target="_blank"
+                                                                           style="text-decoration:none; color:#CA568E;">Explore @item.Heading &rarr;</a>
+                                                                    </p>
+                                                                </td>
+                                                            }
+                                                            else
+                                                            {
+                                                                <td width="@cardWidth" style="width:@cardCssWidth;">&nbsp;</td>
+                                                            }
+                                                        }
+                                                    </tr>
+                                                    <tr>
+                                                        <td colspan="@span" height="16"
+                                                            style="height:16px; font-size:0; line-height:0;">
+                                                            &nbsp;
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </td>
+                                </tr>
+                            }
+                        }
+
+                        @if (Model.tourstyles is { Count: > 0 })
+                        {
+                            @foreach (var columns in new[] { 3, 1 })
+                            {
+                                var mobile = columns == 1;
+                                var layoutClass = mobile ? "ft-mobile" : "ft-desktop";
+                                var layoutStyle = mobile ? "display:none; mso-hide:all;" : "";
+                                var cardWidth = mobile ? "100%" : "190";
+                                var cardCssWidth = mobile ? "100%" : "190px";
+
+                                <tr class="@layoutClass" style="@layoutStyle">
+                                    <td align="left" valign="top" style="padding-bottom:28px;">
+                                        <table role="presentation" width="100%" border="0" cellspacing="0"
+                                               cellpadding="0" style="width:100%; table-layout:fixed;">
+                                            <tbody>
+                                                @for (var first = 0; first < Model.tourstyles.Count; first += columns)
+                                                {
+                                                    <tr>
+                                                        @for (var col = 0; col < columns; col++)
+                                                        {
+                                                            var index = first + col;
+
+                                                            if (col > 0)
+                                                            {
+                                                                <td width="15" style="width:15px; font-size:0; line-height:0;">&nbsp;</td>
+                                                            }
+
+                                                            if (index < Model.tourstyles.Count)
+                                                            {
+                                                                var item = Model.tourstyles[index];
+
+                                                                <td width="@cardWidth" valign="top"
+                                                                    style="width:@cardCssWidth; padding-bottom:15px;">
+                                                                    <a href="@item.Url" target="_blank"
+                                                                       style="display:block; text-decoration:none; border-radius:12px; overflow:hidden;">
+                                                                        <table role="presentation" width="@cardWidth" height="240"
+                                                                               border="0" cellspacing="0" cellpadding="0"
+                                                                               style="width:@cardCssWidth; height:240px; border-radius:12px;
+                                                                            overflow:hidden; background-color:#1a1a1a;
+                                                                            background-image:url('@item.HeroImageUrl');
+                                                                            background-size:cover; background-position:center center;">
+                                                                            <tbody>
+                                                                                <tr>
+                                                                                    <td valign="bottom"
+                                                                                        style="height:240px; vertical-align:bottom; border-radius:12px;
+                                                                                        background:linear-gradient(to top, rgba(0,0,0,.85) 0%,
+                                                                                        rgba(0,0,0,.1) 50%, rgba(0,0,0,0) 100%);
+                                                                                        padding:14px;">
+                                                                                        <div style="font:700 14px/1.3 'Plus Jakarta Sans', Arial, sans-serif;
+                                                                                            word-spacing:2px; color:#fff; margin:0;">
+                                                                                            @item.Heading
+                                                                                        </div>
+                                                                                    </td>
+                                                                                </tr>
+                                                                            </tbody>
+                                                                        </table>
+                                                                    </a>
+                                                                </td>
+                                                            }
+                                                            else
+                                                            {
+                                                                <td width="@cardWidth" style="width:@cardCssWidth;">&nbsp;</td>
+                                                            }
+                                                        }
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </td>
+                                </tr>
+                            }
+                        }
+
+                        @if (!string.IsNullOrEmpty(Model.ctaUrl))
+                        {
+                            <tr>
+                                <td class="em_pbottom" align="left" valign="top" style="padding-bottom:50px;">
+                                    <table class="em_wrapper" role="presentation" align="left" border="0"
+                                           cellspacing="0" cellpadding="0">
+                                        <tr>
+                                            <td align="center" valign="top">
+                                                <table role="presentation" align="center" bgcolor="#CA568E"
+                                                       border="0" cellspacing="0" cellpadding="0"
+                                                       style="background-color:#CA568E; border-radius:12px;">
+                                                    <tr>
+                                                        <td align="center" valign="middle" height="42"
+                                                            style="height:42px; font:600 14px/42px 'Plus Jakarta Sans', Arial, sans-serif;
+                                                            color:#fff; text-transform:uppercase; padding:0 29px;
+                                                            letter-spacing:.5px;">
+                                                            <a href="@Model.ctaUrl" target="_blank"
+                                                               style="text-decoration:none; color:#fff; display:block; line-height:42px;">
+                                                                @Model.ctaCopy
+                                                            </a>
+                                                        </td>
+                                                    </tr>
+                                                </table>
                                             </td>
                                         </tr>
                                     </table>
                                 </td>
-
-                                <!-- Guaranteed 16px Gutter -->
-                                <td width="16" style="width:16px; font-size:0px; line-height:0px;">&nbsp;</td>
-
-                                <!-- Right Experience Card Top -->
-                                @if (rightExp is not null)
-                                {
-                                    <td width="292" valign="top" bgcolor="#ffffff" style="width:292px; background-color:#ffffff; border-radius:12px 12px 0 0; border-top:1px solid #e6e2de; border-left:1px solid #e6e2de; border-right:1px solid #e6e2de; vertical-align:top;">
-                                        <table width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; table-layout:fixed;">
-                                            @if (!string.IsNullOrWhiteSpace(rightExp.HeroImageUrl))
-                                            {
-                                                <tr>
-                                                    <td align="left" valign="top" height="165" style="height:165px; padding:0; font-size:0px; line-height:0px;">
-                                                        <a href="@rightExp.Url" target="_blank" style="text-decoration:none; display:block;">
-                                                            <img src="@rightExp.HeroImageUrl" alt="@rightExp.Heading" width="290" height="165" border="0" style="display:block; width:100%; max-width:290px; height:165px; object-fit:cover; border-radius:12px 12px 0 0;" />
-                                                        </a>
-                                                    </td>
-                                                </tr>
-                                            }
-                                            <tr>
-                                                <td align="left" valign="top" style="padding:14px 16px 8px; vertical-align:top;">
-                                                    <p style="font-family:'Plus Jakarta Sans', Arial, Helvetica, sans-serif; font-size:15px; font-weight:700; color:#1a1a1a; margin:0 0 8px 0; line-height:1.3;">
-                                                        <a href="@rightExp.Url" target="_blank" style="text-decoration:none; color:#1a1a1a;">@rightExp.Heading</a>
-                                                    </p>
-                                                    @if (!string.IsNullOrWhiteSpace(rightDesc))
-                                                    {
-                                                        <p style="font-family:'Plus Jakarta Sans', Arial, Helvetica, sans-serif; font-size:13px; font-weight:400; line-height:1.5; color:#555555; margin:0;">@rightDesc</p>
-                                                    }
-                                                </td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                }
-                                else
-                                {
-                                    <td width="292" style="width:292px;">&nbsp;</td>
-                                }
-                            </tr>
-
-                            <!-- Row 2: Card Bottom CTA Links (aligned on the exact same baseline in Outlook) -->
-                            <tr>
-                                <td width="292" align="left" valign="bottom" bgcolor="#ffffff" style="width:292px; background-color:#ffffff; padding:8px 16px 16px; border-radius:0 0 12px 12px; border-bottom:1px solid #e6e2de; border-left:1px solid #e6e2de; border-right:1px solid #e6e2de; vertical-align:bottom;">
-                                    <p style="font-family:'Plus Jakarta Sans', Arial, Helvetica, sans-serif; font-size:12px; font-weight:700; color:#CA568E; margin:0; line-height:1.3;">
-                                        <a href="@leftExp.Url" target="_blank" style="text-decoration:none; color:#CA568E;">Explore @leftExp.Heading &rarr;</a>
-                                    </p>
-                                </td>
-
-                                <td width="16" style="width:16px; font-size:0px; line-height:0px;">&nbsp;</td>
-
-                                @if (rightExp is not null)
-                                {
-                                    <td width="292" align="left" valign="bottom" bgcolor="#ffffff" style="width:292px; background-color:#ffffff; padding:8px 16px 16px; border-radius:0 0 12px 12px; border-bottom:1px solid #e6e2de; border-left:1px solid #e6e2de; border-right:1px solid #e6e2de; vertical-align:bottom;">
-                                        <p style="font-family:'Plus Jakarta Sans', Arial, Helvetica, sans-serif; font-size:12px; font-weight:700; color:#CA568E; margin:0; line-height:1.3;">
-                                            <a href="@rightExp.Url" target="_blank" style="text-decoration:none; color:#CA568E;">Explore @rightExp.Heading &rarr;</a>
-                                        </p>
-                                    </td>
-                                }
-                                else
-                                {
-                                    <td width="292" style="width:292px;">&nbsp;</td>
-                                }
-                            </tr>
-
-                            <!-- Vertical Gap Between Experience Card Rows -->
-                            <tr>
-                                <td colspan="3" height="16" style="height:16px; font-size:0px; line-height:0px;">&nbsp;</td>
                             </tr>
                         }
-                    </table>
-                </td>
-            </tr>
-        }
-                @if (Model.tourstyles is { Count: > 0 })
-        {
-            <tr>
-                <td align="left" valign="top" style="padding-bottom:28px;">
-                    <table width="600" border="0" cellspacing="0" cellpadding="0" style="width:100%; max-width:600px; table-layout:fixed;">
-                        @for (var i = 0; i < Model.tourstyles.Count; i += 3)
-                        {
-                            <tr>
-                                @for (var col = 0; col < 3; col++)
-                                {
-                                    var idx = i + col;
-                                    if (col > 0)
-                                    {
-                                        <td width="15" style="width:15px; font-size:0px; line-height:0px;">&nbsp;</td>
-                                    }
-                                    if (idx < Model.tourstyles.Count)
-                                    {
-                                        var styleItem = Model.tourstyles[idx];
-                                        <td width="190" valign="top" style="width:190px; padding-bottom:15px;">
-                                            <a href="@styleItem.Url" target="_blank" style="display:block; text-decoration:none; border-radius:12px; overflow:hidden;">
-                                                <table width="190" height="240" border="0" cellspacing="0" cellpadding="0" style="width:190px; height:240px; border-radius:12px; overflow:hidden; background-color:#1a1a1a; background-image:url('@styleItem.HeroImageUrl'); background-size:cover; background-position:center center;">
-                                                    <tr>
-                                                        <td valign="bottom" style="height:240px; vertical-align:bottom; border-radius:12px; background:linear-gradient(to top, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.1) 50%, rgba(0, 0, 0, 0) 100%); padding:14px;">
-                                                            <div style="font-family:Plus Jakarta Sans, sans-serif; font-size:14px; font-weight:700; line-height:1.3; word-spacing:2px; color:#ffffff; margin:0;">@styleItem.Heading</div>
-                                                        </td>
-                                                    </tr>
-                                                </table>
-                                            </a>
-                                        </td>
-                                    }
-                                    else
-                                    {
-                                        <td width="190" style="width:190px;">&nbsp;</td>
-                                    }
-                                }
-                            </tr>
-                        }
-                    </table>
-                </td>
-            </tr>
-        }
-
-        <tr>
-          <td class="em_pbottom" align="left" valign="top" style="padding-bottom:28px;"><table align="left" class="em_wrapper" border="0" cellspacing="0" cellpadding="0">
-              <tr>
-                                @if (!string.IsNullOrEmpty(Model.ctaUrl))   
-                                {
-                                    <td align="center" valign="top">
-                                        <table align="center" bgcolor="#ca568e" border="0" cellspacing="0" cellpadding="0" style="background-color:#ca568e; border-radius:12px;">
-                                            <tr>
-                                                <td align="center" valign="middle" height="42" style="height:42px; font-size:14px; color:#ffffff; font-family:Plus Jakarta Sans, sans-serif; text-transform:uppercase; padding:0px 29px; font-weight:600; letter-spacing: 0.5px;"><a href="@Model.ctaUrl" target="_blank" style="text-decoration:none; color:#ffffff; display:block; line-height:42px;">@Model.ctaCopy</a></td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                }
-                            </tr>
-            </table></td>
+                    </tbody>
+                </table>
+            </td>
         </tr>
-        
-      </table></td>
-  </tr>
+    </tbody>
 </table>
-<!-- == //Featured_Tour Section == -->
 
 @code {
     private static string TruncateText(string? text, int maxLength)
     {
-        if (string.IsNullOrWhiteSpace(text))
+        if (string.IsNullOrWhiteSpace(text) || maxLength <= 0)
         {
             return string.Empty;
         }
 
-        var cleaned = text.Trim();
-        if (cleaned.Length <= maxLength)
+        text = text.Trim();
+
+        if (text.Length <= maxLength)
         {
-            return cleaned;
+            return text;
         }
 
-        var cut = cleaned.LastIndexOf(' ', maxLength);
-        if (cut <= 0)
-        {
-            cut = maxLength;
-        }
-
-        return cleaned[..cut].TrimEnd('.', ',', ';', ':', '-', ' ') + "...";
+        var wordBreak = text.LastIndexOf(' ', maxLength - 1);
+        var end = wordBreak > 0 ? wordBreak : maxLength;
+        return text.Substring(0, end).TrimEnd() + "...";
     }
 }

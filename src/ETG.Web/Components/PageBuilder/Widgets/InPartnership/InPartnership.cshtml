@@ -6,11 +6,11 @@
     var logo3Url = Model.Logo3Image?.Imgixify(width: 150, height: 0, fit: "clip", auto: "format,compress");
 }
 
-    <section class="section-pad" aria-labelledby="partnership-title">
+    <section class="section-pad Inpartnersip-Section" aria-labelledby="partnership-title">
     <div class="container">
    @if(!string.IsNullOrWhiteSpace(@Model.Heading)){
         <div class="title-div">      
-            <h2 id="partnership-title" class="section-title">@Model.Heading</h2>
+            <h2 id="partnership-title" class="section-title">@Html.Raw(Model.Heading)</h2>
             </div>
          }
         <div class="logo-partnership-strip">
@@ -19,7 +19,8 @@
                 <img loading="lazy" 
                      src="@logo1Url" 
                      srcset="@Model.Logo1Image.ImgixSrcset(150, 0)"                    
-                     alt="Partner logo" />
+                     alt="@Model.Logo1AltText"
+                     style="filter:brightness(@(Model.Brightness)%);" />
             }
 
             @if (!string.IsNullOrWhiteSpace(logo2Url) && Model.Logo2Image != null)
@@ -27,7 +28,8 @@
                 <img loading="lazy" 
                      src="@logo2Url" 
                      srcset="@Model.Logo2Image.ImgixSrcset(150, 0)"                    
-                     alt="Partner logo" />
+                     alt="@Model.Logo2AltText"
+                     style="filter:brightness(@(Model.Brightness)%);" />
             }
 
             @if (!string.IsNullOrWhiteSpace(logo3Url) && Model.Logo3Image != null)
@@ -35,7 +37,8 @@
                 <img loading="lazy" 
                      src="@logo3Url" 
                      srcset="@Model.Logo3Image.ImgixSrcset(150, 0)"                     
-                     alt="Partner logo" />
+                     alt="@Model.Logo3AltText"
+                     style="filter:brightness(@(Model.Brightness)%);" />
             }
         </div>
     </div>

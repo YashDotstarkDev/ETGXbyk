@@ -21,9 +21,9 @@ using ETG.Core.Modules;
     parentType: typeof(
         ETG.Admin.Features.EnquiryManagement
             .EnquiryManagementApplicationPage),
-    slug: "enquires",
+    slug: "Enquiries",
     uiPageType: typeof(EnquiresPage),
-    name: "Enquires",
+    name: "Enquiries",
     templateName: EnquiresPage.TEMPLATE_NAME,
     order: 2)]
 

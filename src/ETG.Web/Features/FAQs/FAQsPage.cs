@@ -69,6 +69,7 @@ public sealed class FAQsPageTemplateController : Controller
                 PageContent.CONTENT_TYPE_NAME,
                 parameters => parameters
                     .ForWebsite(websiteChannelContext.WebsiteChannelName)
+                    .WithLinkedItems(1)
                     .Where(where => where.WhereEquals(
                         "WebPageItemID",
                         context.WebPage.WebPageItemID)))

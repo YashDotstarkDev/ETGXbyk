@@ -27,6 +27,7 @@ public class ArticleIndexingStrategy(
     public const string FIELD_SUMMARY = "summary";
     public const string FIELD_URL = "url";
     public const string FIELD_IMAGE = "image";
+    public const string FIELD_IMAGE_ALT = "imageAlt";
     public const string FIELD_DATE = "date";
     public const string FIELD_DATE_TIMESTAMP = "dateTimestamp";
     public const string FIELD_AUTHOR = "author";
@@ -42,7 +43,7 @@ public class ArticleIndexingStrategy(
 
     public override IndexSettings GetAlgoliaIndexSettings() => new()
     {
-        AttributesToRetrieve = [FIELD_TITLE, FIELD_SUMMARY, FIELD_URL, FIELD_IMAGE, FIELD_DATE, FIELD_DATE_TIMESTAMP, FIELD_AUTHOR, FIELD_DESTINATION, FIELD_CATEGORY, FIELD_EXPERIENCE],
+        AttributesToRetrieve = [FIELD_TITLE, FIELD_SUMMARY, FIELD_URL, FIELD_IMAGE, FIELD_IMAGE_ALT, FIELD_DATE, FIELD_DATE_TIMESTAMP, FIELD_AUTHOR, FIELD_DESTINATION, FIELD_CATEGORY, FIELD_EXPERIENCE],
         SearchableAttributes = [FIELD_TITLE, FIELD_SUMMARY, FIELD_DESTINATION, FIELD_CATEGORY, FIELD_EXPERIENCE],
         AttributesForFaceting = [$"searchable({FIELD_DESTINATION})", $"searchable({FIELD_CATEGORY})", $"searchable({FIELD_EXPERIENCE})"],
         Ranking = [$"desc({FIELD_DATE_TIMESTAMP})", "typo", "geo", "words", "filters", "proximity", "attribute", "exact", "custom"]
@@ -164,6 +165,9 @@ public class ArticleIndexingStrategy(
             [FIELD_SUMMARY]        = article.ArticleSummary ?? "",
             [FIELD_URL]            = articleUrl,
             [FIELD_IMAGE]          = imageUrl.Imgixify(),
+            [FIELD_IMAGE_ALT]      = !string.IsNullOrWhiteSpace(article.ArticleHeroImageAltTag)
+                                        ? article.ArticleHeroImageAltTag.Trim()
+                                        : (article.ArticleTitle ?? article.DocumentName ?? ""),
             [FIELD_DATE]           = article.ArticleDate.ToString("o"),
             [FIELD_DATE_TIMESTAMP] = dateTimestamp,
             [FIELD_AUTHOR]         = authorName,

@@ -1,4 +1,4 @@
-﻿using CMS.ContentEngine;
+using CMS.ContentEngine;
 using CSharpFunctionalExtensions;
 using ETG.Core.Components;
 using ETG.Core.Content;
@@ -85,26 +85,38 @@ public class TestimonialProperties : BaseWidgetProperties
         Order = 1)]
     public IEnumerable<ContentItemReference> Images { get; set; } = [];
 
-    [TextInputComponent(Label = "Heading", Order = 2)]
+    [TextInputComponent(
+    Label = "Image Alt Text",
+    ExplanationText = "Enter alternative text for the testimonial image.",
+    Order = 2)]
+    public string ImageAltText { get; set; } = string.Empty;
+
+    [TextInputComponent(Label = "Heading", Order = 3)]
     public string Heading { get; set; } = "";
 
-    [TextAreaComponent(Label = "Text Content", Order = 3)]
+    [TextAreaComponent(Label = "Text Content", Order = 4)]
     public string TextContent { get; set; } = "";
 
-    [TextInputComponent(Label = "Date", Order = 4)]
+    [TextInputComponent(Label = "Date", Order = 5)]
     public string Date { get; set; } = "";
 
-    [TextInputComponent(Label = "Source", Order = 5)]
+    [TextInputComponent(Label = "Source", Order = 6)]
     public string Source { get; set; } = "";
 
-    [TextInputComponent(Label = "Source Location", Order = 6)]
+    [TextInputComponent(Label = "Source Location", Order = 7)]
     public string SourceLocation { get; set; } = "";
 
-    [TextInputComponent(Label = "CTA Label", Order = 7)]
+    [TextInputComponent(Label = "CTA Label", Order = 8)]
     public string CTALabel { get; set; } = "";
 
-    [TextInputComponent(Label = "CTA Path", Order = 8)]
+    [TextInputComponent(Label = "CTA Path", Order = 9)]
     public string Path { get; set; } = "";
+
+    [TextInputComponent(
+        Label = "Image Brightness",
+        ExplanationText = "For adjustment of Images Brightness Enter A value between 0-100",
+        Order = 10)]
+    public string Brightness { get; set; } = "100";
 }
 
 public class TestimonialWidgetViewModel : BaseWidgetViewModel
@@ -112,6 +124,7 @@ public class TestimonialWidgetViewModel : BaseWidgetViewModel
     protected override string WidgetName { get; } = TestimonialWidget.NAME;
 
     public ImageAssetViewModel? Image { get; }
+    public string ImageAltText { get; }
     public string Heading { get; }
     public string TextContent { get; }
     public string Date { get; }
@@ -119,12 +132,14 @@ public class TestimonialWidgetViewModel : BaseWidgetViewModel
     public string SourceLocation { get; }
     public string CTALabel { get; }
     public string Path { get; }
+    public string Brightness { get; }
 
     public TestimonialWidgetViewModel(
         ImageAssetViewModel? image,
         TestimonialProperties props)
     {
         Image = image;
+        ImageAltText = props.ImageAltText ?? string.Empty;
         Heading = props.Heading;
         TextContent = props.TextContent;
         Date = props.Date;
@@ -132,5 +147,6 @@ public class TestimonialWidgetViewModel : BaseWidgetViewModel
         SourceLocation = props.SourceLocation;
         CTALabel = props.CTALabel;
         Path = props.Path;
+        Brightness = string.IsNullOrWhiteSpace(props.Brightness) ? "100" : props.Brightness;
     }
 }

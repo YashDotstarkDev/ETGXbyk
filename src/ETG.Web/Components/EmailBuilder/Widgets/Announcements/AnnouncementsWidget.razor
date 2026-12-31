@@ -1,180 +1,173 @@
-﻿@namespace ETG.Web.Components.EmailBuilder.Widgets.Announcements
+@namespace ETG.Web.Components.EmailBuilder.Widgets.Announcements
 @using Microsoft.AspNetCore.Components
 
-<table align="center" width="800" border="0" cellspacing="0" cellpadding="0" style="width: 800px;" class="em_wrapper">
+@{
+    var announcements = new[]
+    {
+        (Image: Model.Image1Url, Title: Model.Title1, Description: Model.Description1,
+            CtaLabel: Model.CTALabel1, CtaUrl: Model.CTAUrl1),
+        (Image: Model.Image2Url, Title: Model.Title2, Description: Model.Description2,
+            CtaLabel: Model.CTALabel2, CtaUrl: Model.CTAUrl2)
+    };
+}
+
+<table class="em_full_wrap" role="presentation" align="center" width="100%" border="0" cellspacing="0" cellpadding="0" bgcolor="#333333" style="width:100%; table-layout:fixed; background-color:#333333;">
     <tbody>
         <tr>
-            <td align="center" valign="top" style="padding: 0px 130px;" bgcolor="#333333" class="em_aside24">
-                <table width="100%" border="0" cellspacing="0" cellpadding="0" align="center">
+            <td align="center" valign="top">
+                <table class="announcement-panel" role="presentation" align="center"
+                       width="600" border="0" cellspacing="0" cellpadding="0" bgcolor="#333333"
+                       style="width:100%; max-width:600px; margin:0 auto; table-layout:fixed; background-color:#333333;">
+    <tbody>
+        <tr>
+
+            <td class="announcement-content" align="center" valign="top"
+                style="padding:50px 0;">
+                <table role="presentation" align="center" width="100%"
+                       border="0" cellspacing="0" cellpadding="0"
+                       style="width:100%; table-layout:fixed;">
                     <tbody>
-                        <tr>
-                            <td align="center" valign="top">
-                                <table width="100%" border="0" cellspacing="0" cellpadding="0">
-                                    <tbody>
-                                        <tr>
-                                            <td height="83" style="height:83px; line-height: 0px; font-size: 0px;" class="em_h70">&nbsp;</td>
-                                        </tr>
-
-                                        @if (!string.IsNullOrWhiteSpace(Model.Heading))
-                                        {
+                        @if (!string.IsNullOrWhiteSpace(Model.Heading))
+                        {
+                            <tr>
+                                <td class="announcement-heading" align="left" valign="top"
+                                    style="padding-bottom:30px;">
+                                    <table role="presentation" align="left" border="0"
+                                           cellspacing="0" cellpadding="0"
+                                           style="max-width:100%;">
+                                        <tbody>
                                             <tr>
-                                                <td align="left" valign="top" style="padding-bottom:35px;">
-                                                    <table align="left" border="0" cellspacing="0" cellpadding="0">
-                                                        <tbody>
-                                                            <tr>
-                                                                <td align="center" valign="middle" style="line-height: 0px; font-size: 0px; padding-right: 7px;">
-                                                                    <img src="https://www.entiretravel.com.au/edm/images2024/img12.png" width="19" alt="" style="display: block; max-width:19px;" />
-                                                                </td>
-                                                                <td align="left" valign="top" class="em_defaultlink" style="font-family: Plus Jakarta Sans,sans-serif; font-size: 23px; line-height:25px; font-weight: 800; color: #ffffff; text-transform: uppercase;">
-                                                                    @Model.Heading
-                                                                </td>
-                                                            </tr>
-                                                        </tbody>
-                                                    </table>
+                                                <td width="19" align="left" valign="middle"
+                                                    style="width:19px; padding-right:7px;
+                                                    font-size:0; line-height:0;">
+                                                    <img src="https://www.entiretravel.com.au/edm/images2024/img12.png"
+                                                         width="19" alt="" border="0"
+                                                         style="display:block; width:19px; max-width:19px;" />
+                                                </td>
+                                                <td class="em_defaultlink announcement-heading-text"
+                                                    align="left" valign="middle"
+                                                    style="font-family:'Plus Jakarta Sans', Arial, sans-serif;
+                                                    font-size:23px; line-height:25px; font-weight:800;
+                                                    color:#ffffff; text-transform:uppercase;
+                                                    overflow-wrap:anywhere;">
+                                                    @Model.Heading
                                                 </td>
                                             </tr>
-                                        }
+                                        </tbody>
+                                    </table>
+                                </td>
+                            </tr>
+                        }
 
-                                        @if (!string.IsNullOrWhiteSpace(Model.Image1Url))
-                                        {
-                                            <tr>
-                                                <td align="center" valign="top" class="em_full_img">
-                                                    <img src="@Model.Image1Url" width="540" alt="" border="0" style="display: block; max-width: 540px; border-top-left-radius: 12px; border-top-right-radius: 12px;" />
-                                                </td>
-                                            </tr>
-                                        }
+                        @for (var index = 0; index < announcements.Length; index++)
+                        {
+                            var card = announcements[index];
 
-                                        <tr>
-                                            <td align="center" valign="top" bgcolor="#ededed" style="@(string.IsNullOrWhiteSpace(Model.Image1Url) ? "border-radius: 8px;" : "border-bottom-left-radius: 8px; border-bottom-right-radius: 8px;") padding: 0px 20px;">
-                                                <table align="center" width="100%" border="0" cellspacing="0" cellpadding="0">
-                                                    <tbody>
-                                                        <tr>
-                                                            <td height="20" style="height:20px; line-height: 0px; font-size: 0px;">&nbsp;</td>
-                                                        </tr>
+                            if (index == 1 && string.IsNullOrWhiteSpace(card.Title))
+                            {
+                                continue;
+                            }
 
-                                                        @if (!string.IsNullOrWhiteSpace(Model.Title1))
-                                                        {
-                                                            <tr>
-                                                                <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 18px; line-height: 26px; font-weight: bold; color: #CA568E; padding-bottom:20px;">
-                                                                    @Model.Title1
-                                                                </td>
-                                                            </tr>
-                                                        }
+                            var hasImage = !string.IsNullOrWhiteSpace(card.Image);
+                            var hasCta = !string.IsNullOrWhiteSpace(card.CtaLabel)
+                                && !string.IsNullOrWhiteSpace(card.CtaUrl);
+                            var bodyRadiusStyle = hasImage
+                                ? "border-top-left-radius:0; border-top-right-radius:0; border-bottom-right-radius:8px; border-bottom-left-radius:8px;"
+                                : "border-radius:8px;";
 
-                                                        @if (!string.IsNullOrWhiteSpace(Model.Description1))
-                                                        {
-                                                            <tr>
-                                                                <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 14px; line-height: 24px; color: #333333; padding-bottom: 19px;">
-                                                                    @((MarkupString)(Model.Description1 ?? ""))
-                                                                </td>
-                                                            </tr>
-                                                        }
+                            @if (index == 1)
+                            {
+                                <tr>
+                                    <td height="30"
+                                        style="height:30px; font-size:0; line-height:0;">
+                                        &nbsp;
+                                    </td>
+                                </tr>
+                            }
 
-                                                        @if (!string.IsNullOrWhiteSpace(Model.CTALabel1) && !string.IsNullOrWhiteSpace(Model.CTAUrl1))
-                                                        {
-                                                            <tr>
-                                                                <td align="left" valign="top">
-                                                                    <table align="left" border="0" cellspacing="0" cellpadding="0">
-                                                                        <tbody>
-                                                                            <tr>
-                                                                                <td align="center" valign="middle" bgcolor="#C85089"
-                                                                                    style="background-color:#C85089;border-radius:6px;">
-                                                                                    <a href="@Model.CTAUrl1" target="_blank"
-                                                                                       style="display:inline-block;padding:10px 24px;font-family:Arial,sans-serif;font-size:13px;line-height:18px;font-weight:700;color:#ffffff;text-decoration:none;text-transform:uppercase;">
-                                                                                        @Model.CTALabel1
-                                                                                    </a>
-                                                                                </td>
-                                                                            </tr>
-                                                                        </tbody>
-                                                                    </table>
-                                                                </td>
-                                                            </tr>
-                                                        }
+                            @if (hasImage)
+                            {
+                                <tr>
+                                    <td align="center" valign="top"
+                                        style="font-size:0; line-height:0;">
+                                        <img src="@card.Image" width="540" alt="" border="0"
+                                             style="display:block; width:100%; max-width:600px;
+                                        height:auto; border-top-left-radius:12px; border-top-right-radius:12px; border-bottom-right-radius:0; border-bottom-left-radius:0;" />
+                                    </td>
+                                </tr>
+                            }
 
-                                                        <tr>
-                                                            <td height="40" style="height: 40px; line-height: 0px; font-size: 0px;">&nbsp;</td>
-                                                        </tr>
-                                                    </tbody>
-                                                </table>
-                                            </td>
-                                        </tr>
-
-                                        @if (!string.IsNullOrWhiteSpace(Model.Title2))
-                                        {
-                                            <tr>
-                                                <td height="30" style="height:30px; line-height: 0px; font-size: 0px;">&nbsp;</td>
-                                            </tr>
-
-                                            @if (!string.IsNullOrWhiteSpace(Model.Image2Url))
+                            <tr>
+                                <td class="announcement-card-body" align="left" valign="top"
+                                    bgcolor="#ededed"
+                                    style="background-color:#ededed; padding:20px 20px 40px;
+                                    @bodyRadiusStyle">
+                                    <table role="presentation" width="100%" border="0"
+                                           cellspacing="0" cellpadding="0"
+                                           style="width:100%; table-layout:fixed;">
+                                        <tbody>
+                                            @if (!string.IsNullOrWhiteSpace(card.Title))
                                             {
                                                 <tr>
-                                                    <td align="center" valign="top" class="em_full_img">
-                                                        <img src="@Model.Image2Url" width="540" alt="" border="0" style="display: block; max-width: 540px; border-top-left-radius: 12px; border-top-right-radius: 12px;" />
+                                                    <td class="em_defaultlink" align="left" valign="top"
+                                                        style="font-family:Arial, sans-serif; font-size:18px;
+                                                        line-height:26px; font-weight:bold; color:#CA568E;
+                                                        padding-bottom:20px; overflow-wrap:anywhere;">
+                                                        @card.Title
                                                     </td>
                                                 </tr>
                                             }
 
-                                            <tr>
-                                                <td align="center" valign="top" bgcolor="#ededed" style="@(string.IsNullOrWhiteSpace(Model.Image2Url) ? "border-radius: 8px;" : "border-bottom-left-radius: 8px; border-bottom-right-radius: 8px;") padding: 0px 20px;">
-                                                    <table align="center" width="100%" border="0" cellspacing="0" cellpadding="0">
-                                                        <tbody>
-                                                            <tr>
-                                                                <td height="20" style="height:20px; line-height: 0px; font-size: 0px;">&nbsp;</td>
-                                                            </tr>
-                                                            <tr>
-                                                                <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 18px; line-height: 26px; font-weight: bold; color: #CA568E; padding-bottom:20px;">
-                                                                    @Model.Title2
-                                                                </td>
-                                                            </tr>
+                                            @if (!string.IsNullOrWhiteSpace(card.Description))
+                                            {
+                                                <tr>
+                                                    <td class="em_defaultlink" align="left" valign="top"
+                                                        style="font-family:Arial, sans-serif; font-size:14px;
+                                                        line-height:24px; color:#333333;
+                                                        padding-bottom:19px; overflow-wrap:anywhere;">
+                                                        @((MarkupString)(card.Description ?? ""))
+                                                    </td>
+                                                </tr>
+                                            }
 
-                                                            @if (!string.IsNullOrWhiteSpace(Model.Description2))
-                                                            {
+                                            @if (hasCta)
+                                            {
+                                                <tr>
+                                                    <td align="left" valign="top">
+                                                        <table role="presentation" align="left" border="0"
+                                                               cellspacing="0" cellpadding="0"
+                                                               style="max-width:100%;">
+                                                            <tbody>
                                                                 <tr>
-                                                                    <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 14px; line-height: 24px; color: #333333; padding-bottom: 19px;">
-                                                                        @((MarkupString)Model.Description2)
+                                                                    <td class="announcement-button" align="center"
+                                                                        valign="middle" bgcolor="#C85089"
+                                                                        style="background-color:#C85089; border-radius:12px;">
+                                                                        <a href="@card.CtaUrl" target="_blank"
+                                                                           style="display:block; padding:10px 24px;
+                                                                            font-family:Arial, sans-serif; font-size:13px;
+                                                                            line-height:18px; font-weight:700; color:#ffffff;
+                                                                            text-decoration:none; text-transform:uppercase;
+                                                                            white-space:normal; overflow-wrap:anywhere;">
+                                                                            @card.CtaLabel
+                                                                        </a>
                                                                     </td>
                                                                 </tr>
-                                                            }
-
-                                                            @if (!string.IsNullOrWhiteSpace(Model.CTALabel2) && !string.IsNullOrWhiteSpace(Model.CTAUrl2))
-                                                            {
-                                                                <tr>
-                                                                    <td align="left" valign="top">
-                                                                        <table align="left" border="0" cellspacing="0" cellpadding="0">
-                                                                            <tbody>
-                                                                                <tr>
-                                                                                    <td align="center" valign="middle" bgcolor="#C85089"
-                                                                                        style="background-color:#C85089;border-radius:6px;">
-                                                                                        <a href="@Model.CTAUrl2" target="_blank"
-                                                                                           style="display:inline-block;padding:10px 24px;font-family:Arial,sans-serif;font-size:13px;line-height:18px;font-weight:700;color:#ffffff;text-decoration:none;text-transform:uppercase;">
-                                                                                            @Model.CTALabel2
-                                                                                        </a>
-                                                                                    </td>
-                                                                                </tr>
-                                                                            </tbody>
-                                                                        </table>
-                                                                    </td>
-                                                                </tr>
-                                                            }
-
-                                                            <tr>
-                                                                <td height="40" style="height: 40px; line-height: 0px; font-size: 0px;">&nbsp;</td>
-                                                            </tr>
-                                                        </tbody>
-                                                    </table>
-                                                </td>
-                                            </tr>
-                                        }
-
-                                        <tr>
-                                            <td height="80" style="height:80px; line-height: 0px; font-size: 0px;" class="em_h70A">&nbsp;</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </td>
-                        </tr>
+                                                            </tbody>
+                                                        </table>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </td>
+                            </tr>
+                        }
                     </tbody>
                 </table>
+            </td>
+        </tr>
+    </tbody>
+</table>
             </td>
         </tr>
     </tbody>

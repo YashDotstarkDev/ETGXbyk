@@ -122,7 +122,7 @@
                                    type="tel"
                                    class="form-control contact-input"
                                    id="phone"
-                                   pattern="[0-9\s\+\-]*"
+                                   pattern="[0-9\s\+\-\(\)]*"
                                    autocomplete="tel" />
                             <div class="invalid-feedback">
                                 Please enter a valid numeric phone number.
@@ -300,6 +300,7 @@
 </div>
 
 <editable-area area-identifier="editableBottom" />
+<vc:sticky-bar />
 
 <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -314,17 +315,46 @@
         const email = document.getElementById("email");
         const phone = document.getElementById("phone");
         const methodPhone = document.getElementById("methodPhone");
+        const comments = document.getElementById("comments");
 
         const successMessage = document.getElementById("formSuccessMessage");
         const errorMessage = document.getElementById("formErrorMessage");
         const submitButton = form.querySelector(".contact-submit-btn");
 
+        const nameRegex = /^\p{L}[\p{L}\p{M}]*(?:[ '\u2019-][\p{L}\p{M}]+)*$/u;
+        const emailRegex = /^[A-Za-z0-9._+-]+@@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+        const dangerousQueryRegex = /(\b(SELECT\s+\*|SELECT\s+.+\s+FROM|INSERT\s+INTO|UPDATE\s+.+\s+SET|DELETE\s+FROM|DROP\s+(TABLE|DATABASE)|ALTER\s+TABLE|TRUNCATE\s+TABLE|UNION(\s+ALL)?\s+SELECT|EXEC(UTE)?\s+)\b|(\bOR\b\s+['"]?\d+['"]?\s*=\s*['"]?\d+)|<\/?script\b|javascript:|on\w+\s*=)/i;
+
         function isValidEmail(value) {
-            return /^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/.test(value);
+            return value.length <= 254 && emailRegex.test(value);
         }
 
         function isValidPhone(value) {
-            return /^[0-9\s\+\-\(\)]{6,20}$/.test(value);
+            if (!value || value.length > 40 || !/^\+?[0-9 ()-]+$/.test(value)) {
+                return false;
+            }
+            const digits = value.replace(/\D/g, "");
+            if (digits.length < 8 || digits.length > 15) {
+                return false;
+            }
+            if (digits.length > 1 && digits.split("").every(d => d === digits[0])) {
+                return false;
+            }
+            let insideParen = false;
+            let hasDigitInside = false;
+            for (const ch of value) {
+                if (ch === "(") {
+                    if (insideParen) return false;
+                    insideParen = true;
+                    hasDigitInside = false;
+                } else if (ch === ")") {
+                    if (!insideParen || !hasDigitInside) return false;
+                    insideParen = false;
+                } else if (insideParen && ch >= "0" && ch <= "9") {
+                    hasDigitInside = true;
+                }
+            }
+            return !insideParen;
         }
 
         function showFieldError(field, message) {
@@ -367,28 +397,23 @@
             clearFieldError(lastName);
             clearFieldError(email);
             if (phone) clearFieldError(phone);
+            if (comments) clearFieldError(comments);
 
             const fnValue = firstName.value.trim();
             if (!fnValue) {
-                showFieldError(firstName, "Please enter a valid first name");
+                showFieldError(firstName, "Please enter your first name.");
                 isValid = false;
-            } else if (/\d/.test(fnValue)) {
-                showFieldError(firstName, "First name cannot contain numbers.");
-                isValid = false;
-            } else if (/http/i.test(fnValue)) {
-                showFieldError(firstName, "Please enter a valid first name");
+            } else if (fnValue.length > 100 || !nameRegex.test(fnValue)) {
+                showFieldError(firstName, "First name can contain only letters, spaces, apostrophes and hyphens.");
                 isValid = false;
             }
 
             const lnValue = lastName.value.trim();
             if (!lnValue) {
-                showFieldError(lastName, "Please enter a valid last name");
+                showFieldError(lastName, "Please enter your last name.");
                 isValid = false;
-            } else if (/\d/.test(lnValue)) {
-                showFieldError(lastName, "Last name cannot contain numbers.");
-                isValid = false;
-            } else if (/http/i.test(lnValue)) {
-                showFieldError(lastName, "Please enter a valid last name");
+            } else if (lnValue.length > 100 || !nameRegex.test(lnValue)) {
+                showFieldError(lastName, "Last name can contain only letters, spaces, apostrophes and hyphens.");
                 isValid = false;
             } else if (fnValue && fnValue.toLowerCase() === lnValue.toLowerCase()) {
                 showFieldError(lastName, "First and last name cannot be the same.");
@@ -401,28 +426,37 @@
 
             if (isPhonePreferred) {
                 if (!phoneValue) {
-                    showFieldError(phone, "Please enter a valid numeric phone number.");
+                    showFieldError(phone, "Please enter your phone number.");
                     isValid = false;
                 } else if (!isValidPhone(phoneValue)) {
-                    showFieldError(phone, "Please enter a valid numeric phone number.");
+                    showFieldError(phone, "Please enter a valid phone number.");
                     isValid = false;
                 }
                 if (emailValue && !isValidEmail(emailValue)) {
-                    showFieldError(email, "Email must be a valid e-mail");
+                    showFieldError(email, "Please enter a valid email address.");
                     isValid = false;
                 }
             } else {
                 if (!emailValue) {
-                    showFieldError(email, "Email must be a valid e-mail");
+                    showFieldError(email, "Please enter your email address.");
                     isValid = false;
                 } else if (!isValidEmail(emailValue)) {
-                    showFieldError(email, "Email must be a valid e-mail");
+                    showFieldError(email, "Please enter a valid email address.");
                     isValid = false;
                 }
                 if (phoneValue && !isValidPhone(phoneValue)) {
-                    showFieldError(phone, "Please enter a valid numeric phone number.");
+                    showFieldError(phone, "Please enter a valid phone number.");
                     isValid = false;
                 }
+            }
+
+            const msgValue = comments ? comments.value.trim() : "";
+            if (msgValue.length > 4000) {
+                showFieldError(comments, "Message cannot exceed 4,000 characters.");
+                isValid = false;
+            } else if (msgValue && dangerousQueryRegex.test(msgValue)) {
+                showFieldError(comments, "Message contains unsupported script or query text.");
+                isValid = false;
             }
 
             return isValid;
@@ -448,6 +482,13 @@
 
         email.addEventListener("input", function () {
             if (isValidEmail(this.value.trim())) {
+                clearFieldError(this);
+            }
+        });
+
+        comments?.addEventListener("input", function () {
+            const val = this.value.trim();
+            if (val.length <= 4000 && !dangerousQueryRegex.test(val)) {
                 clearFieldError(this);
             }
         });

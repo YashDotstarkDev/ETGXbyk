@@ -8,7 +8,7 @@
         @if (!string.IsNullOrWhiteSpace(Model.Heading))
         {
             <div class="title-div">
-               <h2 id="expertise-title" class="section-title">@Model.Heading</h2>
+               <h2 id="expertise-title" class="section-title">@Html.Raw(Model.Heading)</h2>
             </div>
         }
 
@@ -29,13 +29,13 @@
                             @{
                                 var image = card.CardImage?.FirstOrDefault();
                                 var imageAsset = image?.LegacyMediaFileAsset;
-                                var alttext = imageAsset?.Metadata?.Name ?? "";
+                                var alttext = card.ImageAltText;
                             }
 
                             @if (imageAsset is not null)
                             {
                                 <div class="expertise-icon-wrap mb-3 mx-auto">
-                                    <img src="@imageAsset.Url.Imgixify(width: 40, height: 40, fit: "clip")" width="20" height="20" alt="@alttext" loading="lazy" />
+                                    <img src="@imageAsset.Url.Imgixify(width: 40, height: 40, fit: "clip")" width="20" height="20" alt="@alttext" loading="lazy" style="filter:brightness(@(Model.Brightness)%);" />
                                 </div>
                             }
 

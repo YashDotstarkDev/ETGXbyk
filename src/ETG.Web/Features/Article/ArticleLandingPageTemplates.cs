@@ -126,7 +126,8 @@ public class ArticleLandingPageTemplateController(
                 HeadingText = pageHeroCaption,
                 HeroImageUrl = heroImageUrl,
                 HeroImageAltText = heroAlt,
-                DisableOverlay = false
+                DisableOverlay = false,
+                HeroOverlayBrightness = string.IsNullOrWhiteSpace(currentPage?.HeroOverlayBrightness) ? "50" : currentPage.HeroOverlayBrightness
             },
 
             Articles = articleViewModels,

@@ -10,11 +10,12 @@
 {
     return;
 }
-@if (!string.IsNullOrWhiteSpace(viewModel.JsonSchema))
-{
-    <script type="application/ld+json">
-        @Html.Raw(viewModel.JsonSchema)
-    </script>
+
+@{
+    ETG.Web.JsonLd.JsonLdGraphHelper.SetPageMeta(
+        Context,
+        primaryImageUrl: !string.IsNullOrWhiteSpace(viewModel.Hero?.HeroImageUrl) ? viewModel.Hero.HeroImageUrl.Imgixify() : null,
+        pageType: "CollectionPage");
 }
 
 
@@ -36,6 +37,26 @@ else
     <partial name="~/Views/Shared/Partial/Common/_Hero.cshtml"
              model="viewModel.Hero" />
 }
+
+<editable-area area-identifier="IntroContent" />
+
+@if (!string.IsNullOrWhiteSpace(viewModel.ContainerHeadingText))
+{
+    <section class="section-pad bg-lightgray"
+             aria-labelledby="experience-landing-info-title">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-10">
+                    <div class="text-muted"
+                         style="line-height:1.8;">
+                        @Html.Raw(viewModel.ContainerHeadingText)
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
 <editable-area area-identifier="LandingBody" />
 <section class="primary-experience-listing py-5">
     <div class="container">
@@ -45,4 +66,4 @@ else
 </section>
 <editable-area area-identifier="Bottom" />
 
-
+<vc:sticky-bar />

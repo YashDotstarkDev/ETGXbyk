@@ -35,7 +35,7 @@
         string slug = View.SlugHelper.GenerateSlug($"card-list-{Model.Heading}");
         <div class="mb-4">
             <h3 id="@slug" class="mb-0">
-                @Model.Heading
+                @Html.Raw(Model.Heading)
                 <a title="Navigate to this heading" aria-label="Navigate to this heading" class="heading-link" href="#@slug"></a>
             </h3>
         </div>
@@ -48,11 +48,14 @@
                 <div class="card h-100 shadow-sm">
                      @if (Model.ShowImage && card.Image?.LegacyMediaFileAsset != null)
                     {
-                        <img src="@card.Image.Imgixify(400, 250)"
-                             alt="@(string.IsNullOrWhiteSpace(card.Image.LegacyMediaFileTitle) ? card.Title : card.Image.LegacyMediaFileTitle)"
-                             class="card-img-top object-fit-cover"
-                             style="max-height: 220px;"
-                             loading="lazy" />
+                        <picture>
+                            <source media="(max-width: 767px)" srcset="@card.Image.ImgixMobileSrcset(400, 250, 440)" />
+                            <img src="@card.Image.Imgixify(400, 250)"
+                                 alt="@(string.IsNullOrWhiteSpace(card.Image.LegacyMediaFileTitle) ? card.Title : card.Image.LegacyMediaFileTitle)"
+                                 class="card-img-top object-fit-cover"
+                                 style="max-height: 220px; filter:brightness(@(Model.Brightness)%);"
+                                 loading="lazy" />
+                        </picture>
                     }
 
                     <div class="card-body d-flex flex-column">

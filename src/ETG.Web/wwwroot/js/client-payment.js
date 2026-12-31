@@ -40,8 +40,40 @@
             }
         }
 
+        const nameRegex = /^\p{L}[\p{L}\p{M}]*(?:[ '\u2019-][\p{L}\p{M}]+)*$/u;
+        const emailRegex = /^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+        const dangerousQueryRegex = /(\b(SELECT\s+\*|SELECT\s+.+\s+FROM|INSERT\s+INTO|UPDATE\s+.+\s+SET|DELETE\s+FROM|DROP\s+(TABLE|DATABASE)|ALTER\s+TABLE|TRUNCATE\s+TABLE|UNION(\s+ALL)?\s+SELECT|EXEC(UTE)?\s+)\b|(\bOR\b\s+['"]?\d+['"]?\s*=\s*['"]?\d+)|<\/?script\b|javascript:|on\w+\s*=)/i;
+
         function validateEmail(email) {
-            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+            return email.length <= 254 && emailRegex.test(email);
+        }
+
+        function isValidPhone(value) {
+            if (!value || value.length > 40 || !/^\+?[0-9 ()-]+$/.test(value)) {
+                return false;
+            }
+            const digits = value.replace(/\D/g, '');
+            if (digits.length < 8 || digits.length > 15) {
+                return false;
+            }
+            if (digits.length > 1 && digits.split('').every(d => d === digits[0])) {
+                return false;
+            }
+            let insideParen = false;
+            let hasDigitInside = false;
+            for (const ch of value) {
+                if (ch === '(') {
+                    if (insideParen) return false;
+                    insideParen = true;
+                    hasDigitInside = false;
+                } else if (ch === ')') {
+                    if (!insideParen || !hasDigitInside) return false;
+                    insideParen = false;
+                } else if (insideParen && ch >= '0' && ch <= '9') {
+                    hasDigitInside = true;
+                }
+            }
+            return !insideParen;
         }
 
         $form.on('submit', async function (e) {
@@ -63,20 +95,35 @@
             function checkField(condition, $field, errorMsg) {
                 if (condition) {
                     $field.addClass('is-invalid');
+                    const $feedback = $field.siblings('.invalid-feedback').first();
+                    if ($feedback.length && errorMsg) {
+                        $feedback.text(errorMsg);
+                    }
                     if (!hasErrors) {
                         hasErrors = true;
                         firstInvalid = $field;
-                        // showError(errorMsg);
                     }
                 }
             }
 
-            // Inline validations matching Kentico 13 prompts
-            checkField(!firstName, $('#payment-firstname'), 'Please enter first name.');
-            checkField(!lastName, $('#payment-lastname'), 'Please enter last name.');
+            // Inline validations matching all other site forms
+            if (!firstName) {
+                checkField(true, $('#payment-firstname'), 'Please enter first name.');
+            } else if (firstName.length > 100 || !nameRegex.test(firstName) || /http/i.test(firstName)) {
+                checkField(true, $('#payment-firstname'), 'First name can contain only letters, spaces, apostrophes and hyphens.');
+            }
+
+            if (!lastName) {
+                checkField(true, $('#payment-lastname'), 'Please enter last name.');
+            } else if (lastName.length > 100 || !nameRegex.test(lastName) || /http/i.test(lastName)) {
+                checkField(true, $('#payment-lastname'), 'Last name can contain only letters, spaces, apostrophes and hyphens.');
+            } else if (firstName && firstName.toLowerCase() === lastName.toLowerCase()) {
+                checkField(true, $('#payment-lastname'), 'First and last name cannot be the same.');
+            }
+
             checkField(!email || !validateEmail(email), $('#payment-email'), 'Please enter a valid email address.');
-            checkField(!invoiceRef, $('#payment-invoiceref'), 'Please enter your Invoice Booking Reference (e.g. ETG123456).');
-            checkField(!phone, $('#payment-phone'), 'Please enter contact number. (e.g.+33148643543).');
+            checkField(!invoiceRef || invoiceRef.length > 100 || dangerousQueryRegex.test(invoiceRef), $('#payment-invoiceref'), 'Please enter a valid Invoice Booking Reference (e.g. ETG123456).');
+            checkField(!phone || !isValidPhone(phone), $('#payment-phone'), 'Please enter a valid phone number.');
             checkField(isNaN(amount) || amount <= 0, $('#payment-amount'), 'Please enter a valid payment amount greater than $0.00.');
             checkField(!acceptTerms, $('#payment-accept-terms'), 'Please agree to the Terms & Conditions and Payment Conditions to proceed.');
 

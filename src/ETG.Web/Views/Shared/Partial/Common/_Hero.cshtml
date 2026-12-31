@@ -87,7 +87,7 @@
                         <picture>
                             <!-- Mobile: Taller crop (ar=4:5) -->
                             <source media="(max-width: 767px)"
-                                    srcset="@slide.ImageUrl.ImgixSrcset(400, 500, null)" />
+                                    srcset="@slide.ImageUrl.ImgixSrcset(480, 360, null)" />
                             <!-- Desktop: Original crop (capped at 1x to avoid 3840px excessive download - B6-003) -->
                             <img src="@slide.ImageUrl.Imgixify(1920, 600)"
                                  srcset="@slide.ImageUrl.ImgixSrcset(1920, 600, new[] { 1 })"
@@ -95,7 +95,7 @@
                                  height="600"
                                  alt="@slide.AltText"
                                  class="position-absolute w-100 h-100 object-fit-cover"
-                                 style="top: 0; left: 0; z-index: 0; aspect-ratio: 1920 / 600;"
+                                 style="top: 0; left: 0; z-index: 0; aspect-ratio: 1920 / 600; filter: brightness(@(Model.HeroOverlayBrightness)%);"
                                  loading="@(sIdx == 0 ? "eager" : "lazy")"
                                  fetchpriority="@(sIdx == 0 ? "high" : "auto")"
                                  decoding="async" />
@@ -116,7 +116,7 @@
         <picture>
             <!-- Mobile: Taller crop (ar=4:5) -->
             <source media="(max-width: 767px)"
-                    srcset="@singleSlide.ImageUrl.ImgixSrcset(400, 500, null)" />
+                    srcset="@singleSlide.ImageUrl.ImgixSrcset(480, 360, null)" />
             <!-- Desktop: Original crop (capped at 1x to avoid 3840px excessive download - B6-003) -->
             <img src="@singleSlide.ImageUrl.Imgixify(1920, 600)"
                  srcset="@singleSlide.ImageUrl.ImgixSrcset(1920, 600, new[] { 1 })"
@@ -124,7 +124,7 @@
                  height="600"
                  alt="@singleSlide.AltText"
                  class="position-absolute w-100 h-100 object-fit-cover"
-                 style="top: 0; left: 0; z-index: 0;"
+                 style="top: 0; left: 0; z-index: 0; filter: brightness(@(Model.HeroOverlayBrightness)%);"
                  loading="eager"
                  fetchpriority="high"
                  decoding="async" />
@@ -135,8 +135,6 @@
         </picture>
     }
 
-    <div class="position-absolute w-100 h-100" style="top: 0; left: 0; background: linear-gradient(0deg, rgba(0, 0, 0, 0.70) 0%, rgba(0, 0, 0, 0.35) 50%, rgba(0, 0, 0, 0.20) 100%); z-index: 1;"></div>
-
     @if (!string.IsNullOrWhiteSpace(Model.HeroForegroundImageUrl))
     {
         <img src="@Model.HeroForegroundImageUrl.Imgixify(0, 0, false, false)"
@@ -146,7 +144,7 @@
              aria-hidden="true" />
     }
 
-    <div class="container position-relative text-center text-white" style="z-index: 2; padding: 30px 20px;">
+    <div class="container position-relative text-center text-white py-1 py-md-3" style="z-index: 2; padding: 30px 20px;">
         @if (!string.IsNullOrWhiteSpace(Model.Heading))
         {
             @if (isRichText)
@@ -172,10 +170,10 @@
             </h1>
         }
 
-        @if (!string.IsNullOrWhiteSpace(Model.HeadingText))
+        @* @if (!string.IsNullOrWhiteSpace(Model.HeadingText))
         {
             <p class="lead mb-0 fs-5 mx-auto" style="max-width: 600px; text-shadow: 0 2px 8px rgba(0,0,0,0.2);">@Model.HeadingText</p>
-        }
+        } *@
 
         @* @if (!string.IsNullOrWhiteSpace(Model.HeroAccreditation))
         {
@@ -196,7 +194,7 @@
     @if (isSlider && shareLinks is not null)
     {
         <a href="#" class="pkg-icon" id="heroShareTrigger" aria-haspopup="true" aria-expanded="false" aria-controls="heroSharePanel">
-            <img src="https://preview.dotstark.com/images/icons_share.svg" alt="Share">
+            <img src="~/images/icons_share.svg" alt="Share">
         </a>
 
         <div class="share-panel" id="heroSharePanel" role="menu" aria-hidden="true">

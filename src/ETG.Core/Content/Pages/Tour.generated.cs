@@ -111,6 +111,11 @@ namespace ETG.Core.Content
 		/// <summary>
 		/// TourDepartsFromInAustralia.
 		/// </summary>
+		public string TourMapImageAltTag { get; set; }
+
+		/// <summary>
+		/// TourDepartsFromInAustralia.
+		/// </summary>
 		public string TourDepartsFromInAustralia { get; set; }
 
 
@@ -226,6 +231,12 @@ namespace ETG.Core.Content
 		/// TourRelatedTourCodes.
 		/// </summary>
 		public IEnumerable<WebPageRelatedItem> TourRelatedTourCodes { get; set; }
+
+
+        /// <summary>
+        /// TourRelatedTourTitle.
+        /// </summary>
+        public string TourRelatedTourTitle { get; set; }
 
 
 		/// <summary>
@@ -463,5 +474,10 @@ namespace ETG.Core.Content
         /// MetaDataSchema__ExcludeFromSitemap.
         /// </summary>
         public bool MetaDataSchema__ExcludeFromSitemap { get; set; }
+
+        /// <summary>
+        /// MetaDataSchema__OGImage.
+        /// </summary>
+        public IEnumerable<IContentItemFieldsSource> MetaDataSchema__OGImage { get; set; }
     }
 }

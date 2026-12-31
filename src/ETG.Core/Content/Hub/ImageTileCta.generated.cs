@@ -51,6 +51,10 @@ namespace ETG.Core.Content
             /// </summary>
         public IEnumerable<IContentItemFieldsSource> Image { get; set; }
 
+        /// <summary>
+            /// ImageAltText.
+            /// </summary>
+        public string ImageAltText { get; set; }
 
         /// <summary>
             /// CtaUrl.

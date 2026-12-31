@@ -50,7 +50,7 @@
                             <tbody>
                                 <tr>
                                     <th class="bg-light text-muted w-40">Amount Paid</th>
-                                    <td class="fw-bold text-success fs-5">$@Model.Payment.PaymentAmountPaid.ToString("F2") AUD</td>
+                                    <td class="fw-bold text-success fs-5">$@Model.Payment.PaymentAmount.ToString("F2") AUD</td>
                                 </tr>
                                 <tr>
                                     <th class="bg-light text-muted">Invoice Booking Reference</th>
@@ -88,7 +88,7 @@
         </div>
     </div>
 </div>
-
+<vc:sticky-bar />
 <script>
 function printContent(){
     var restorepage = document.body.innerHTML;

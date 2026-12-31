@@ -1,4 +1,4 @@
-﻿using AngleSharp.Html.Parser;
+using AngleSharp.Html.Parser;
 using CMS.ContentEngine;
 using CSharpFunctionalExtensions;
 using ETG.Core.Components;
@@ -100,6 +100,12 @@ public class CTAPanelProperties : BaseWidgetProperties
     public IEnumerable<ContentItemReference> Images { get; set; } = [];
 
     [TextInputComponent(
+Label = "Image Alt Text",
+ExplanationText = "Enter alternative text for the background image.",
+Order = 12)]
+    public string ImageAltText { get; set; } = "";
+
+    [TextInputComponent(
         Label = "Heading",
         Order = 2)]
     public string Heading { get; set; } = "";
@@ -155,6 +161,13 @@ public class CTAPanelProperties : BaseWidgetProperties
         Order = 11)]
     [VisibleIfEqualTo(nameof(DisplayType), "DestinationCta")]
     public string Phone2Number { get; set; } = "";
+
+    [TextInputComponent(
+        Label = "Image Brightness",
+        ExplanationText = "For adjustment of Images Brightness Enter A value between 0-100",
+        Order = 13)]
+    public string Brightness { get; set; } = "100";
+
 }
 
 public class CTAPanelWidgetViewModel : BaseWidgetViewModel
@@ -164,7 +177,8 @@ public class CTAPanelWidgetViewModel : BaseWidgetViewModel
     public string DisplayType { get; }
 
     public ImageAssetViewModel? Image { get; }
-
+    public string ImageAltText { get; }
+    public string Brightness { get; }
     public string Heading { get; }
     public string HeadingPlainText { get; }
 
@@ -196,6 +210,9 @@ public class CTAPanelWidgetViewModel : BaseWidgetViewModel
             : props.DisplayType;
 
         Image = image;
+
+        ImageAltText = props.ImageAltText;
+        Brightness = string.IsNullOrWhiteSpace(props.Brightness) ? "100" : props.Brightness;
 
         // Preserve heading HTML for rendering.
         Heading = props.Heading ?? string.Empty;

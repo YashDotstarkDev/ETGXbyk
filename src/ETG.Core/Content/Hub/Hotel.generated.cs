@@ -49,6 +49,10 @@ namespace ETG
 		/// <summary>
 		/// HotelCaption.
 		/// </summary>
+		public string HotelImageAltText { get; set; }
+		/// <summary>
+		/// HotelCaption.
+		/// </summary>
 		public string HotelCaption { get; set; }
 
 
@@ -57,11 +61,15 @@ namespace ETG
 		/// </summary>
 		public IEnumerable<IContentItemFieldsSource> HotelImage2 { get; set; }
 
+        /// <summary>
+        /// HotelCaption.
+        /// </summary>
+        public string HotelImage2AltText { get; set; }
 
-		/// <summary>
-		/// HotelCaption2.
-		/// </summary>
-		public string HotelCaption2 { get; set; }
+        /// <summary>
+        /// HotelCaption2.
+        /// </summary>
+        public string HotelCaption2 { get; set; }
 
 
 		/// <summary>
@@ -69,11 +77,15 @@ namespace ETG
 		/// </summary>
 		public IEnumerable<IContentItemFieldsSource> HotelImage3 { get; set; }
 
+        /// <summary>
+        /// HotelCaption.
+        /// </summary>
+        public string HotelImage3AltText { get; set; }
 
-		/// <summary>
-		/// HotelCaption3.
-		/// </summary>
-		public string HotelCaption3 { get; set; }
+        /// <summary>
+        /// HotelCaption3.
+        /// </summary>
+        public string HotelCaption3 { get; set; }
 
 
 		/// <summary>
@@ -81,11 +93,15 @@ namespace ETG
 		/// </summary>
 		public IEnumerable<IContentItemFieldsSource> HotelImage4 { get; set; }
 
+        /// <summary>
+        /// HotelCaption.
+        /// </summary>
+        public string HotelImage4AltText { get; set; }
 
-		/// <summary>
-		/// HotelCaption4.
-		/// </summary>
-		public string HotelCaption4 { get; set; }
+        /// <summary>
+        /// HotelCaption4.
+        /// </summary>
+        public string HotelCaption4 { get; set; }
 
 
 		/// <summary>

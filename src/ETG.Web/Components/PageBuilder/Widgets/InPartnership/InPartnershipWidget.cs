@@ -110,6 +110,7 @@ public class InPartnershipWidgetProperties : BaseWidgetProperties
     [TextInputComponent(Label = "Heading", Order = 1)]
     public string Heading { get; set; } = string.Empty;
 
+    // Logo 1
     [ContentItemSelectorComponent(
         MediaFile.CONTENT_TYPE_NAME,
         Label = "Logo 1",
@@ -119,24 +120,47 @@ public class InPartnershipWidgetProperties : BaseWidgetProperties
         Order = 2)]
     public IEnumerable<ContentItemReference> Logo1Images { get; set; } = [];
 
+    [TextInputComponent(
+        Label = "Logo 1 Alt Text",
+        Order = 3)]
+    public string Logo1AltText { get; set; } = string.Empty;
+
+    // Logo 2
     [ContentItemSelectorComponent(
         MediaFile.CONTENT_TYPE_NAME,
         Label = "Logo 2",
         MaximumItems = 1,
         AllowContentItemCreation = true,
-        Order = 3)]
+        Order = 4)]
     public IEnumerable<ContentItemReference> Logo2Images { get; set; } = [];
 
+    [TextInputComponent(
+        Label = "Logo 2 Alt Text",
+        Order = 5)]
+    public string Logo2AltText { get; set; } = string.Empty;
+
+    // Logo 3
     [ContentItemSelectorComponent(
         MediaFile.CONTENT_TYPE_NAME,
         Label = "Logo 3",
         MaximumItems = 1,
         AllowContentItemCreation = true,
-        Order = 4)]
+        Order = 6)]
     public IEnumerable<ContentItemReference> Logo3Images { get; set; } = [];
 
-    [CheckBoxComponent(Label = "Large Logos", Order = 5)]
+    [TextInputComponent(
+        Label = "Logo 3 Alt Text",
+        Order = 7)]
+    public string Logo3AltText { get; set; } = string.Empty;
+
+    [CheckBoxComponent(Label = "Large Logos", Order = 8)]
     public bool LargeLogos { get; set; }
+
+    [TextInputComponent(
+        Label = "Image Brightness",
+        ExplanationText = "For adjustment of Images Brightness Enter A value between 0-100",
+        Order = 9)]
+    public string Brightness { get; set; } = "100";
 }
 
 public class InPartnershipWidgetViewModel : BaseWidgetViewModel
@@ -149,6 +173,11 @@ public class InPartnershipWidgetViewModel : BaseWidgetViewModel
     public ImageAssetViewModel? Logo3Image { get; }
     public bool LargeLogos { get; }
 
+    public string Logo1AltText { get; }
+    public string Logo2AltText { get; }
+    public string Logo3AltText { get; }
+    public string Brightness { get; }
+
     public InPartnershipWidgetViewModel(
         ImageAssetViewModel logo1Image,
         ImageAssetViewModel? logo2Image,
@@ -160,5 +189,9 @@ public class InPartnershipWidgetViewModel : BaseWidgetViewModel
         Logo2Image = logo2Image;
         Logo3Image = logo3Image;
         LargeLogos = props.LargeLogos;
+        Logo1AltText = props.Logo1AltText ?? string.Empty;
+        Logo2AltText = props.Logo2AltText ?? string.Empty;
+        Logo3AltText = props.Logo3AltText ?? string.Empty;
+        Brightness = string.IsNullOrWhiteSpace(props.Brightness) ? "100" : props.Brightness;
     }
 }

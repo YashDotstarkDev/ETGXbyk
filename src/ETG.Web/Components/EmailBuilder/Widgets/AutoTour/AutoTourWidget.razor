@@ -1,15 +1,21 @@
-﻿@namespace ETG.Web.Components.EmailBuilder.Widgets.AutoTour
+@namespace ETG.Web.Components.EmailBuilder.Widgets.AutoTour
+@using ETG.Web.Components.EmailBuilder
 @using Microsoft.AspNetCore.Components
 @using ETG.Web.Components.PageBuilder.Widgets.Products
 
 <!-- ===== Auto Tour Section START HERE ===== -->
 @if (Model.Tour is { } tour)
 {
-    <table align="center" width="100%" border="0"
-           cellspacing="0" cellpadding="0" bgcolor="#ffffff">
+    var pomBaseUrl = EmailContentRetrieval.SiteBaseUri?.ToString().TrimEnd('/') ?? "";
+    if (pomBaseUrl.Contains("localhost", StringComparison.OrdinalIgnoreCase))
+    {
+        pomBaseUrl = "https://xbyk.staging.entiretravel.com.au";
+    }
+    <table align="center" width="600" border="0"
+           cellspacing="0" cellpadding="0" bgcolor="#ffffff" style="width:100%; max-width:600px; margin:0 auto;">
         <tbody>
             <tr>
-                <td align="center" valign="top" style="padding:20px;">
+                <td align="center" valign="top" style="padding:15px;">
                     <table align="center" width="600" border="0"
                            cellspacing="0" cellpadding="0"
                            class="em_wrapper"
@@ -50,11 +56,11 @@
                                                         {
                                                             var imagePath = icon?.Label?.Trim().ToLowerInvariant() switch
                                                             {
-                                                                "flight" or "flights" => "/icons/flight.png",
+                                                                "flight" or "flights" => $"{pomBaseUrl}/getContentAsset/7ab355a7-eebe-48f8-a075-e8c9a0d22013/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/flight.png?language=en-AU",
                                                                 "accommodation" or "accomodation" or "accomocation"
-                                                                    => "/icons/Accomodation.png",
-                                                                "meal" or "meals" => "/icons/meals.png",
-                                                                "transfer" or "transfers" => "/icons/transfer.png",
+                                                                    => $"{pomBaseUrl}/getContentAsset/2f861d72-3c37-400a-b1e1-e18690629e50/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/Accomodation.png?language=en-AU",
+                                                                "meal" or "meals" => $"{pomBaseUrl}/getContentAsset/82001070-5bbb-4a05-8bb3-31bcaf4d74f8/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/meals.png?language=en-AU",
+                                                                "transfer" or "transfers" => $"{pomBaseUrl}/getContentAsset/8070d1e6-133c-4196-906f-42d016532448/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/transfer.png?language=en-AU",
                                                                 _ => null
                                                             };
 
@@ -123,7 +129,7 @@
                                            cellspacing="0" cellpadding="0">
                                         <tbody>
                                             <tr>
-                                                <td width="290" align="center" valign="top"
+                                                <td width="290" align="left" valign="top"
                                                     class="em_clear"
                                                     style="width:290px;">
                                                     @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
@@ -134,7 +140,7 @@
                                                             <img src="@(Model.ImageUrl.Imgixify(580, 300))"
                                                                  alt="@Model.ImageAlt"
                                                                  width="290" border="0"
-                                                                 style="display:block;width:100%;max-width:290px;height:auto;margin:0 auto; border-radius:12px 12px 12px 12px;" />
+                                                                 style="display:block;width:100%;max-width:290px;height:auto;margin-bottom:15px; border-radius:12px;" />
                                                         </a>
                                                     }
                                                 </td>
@@ -154,7 +160,7 @@
                                                             {
                                                                 <tr>
                                                                     <td align="left"
-                                                                        style="font-family:Arial,sans-serif;font-size:14px;line-height:23px;color:#333333;padding-bottom:24px;">
+                                                                        style="font-family:Arial,sans-serif;font-size:15px;line-height:23px;color:#333333;text-align:justify;padding-bottom:24px;">
                                                                         @tour.Description
                                                                     </td>
                                                                 </tr>
@@ -217,7 +223,7 @@
                                                                         <tbody>
                                                                             <tr>
                                                                                 <td align="center" bgcolor="#C85089"
-                                                                                    style="background-color:#C85089;border-radius:6px;">
+                                                                                    style="background-color:#C85089;border-radius:12px;">
                                                                                     <a href="@Model.EnquiryUrl" target="_blank"
                                                                                        style="display:inline-block;padding:10px 24px;font-family:Arial,sans-serif;font-size:13px;line-height:18px;font-weight:700;color:#ffffff;text-decoration:none;">
                                                                                         ENQUIRE

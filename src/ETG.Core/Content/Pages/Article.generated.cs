@@ -65,28 +65,28 @@ namespace ETG.Core.Content
 		public IEnumerable<Guid> ArticleAuthor { get; set; }
 
 
-        /// <summary>
-        /// ArticleCategories.
-        /// </summary>
-        public IEnumerable<Guid> ArticleCategories { get; set; }
+		/// <summary>
+		/// ArticleCategories.
+		/// </summary>
+		public IEnumerable<Guid> ArticleCategories { get; set; }
 
 
-        /// <summary>
-        /// ArticleDestinations.
-        /// </summary>
-        public IEnumerable<WebPageRelatedItem> ArticleDestinations { get; set; }
+		/// <summary>
+		/// ArticleDestinations.
+		/// </summary>
+		public IEnumerable<WebPageRelatedItem> ArticleDestinations { get; set; }
 
 
-        /// <summary>
-        /// ArticleExperiences.
-        /// </summary>
-        public IEnumerable<WebPageRelatedItem> ArticleExperiences { get; set; }
+		/// <summary>
+		/// ArticleExperiences.
+		/// </summary>
+		public IEnumerable<WebPageRelatedItem> ArticleExperiences { get; set; }
 
 
-        /// <summary>
-        /// ArticleTravelTypes.
-        /// </summary>
-        public IEnumerable<WebPageRelatedItem> ArticleTravelTypes { get; set; }
+		/// <summary>
+		/// ArticleTravelTypes.
+		/// </summary>
+		public IEnumerable<WebPageRelatedItem> ArticleTravelTypes { get; set; }
 
 
 		/// <summary>
@@ -96,15 +96,39 @@ namespace ETG.Core.Content
 
 
 		/// <summary>
+		/// RelatedBlogHeading.
+		/// </summary>
+		public string RelatedBlogHeading { get; set; }
+
+
+		/// <summary>
+		/// RelatedBlogDescription.
+		/// </summary>
+		public string RelatedBlogDescription { get; set; }
+
+
+		/// <summary>
+		/// RelatedPackagesHeading.
+		/// </summary>
+		public string RelatedPackagesHeading { get; set; }
+
+
+		/// <summary>
+		/// ArticleJsonSchema.
+		/// </summary>
+		public string ArticleJsonSchema { get; set; }
+
+
+		/// <summary>
 		/// DocumentName.
 		/// </summary>
 		public string DocumentName { get; set; }
 
 
 		/// <summary>
-		/// SelectImageTileCtaFolder.
+		/// SelectedImageTileCtaFolders.
 		/// </summary>
-		public IEnumerable<ImageTileCtaFolder> SelectImageTileCtaFolder { get; set; }
+		public IEnumerable<ImageTileCtaFolder> SelectedImageTileCtaFolders { get; set; }
 
 
 		/// <summary>
@@ -129,5 +153,16 @@ namespace ETG.Core.Content
 		/// MetaDataSchema__ExcludeFromSitemap.
 		/// </summary>
 		public bool MetaDataSchema__ExcludeFromSitemap { get; set; }
+
+		/// <summary>
+		/// MetaDataSchema__OGImage.
+		/// </summary>
+		public IEnumerable<IContentItemFieldsSource> MetaDataSchema__OGImage { get; set; }
+
+
+		/// <summary>
+		/// HeroOverlayBrightness.
+		/// </summary>
+		public string HeroOverlayBrightness { get; set; }
 	}
 }

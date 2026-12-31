@@ -23,6 +23,12 @@ public class NavigationViewComponent(IMediator mediator, IWebsiteLayoutAccessor?
                     model = model.WithLayout(layout ?? new WebsiteLayoutContentViewModel());
                 }
 
+                if (HttpContext?.Items[NavigationViewModel.EnquireUrlHttpContextKey] is string enquireUrl
+                    && !string.IsNullOrWhiteSpace(enquireUrl))
+                {
+                    model.EnquireUrl = enquireUrl;
+                }
+
                 return View("~/Components/ViewComponents/MainNavigation/Navigation.cshtml", model);
             }
 

@@ -10,6 +10,7 @@ using ETG.Core.Content;
 using ETG.Core.Models;
 using ETG.Core.Models.GoogleReviews;
 using ETG.Core.Models.Tour;
+using ETG.Web.Components.ViewComponents.MainNavigation;
 using ETG.Web.Features.Destinations.Operations;
 using ETG.Web.Infrastructure;
 using ETG.Web.Rendering;
@@ -201,6 +202,7 @@ public sealed class DestinationPostPageTemplateController : Controller
                 CTAUrl = string.IsNullOrWhiteSpace(destinationAlias)
                     ? string.Empty
                     : $"{pathBase}/enquire?destination={destinationAlias}",
+                CTAImageAltText = destination.DestinationHeroImageAltTag ?? string.Empty,
 
                 CTABackgroundImage = destination.DestinationHeroImage?
                     .OfType<MediaFile>()
@@ -263,6 +265,7 @@ public sealed class DestinationPostPageTemplateController : Controller
                     HeroImageAccreditation = destination.DestinationHeroImageAltTag ?? string.Empty,
                     HeroForegroundImageUrl = foregroundImage?.LegacyMediaFileAsset?.Url,
                     DisableOverlay = destination.DestinationHeroDisableOverlay,
+                    HeroOverlayBrightness = string.IsNullOrWhiteSpace(destination.HeroOverlayBrightness) ? "50" : destination.HeroOverlayBrightness,
                     HeroCtaBtnText = !string.IsNullOrWhiteSpace(destination.HeroCtaBtnText)
                         ? destination.HeroCtaBtnText
                         : destination.CtaButtonText,
@@ -384,6 +387,11 @@ public sealed class DestinationPostPageTemplateController : Controller
             metaService.SetMeta(
                 metaFields,
                 heroImg?.LegacyMediaFileAsset?.Url);
+        }
+
+        if (!string.IsNullOrWhiteSpace(viewModel.CTA?.CTAUrl))
+        {
+            HttpContext.Items[NavigationViewModel.EnquireUrlHttpContextKey] = viewModel.CTA.CTAUrl;
         }
 
         return View(

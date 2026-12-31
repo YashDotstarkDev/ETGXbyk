@@ -52,7 +52,8 @@
                         width="800"
                         loading="lazy"
                         alt="@Model.Image.LegacyMediaFileTitle"
-                        sizes="@sizesAttribute">
+                        sizes="@sizesAttribute"
+                        style="filter:brightness(@(Model.Brightness)%);">
                 </picture>
             </a>
         }
@@ -60,7 +61,7 @@
         {
             <picture>
                 <img class="img-fluid @themeClasses" src="@Model.Image.Imgixify(width: 800)" alt="@Model.Image.LegacyMediaFileTitle"
-                    sizes="@sizesAttribute">
+                    sizes="@sizesAttribute" style="filter:brightness(@(Model.Brightness)%);">
             </picture>
         }
         @if (Model.ShowDescriptionAsCaption)

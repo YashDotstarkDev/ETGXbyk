@@ -138,6 +138,12 @@ public class ImageWithContentWidgetProperties : BaseWidgetProperties
         Label = "Show CTA",
         Order = 11)]
     public bool ShowCta { get; set; } = false;
+
+    [TextInputComponent(
+        Label = "Image Brightness",
+        ExplanationText = "For adjustment of Images Brightness Enter A value between 0-100",
+        Order = 12)]
+    public string Brightness { get; set; } = "100";
 }
 
 public class ImageWithContentWidgetViewModel : BaseWidgetViewModel
@@ -154,6 +160,7 @@ public class ImageWithContentWidgetViewModel : BaseWidgetViewModel
     public ImageWithContentMarginSizes TopMargin { get; }
     public ImageWithContentMarginSizes BottomMargin { get; }
     public bool ShowCta { get; }
+    public string Brightness { get; }
 
     public ImageWithContentWidgetViewModel(ImageAssetViewModel image, ImageWithContentWidgetProperties props)
     {
@@ -167,6 +174,7 @@ public class ImageWithContentWidgetViewModel : BaseWidgetViewModel
         TopMargin = props.TopMarginParsed;
         BottomMargin = props.BottomMarginParsed;
         ShowCta = props.ShowCta;
+        Brightness = string.IsNullOrWhiteSpace(props.Brightness) ? "100" : props.Brightness;
     }
 }
 

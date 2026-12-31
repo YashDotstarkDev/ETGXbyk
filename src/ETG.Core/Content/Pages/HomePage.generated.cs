@@ -258,9 +258,14 @@ namespace ETG.Core.Content
 		public string MetaDataSchema__PageKeywords { get; set; }
 
 
+		/// <summary>
+		/// MetaDataSchema__ExcludeFromSitemap.
+		/// </summary>
+		public bool MetaDataSchema__ExcludeFromSitemap { get; set; }
+
         /// <summary>
-        /// MetaDataSchema__ExcludeFromSitemap.
+        /// MetaDataSchema__OGImage.
         /// </summary>
-        public bool MetaDataSchema__ExcludeFromSitemap { get; set; }
+        public IEnumerable<IContentItemFieldsSource> MetaDataSchema__OGImage { get; set; }
     }
 }

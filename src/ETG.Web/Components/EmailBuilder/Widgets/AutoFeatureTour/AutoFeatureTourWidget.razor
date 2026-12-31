@@ -1,10 +1,16 @@
-﻿@namespace ETG.Web.Components.EmailBuilder.Widgets.AutoFeatureTour
+@namespace ETG.Web.Components.EmailBuilder.Widgets.AutoFeatureTour
+@using ETG.Web.Components.EmailBuilder
 @using Microsoft.AspNetCore.Components
 @using ETG.Web.Components.PageBuilder.Widgets.Products
 
 <!-- ===== Auto Feature Tour Section START HERE ===== -->
 @if (Model.Tour is { } tour)
 {
+    var pomBaseUrl = EmailContentRetrieval.SiteBaseUri?.ToString().TrimEnd('/') ?? "";
+    if (pomBaseUrl.Contains("localhost", StringComparison.OrdinalIgnoreCase))
+    {
+        pomBaseUrl = "https://xbyk.staging.entiretravel.com.au";
+    }
     <table align="center" width="100%" border="0"
            cellspacing="0" cellpadding="0"
            bgcolor="#333333"
@@ -12,11 +18,11 @@
         <tbody>
             <tr>
                 <td align="center" valign="top"
-                    style="padding:35px 24px;">
+                    style="padding:50px 15px;">
                     <table align="center" width="540" border="0"
                            cellspacing="0" cellpadding="0"
                            class="em_wrapper"
-                           style="width:540px;max-width:540px;margin:0 auto;">
+                           style="width:100%;max-width:600px;margin:0 auto;">
                         <tbody>                            
 
                             <!-- Selected tour image -->
@@ -31,7 +37,7 @@
                                             <img src="@(Model.ImageUrl.Imgixify(540, 405))"
                                                  alt="@Model.ImageAlt"
                                                  width="540" border="0"
-                                                 style="display:block;width:100%;max-width:540px;height:auto;margin:0 auto; border-radius:12px 12px 0 0;" />
+                                                 style="display:block;width:100%;height:auto;margin:0 auto; border-top-left-radius:12px;border-top-right-radius:12px;border-bottom-right-radius:0;border-bottom-left-radius:0;" />
                                         </a>
                                     </td>
                                 </tr>
@@ -41,7 +47,7 @@
                             {
                                 <tr>
                                     <td align="left"
-                                        style="font-family:Plus Jakarta Sans,sans-serif;font-size:18px;line-height:24px;font-weight:bold;color:#C85089;text-transform:uppercase;padding-bottom:12px;">
+                                        style="font-family:Plus Jakarta Sans,sans-serif;font-size:18px;line-height:24px;font-weight:bold;color:#C85089;text-transform:uppercase;padding-bottom:12px;padding-top:32px;">
                                         <strong>@Model.heading</strong>
                                     </td>
                                 </tr>
@@ -184,10 +190,10 @@
 {
    var imagePath = icon?.Label?.Trim().ToLowerInvariant() switch
 {
-    "flight" or "flights" => "/icons/flight.png",
-    "accommodation" or "accomodation" or "accomocation" => "/icons/Accomodation.png",
-    "meal" or "meals" => "/icons/meals.png",
-    "transfer" or "transfers" => "/icons/transfer.png",
+    "flight" or "flights" => $"{pomBaseUrl}/getContentAsset/7ab355a7-eebe-48f8-a075-e8c9a0d22013/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/flight.png?language=en-AU",
+    "accommodation" or "accomodation" or "accomocation" => $"{pomBaseUrl}/getContentAsset/2f861d72-3c37-400a-b1e1-e18690629e50/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/Accomodation.png?language=en-AU",
+    "meal" or "meals" => $"{pomBaseUrl}/getContentAsset/82001070-5bbb-4a05-8bb3-31bcaf4d74f8/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/meals.png?language=en-AU",
+    "transfer" or "transfers" => $"{pomBaseUrl}/getContentAsset/8070d1e6-133c-4196-906f-42d016532448/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/transfer.png?language=en-AU",
     _ => null
 };
 
@@ -250,7 +256,7 @@
                                             <tbody>
                                                 <tr>
                                                     <td align="center" bgcolor="#C85089"
-                                                        style="background-color:#C85089;border-radius:6px;">
+                                                        style="background-color:#C85089;border-radius:12px;">
                                                         <a href="@Model.EnquiryUrl" target="_blank"
                                                            style="display:inline-block;padding:10px 24px;font-family:Arial,sans-serif;font-size:13px;line-height:18px;font-weight:700;color:#ffffff;text-decoration:none;text-transform:uppercase;">
                                                             @Model.ctaCopy

@@ -14,17 +14,14 @@
     <div class="container">
 
         <!-- Section Heading + View All -->
-         <div class="d-flex justify-content-between align-items-end mb-4 title-div">
+        <div class="d-flex justify-content-between align-items-end mb-4 title-div">
 
             @if (!string.IsNullOrWhiteSpace(Model.Heading))
             {
                 <h2 id="packages-title-@Model.SectionId"
-                    class="section-title"
-                    style="text-transform: none;">
-                    @(System.Globalization.CultureInfo
-                        .GetCultureInfo("en-AU")
-                        .TextInfo
-                        .ToTitleCase(Model.Heading.ToLowerInvariant()))
+                    class="section-title no-titlecase"
+                    style="text-transform: none !important;">
+                    @Html.Raw(Model.Heading)
                 </h2>
             }
             @if (!Model.HideViewAllButton && !string.IsNullOrWhiteSpace(Model.ViewAllUrl))
@@ -47,12 +44,13 @@
 
                             @if (!string.IsNullOrWhiteSpace(tour.HeroImageUrl))
                             {
-                                <img loading="lazy" 
+                                <img loading="lazy"
                                      src="@tour.HeroImageUrl.Imgixify(400, 300)"
                                      srcset="@tour.HeroImageUrl.ImgixSrcset(400, 300, null)"
                                      width="400"
                                      height="300"
-                                     alt="@tour.Name" />
+                                     alt="@tour.Name"
+                                     style="filter:brightness(@(Model.Brightness)%);" />
                             }
 
                             @if (!string.IsNullOrWhiteSpace(tour.Badge))
@@ -75,17 +73,17 @@
                                 @if (!string.IsNullOrWhiteSpace(tour.DaysFromLabel) || !string.IsNullOrWhiteSpace(tour.OriginalPrice))
                                 {
                                     <div class="original-price-wrap">
-                                    <div class="original-price text-uppercase">                                        
-                                        @tour.DaysFromLabel
+                                        <div class="original-price text-uppercase">
+                                            @tour.DaysFromLabel
                                             @if (!string.IsNullOrWhiteSpace(tour.CurrentPrice))
                                             {
-                                              <span>FROM </span>                                                
+                                                <span>FROM </span>
                                             }
-                                        @if (!string.IsNullOrWhiteSpace(tour.OriginalPrice))
-                                        {
-                                         <del>@tour.OriginalPrice</del>
-                                        }                                       
-                                    </div>
+                                            @if (!string.IsNullOrWhiteSpace(tour.OriginalPrice))
+                                            {
+                                                <del>@tour.OriginalPrice</del>
+                                            }
+                                        </div>
                                         @if (decimal.TryParse(tour.OriginalPrice, out var originalPrice) && decimal.TryParse(tour.CurrentPrice, out var currentPrice))
                                         {
                                             var save = originalPrice - currentPrice;
@@ -116,7 +114,7 @@
 
                                     @if (!string.IsNullOrWhiteSpace(tour.PriceTypeLabel) && !string.IsNullOrWhiteSpace(tour.CurrentPrice))
                                     {
-                                        @Html.Raw(tour.PriceTypeLabel.Replace(","," <span class=\"pink-v-line\"></span> "))
+                                        @Html.Raw(tour.PriceTypeLabel.Replace(",", " <span class=\"pink-v-line\"></span> "))
                                     }
 
                                 </div>

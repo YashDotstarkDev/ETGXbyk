@@ -43,6 +43,7 @@ public class TourIndexingStrategy(
     public const string FIELD_TOUR_CODE = "TourCode";
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, string> GuidNameCache = new();
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, string> ExperienceNameCache = new();
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, string> ChannelNameCache = new();
 
     private static readonly ContentQueryExecutionOptions BackgroundQueryOptions =
@@ -213,10 +214,34 @@ public class TourIndexingStrategy(
         }
 
         // 2. Fallback: Depth 4 SelectedImageFolders (Tour -> ImageFolder -> Image -> MediaFile -> Asset)
+        bool usedHeroImage = !string.IsNullOrWhiteSpace(imageUrl);
         ETG.Image? firstImage = null;
-        if (string.IsNullOrWhiteSpace(imageUrl))
+        if (!usedHeroImage)
         {
-            firstImage = tour.SelectedImageFolders?
+            // Main query uses WithLinkedItems(1) for performance; load deeper linked items only when TourHeroImage is missing.
+            var fallbackTour = tour;
+            try
+            {
+                var fallbackQuery = new ContentItemQueryBuilder()
+                    .ForContentType("ETG.Tour", cfg =>
+                    {
+                        if (!string.IsNullOrEmpty(channelName))
+                        {
+                            cfg.ForWebsite(channelName);
+                        }
+                        cfg.Where(w => w.WhereEquals("ContentItemID", contentItemId))
+                           .WithLinkedItems(4)
+                           .TopN(1);
+                    });
+                var fallbackResults = await queryExecutor.GetMappedWebPageResult<ETG.Core.Content.Tour>(fallbackQuery, BackgroundQueryOptions);
+                fallbackTour = fallbackResults.FirstOrDefault() ?? tour;
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "TourIndex: Fallback SelectedImageFolders query failed for ContentItemID {ContentItemId}.", contentItemId);
+            }
+
+            firstImage = fallbackTour.SelectedImageFolders?
                 .Where(f => f?.SelectedImages != null)
                 .SelectMany(f => f.SelectedImages)
                 .OfType<ETG.Image>()
@@ -244,12 +269,10 @@ public class TourIndexingStrategy(
             }
         }
 
-        // 3. Alt Tag: TourHeroImageAltTag, with fallback to firstImage?.ImageAltText or TourName
-        string imageAlt = !string.IsNullOrWhiteSpace(tour.TourHeroImageAltTag)
-            ? tour.TourHeroImageAltTag.Trim()
-            : (!string.IsNullOrWhiteSpace(firstImage?.ImageAltText)
-                ? firstImage.ImageAltText.Trim()
-                : (tour.TourName ?? ""));
+        // 3. Alt Tag: TourHeroImageAltTag when using TourHeroImage or no image; firstImage.ImageAltText when using SelectedImageFolders; fallback to TourName
+        string imageAlt = usedHeroImage || firstImage == null
+            ? (!string.IsNullOrWhiteSpace(tour.TourHeroImageAltTag) ? tour.TourHeroImageAltTag.Trim() : (tour.TourName ?? ""))
+            : (!string.IsNullOrWhiteSpace(firstImage.ImageAltText) ? firstImage.ImageAltText.Trim() : (tour.TourName ?? ""));
 
         // 1. FIX: Destinations now mapped from TourPrimaryCountry, not TourSubCountries
         var destinationIds = tour.TourPrimaryCountry?.Select(x => x.WebPageGuid).ToList() ?? new List<Guid>();
@@ -261,7 +284,7 @@ public class TourIndexingStrategy(
 
         // 2. TourExperiences remains IEnumerable<WebPageRelatedItem>
         var experienceIds = tour.TourExperiences?.Select(x => x.WebPageGuid).ToList() ?? new List<Guid>();
-        var experienceNames = OmniResolveGuids(experienceIds);
+        var experienceNames = await ResolveExperienceNamesAsync(experienceIds, channelName);
 
         // 3. FIX: TourTypes is now IEnumerable<string>, plus TourCruiseType
         var travelStyleIds = new List<Guid>();
@@ -895,6 +918,74 @@ WHERE cd.ContentItemCommonDataIsLatest = 1
         foreach (var remaining in uncachedGuids)
         {
             GuidNameCache.TryAdd(remaining, string.Empty);
+        }
+
+        return names.Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().ToList();
+    }
+
+    private async Task<List<string>> ResolveExperienceNamesAsync(List<Guid> guids, string? channelName)
+    {
+        if (guids == null || !guids.Any()) return new List<string>();
+
+        var names = new List<string>();
+        var uncachedGuids = new List<Guid>();
+
+        foreach (var guid in guids.Where(g => g != Guid.Empty).Distinct())
+        {
+            if (ExperienceNameCache.TryGetValue(guid, out var cachedName))
+            {
+                if (!string.IsNullOrWhiteSpace(cachedName))
+                {
+                    names.Add(cachedName);
+                }
+            }
+            else
+            {
+                uncachedGuids.Add(guid);
+            }
+        }
+
+        if (uncachedGuids.Any())
+        {
+            try
+            {
+                var expQuery = new ContentItemQueryBuilder()
+                    .ForContentType(ETG.Core.Content.Experience.CONTENT_TYPE_NAME, cfg =>
+                    {
+                        if (!string.IsNullOrEmpty(channelName))
+                        {
+                            cfg.ForWebsite(channelName);
+                        }
+                        cfg.Where(w => w.WhereIn("WebPageItemGUID", uncachedGuids.ToArray()));
+                    });
+
+                var experiences = await queryExecutor.GetMappedWebPageResult<ETG.Core.Content.Experience>(expQuery, BackgroundQueryOptions);
+                foreach (var exp in experiences)
+                {
+                    var guid = exp.SystemFields.WebPageItemGUID;
+                    var displayName = !string.IsNullOrWhiteSpace(exp.ExperienceName)
+                        ? exp.ExperienceName.Trim()
+                        : (!string.IsNullOrWhiteSpace(exp.DocumentName) ? exp.DocumentName.Trim() : string.Empty);
+
+                    displayName = Regex.Replace(displayName, @"-[a-z0-9]{8}$", "", RegexOptions.IgnoreCase).Trim();
+
+                    if (guid != Guid.Empty && !string.IsNullOrWhiteSpace(displayName))
+                    {
+                        ExperienceNameCache[guid] = displayName;
+                        names.Add(displayName);
+                        uncachedGuids.Remove(guid);
+                    }
+                }
+            }
+            catch { }
+
+            if (uncachedGuids.Any())
+            {
+                var fallbackNames = OmniResolveGuids(uncachedGuids)
+                    .Select(name => Regex.Replace(name, @"-[a-z0-9]{8}$", "", RegexOptions.IgnoreCase).Trim())
+                    .Where(name => !string.IsNullOrWhiteSpace(name));
+                names.AddRange(fallbackNames);
+            }
         }
 
         return names.Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().ToList();

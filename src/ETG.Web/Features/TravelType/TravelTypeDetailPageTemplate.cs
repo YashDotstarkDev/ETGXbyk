@@ -104,6 +104,7 @@ public class TravelTypeDetailPageTemplateController(
         var contactUs = new ContactUsViewModel
         {
             CTAUrl = $"{Request.PathBase}/enquire",
+            CTAImageAltText = page.TravelTypeDetailHeroImageAltTag ?? string.Empty,
             CTABackgroundImage = heroImage?.LegacyMediaFileAsset?.Url ?? string.Empty
         };
 
@@ -124,6 +125,7 @@ public class TravelTypeDetailPageTemplateController(
                 HeroCtaBtnUrl = page.HeroCtaBtnUrl,
                 HeroIconSvg = heroIcon,
                 DisableOverlay = true,
+                HeroOverlayBrightness = string.IsNullOrWhiteSpace(page.HeroOverlayBrightness) ? "50" : page.HeroOverlayBrightness,
                 GalleryImages = galleryImages
             },
 

@@ -120,6 +120,12 @@ namespace ETG.Core.Content
 
 
 		/// <summary>
+		/// CampaignTitle.
+		/// </summary>
+		public string CampaignTitle { get; set; }
+
+
+		/// <summary>
 		/// ContainerHeroContactUsCtaPath.
 		/// </summary>
 		public IEnumerable<IContentItemFieldsSource> ContainerHeroContactUsCtaPath { get; set; }
@@ -202,6 +208,11 @@ namespace ETG.Core.Content
         /// </summary>
         public bool MetaDataSchema__ExcludeFromSitemap { get; set; }
 
+        /// <summary>
+        /// MetaDataSchema__OGImage.
+        /// </summary>
+        public IEnumerable<IContentItemFieldsSource> MetaDataSchema__OGImage { get; set; }
+
 
         /// <summary>
         /// DisplaySticky.
@@ -237,5 +248,11 @@ namespace ETG.Core.Content
         /// EndOfCampaign.
         /// </summary>
         public DateTime EndOfCampaign { get; set; }
+
+
+        /// <summary>
+        /// HeroOverlayBrightness.
+        /// </summary>
+        public string HeroOverlayBrightness { get; set; }
     }
 }

@@ -13,6 +13,7 @@ using System;
 using System.Collections.Generic;
 using CMS.ContentEngine;
 using CMS.Websites;
+using ETG.Core.Content;
 
 namespace ETG
 {
@@ -20,7 +21,7 @@ namespace ETG
 	/// Represents a page of type <see cref="CareerRole"/>.
 	/// </summary>
 	[RegisterContentTypeMapping(CONTENT_TYPE_NAME)]
-	public partial class CareerRole : IWebPageFieldsSource
+	public partial class CareerRole : IWebPageFieldsSource, IMetaDataSchema
 	{
 		/// <summary>
 		/// Code name of the content type.
@@ -87,5 +88,34 @@ namespace ETG
 		/// DocumentName.
 		/// </summary>
 		public string DocumentName { get; set; }
+
+
+		/// <summary>
+		/// MetaDataSchema__PageTitle.
+		/// </summary>
+		public string MetaDataSchema__PageTitle { get; set; }
+
+
+		/// <summary>
+		/// MetaDataSchema__PageDescription.
+		/// </summary>
+		public string MetaDataSchema__PageDescription { get; set; }
+
+
+		/// <summary>
+		/// MetaDataSchema__PageKeywords.
+		/// </summary>
+		public string MetaDataSchema__PageKeywords { get; set; }
+
+
+		/// <summary>
+		/// MetaDataSchema__ExcludeFromSitemap.
+		/// </summary>
+		public bool MetaDataSchema__ExcludeFromSitemap { get; set; }
+
+		/// <summary>
+		/// MetaDataSchema__OGImage.
+		/// </summary>
+		public IEnumerable<IContentItemFieldsSource> MetaDataSchema__OGImage { get; set; }
 	}
 }

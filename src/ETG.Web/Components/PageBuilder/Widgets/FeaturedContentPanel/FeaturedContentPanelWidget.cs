@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using CMS.ContentEngine;
 using CSharpFunctionalExtensions;
 using ETG.Core.Components;
@@ -81,29 +81,40 @@ public class FeaturedContentPanelProperties : BaseWidgetProperties
     public IEnumerable<ContentItemReference> Images { get; set; } = [];
 
     [TextInputComponent(
-        Label = "Heading",
+        Label = "Image Alt Text",
         Order = 2)]
+    public string ImageAltText { get; set; } = "";
+
+    [TextInputComponent(
+        Label = "Heading",
+        Order = 3)]
     public string Heading { get; set; } = "";
 
     [TextAreaComponent(
         Label = "Text Content",
-        Order = 3)]
+        Order = 4)]
     public string TextContent { get; set; } = "";
 
     [TextInputComponent(
         Label = "CTA Label",
-        Order = 4)]
+        Order = 5)]
     public string CTALabel { get; set; } = "";
 
     [TextInputComponent(
         Label = "ImageCaption",
-        Order = 5)]
+        Order = 6)]
     public string ImageCaption { get; set; } = "";
 
     [TextInputComponent(
         Label = "Path",
-        Order = 6)]
+        Order = 7)]
     public string Path { get; set; } = "";
+
+    [TextInputComponent(
+        Label = "Image Brightness",
+        ExplanationText = "For adjustment of Images Brightness Enter A value between 0-100",
+        Order = 8)]
+    public string Brightness { get; set; } = "100";
 }
 
 public class FeaturedContentPanelWidgetViewModel : BaseWidgetViewModel
@@ -111,19 +122,23 @@ public class FeaturedContentPanelWidgetViewModel : BaseWidgetViewModel
     protected override string WidgetName { get; } = FeaturedContentPanelWidget.NAME;
 
     public ImageAssetViewModel Image { get; }
+    public string ImageAltText { get; }
     public string Heading { get; }
     public string TextContent { get; }
     public string CTALabel { get; }
     public string ImageCaption { get; }
     public string Path { get; }
+    public string Brightness { get; }
 
     public FeaturedContentPanelWidgetViewModel(ImageAssetViewModel image, FeaturedContentPanelProperties props)
     {
         Image = image;
+        ImageAltText = props.ImageAltText;
         Heading = props.Heading;
         TextContent = props.TextContent;
         CTALabel = props.CTALabel;
         ImageCaption = props.ImageCaption;
         Path = props.Path;
+        Brightness = string.IsNullOrWhiteSpace(props.Brightness) ? "100" : props.Brightness;
     }
 }

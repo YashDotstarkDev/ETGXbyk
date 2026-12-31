@@ -41,13 +41,11 @@
                 "<span class=\"text-pink\" style=\"font-family: 'Plus Jakarta Sans', sans-serif; font-size: 50px;\">$1</span>$2")
             : heading)
         : "";
-}
 
-@if (!string.IsNullOrWhiteSpace(pageModel.ContainerJsonSchema))
-{
-    <script type="application/ld+json">
-        @Html.Raw(pageModel.ContainerJsonSchema)
-    </script>
+    ETG.Web.JsonLd.JsonLdGraphHelper.SetPageMeta(
+        Context,
+        primaryImageUrl: pageModel.Page.HeroImage?.Imgixify() ?? pageModel.Hero?.HeroImageUrl?.Imgixify(),
+        pageType: "CollectionPage");
 }
 
 @section Styles
@@ -129,6 +127,25 @@
     </section>
     }
 
+    <editable-area area-identifier="IntroContent" />
+
+    @if (!string.IsNullOrWhiteSpace(pageModel.Page.HeadingText))
+    {
+        <section class="section-pad bg-lightgray"
+                 aria-labelledby="destination-landing-info-title">
+            <div class="container">
+                <div class="row">
+                    <div class="col-lg-10">
+                        <div class="text-muted"
+                             style="line-height:1.8;">
+                            @Html.Raw(pageModel.Page.HeadingText)
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    }
+
    
         <editable-area area-identifier="LandingBody" />
    
@@ -146,3 +163,5 @@
    
         <editable-area area-identifier="Bottom" />
     
+</div>
+<vc:sticky-bar />

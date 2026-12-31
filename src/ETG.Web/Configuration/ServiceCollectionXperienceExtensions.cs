@@ -1,3 +1,4 @@
+using CMS.ContentSynchronization;
 using CMS.EmailEngine;
 using Etg;
 using ETG;
@@ -114,5 +115,76 @@ public static class ServiceCollectionXperienceExtensions
             .Configure<PdfSettings>(
                 config.GetSection(PdfSettings.SectionName))
             .AddScoped<IPDFGenerator, PDFGenerator>()
-            .AddScoped<ITourPdfProvider, TourPdfProvider>();
+            .AddScoped<ITourPdfProvider, TourPdfProvider>()
+            .AddAppContentSync(config);
+
+    private static IServiceCollection AddAppContentSync(this IServiceCollection services, IConfiguration config)
+    {
+        var section = config.GetSection("ContentSync");
+        var role = section["Role"]?.Trim();
+
+        if (string.IsNullOrWhiteSpace(role))
+        {
+            return services;
+        }
+
+        var secret = section["Secret"];
+
+        if (role.Equals("Source", StringComparison.OrdinalIgnoreCase))
+        {
+            var validatedSecret = ValidateContentSyncSecret(secret);
+            var targetUrl = ValidateContentSyncTargetUrl(section["TargetUrl"]?.Trim());
+
+            services.Configure<ContentSynchronizationOptions>(options =>
+            {
+                options.Source.Enabled = true;
+                options.Source.Secret = validatedSecret;
+                options.Source.TargetUrl = targetUrl;
+            });
+
+            return services;
+        }
+
+        if (role.Equals("Target", StringComparison.OrdinalIgnoreCase))
+        {
+            var validatedSecret = ValidateContentSyncSecret(secret);
+
+            services.Configure<ContentSynchronizationOptions>(options =>
+            {
+                options.Target.Enabled = true;
+                options.Target.Secret = validatedSecret;
+            });
+
+            return services;
+        }
+
+        throw new InvalidOperationException(
+            $"Invalid ContentSync:Role '{role}'. Expected 'Source', 'Target', or empty.");
+    }
+
+    private static string ValidateContentSyncSecret(string? secret)
+    {
+        if (string.IsNullOrWhiteSpace(secret) || secret.Length < 32)
+        {
+            throw new InvalidOperationException(
+                "ContentSync:Secret must be at least 32 characters when ContentSync:Role is configured.");
+        }
+
+        return secret;
+    }
+
+    private static string ValidateContentSyncTargetUrl(string? targetUrl)
+    {
+        if (string.IsNullOrWhiteSpace(targetUrl) ||
+            !Uri.TryCreate(targetUrl, UriKind.Absolute, out var uri) ||
+            !uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) ||
+            !string.IsNullOrEmpty(uri.Query) ||
+            !string.IsNullOrEmpty(uri.Fragment))
+        {
+            throw new InvalidOperationException(
+                "ContentSync:TargetUrl must be an absolute HTTPS URL without a query string or fragment when ContentSync:Role is 'Source'.");
+        }
+
+        return targetUrl;
+    }
 }

@@ -119,6 +119,12 @@ public class ImageWidgetProperties : BaseWidgetProperties
         ExplanationText = "If true, the image will be linked to a full resolution version of the image.",
         Order = 8)]
     public bool LinkToFullsizeImage { get; set; } = true;
+
+    [TextInputComponent(
+        Label = "Image Brightness",
+        ExplanationText = "For adjustment of Images Brightness Enter A value between 0-100",
+        Order = 9)]
+    public string Brightness { get; set; } = "100";
 }
 
 public class ImageWidgetViewModel : BaseWidgetViewModel
@@ -131,6 +137,7 @@ public class ImageWidgetViewModel : BaseWidgetViewModel
     public ImageThemes Theme { get; }
     public ImageAlignments Alignment { get; }
     public ImageSizes Size { get; }
+    public string Brightness { get; }
 
     public ImageWidgetViewModel(ImageAssetViewModel image, ImageWidgetProperties props)
     {
@@ -140,6 +147,7 @@ public class ImageWidgetViewModel : BaseWidgetViewModel
         Theme = props.ThemeParsed;
         Alignment = props.AlignmentParsed;
         Size = props.SizeParsed;
+        Brightness = string.IsNullOrWhiteSpace(props.Brightness) ? "100" : props.Brightness;
     }
 }
 

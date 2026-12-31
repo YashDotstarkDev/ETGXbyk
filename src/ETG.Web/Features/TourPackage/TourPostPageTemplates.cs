@@ -8,6 +8,7 @@ using ETG.Core.Models;
 using ETG.Core.Models.GoogleReviews;
 using ETG.Core.Models.Tour;
 using ETG.Core.Modules;
+using ETG.Web.Components.ViewComponents.MainNavigation;
 using ETG.Web.Features.TourPackage;
 using ETG.Web.Infrastructure;
 using ETG.Web.Services.GoogleReviews;
@@ -375,7 +376,9 @@ IMediator mediator,
 
         var featureTours = new TourListingViewModel
         {
-            Heading = "SOMEWHERE ELSE TO CONSIDER",
+            Heading = !string.IsNullOrWhiteSpace(tour.TourRelatedTourTitle)
+                       ? tour.TourRelatedTourTitle
+                       : "SOMEWHERE ELSE TO CONSIDER",
             SectionId = "related-tours",
             Tours = mappedTours,
             ViewAllUrl = "/search",
@@ -404,7 +407,8 @@ IMediator mediator,
                 : string.Empty,
 
             CTABackgroundImage = ctaimage?.LegacyMediaFileAsset?.Url
-                                 ?? "/images/travel_destination.png"
+                                 ?? "/images/travel_destination.png",
+            CTAImageAltText = tour?.TourHeroImageAltTag ?? string.Empty
         };
         var FreedomOfChoiceDays = GetFreedomOfChoiceDays(tour);
         var TourUpgrades = await GetTourUpgradesAsync(tour);
@@ -437,6 +441,11 @@ IMediator mediator,
             metaService.SetMeta(
                 metaFields,
                 heroImage?.LegacyMediaFileAsset?.Url);
+        }
+
+        if (!string.IsNullOrWhiteSpace(ctaurl.CTAUrl))
+        {
+            HttpContext.Items[NavigationViewModel.EnquireUrlHttpContextKey] = $"{Request.PathBase}{ctaurl.CTAUrl}";
         }
 
         return View(

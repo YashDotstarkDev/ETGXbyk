@@ -1,4 +1,10 @@
-﻿<!DOCTYPE html>
+﻿@using ETG.Web.Infrastructure
+@using MediatR
+@inject IMediator Mediator
+@{
+    var settings = await Mediator.Send(new WebsiteSettingsQuery());
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -6,8 +12,10 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1" />
 
-    <meta name="robots"
-          content="noindex, nofollow" />
+    @if (!settings.GlobalContent.WebsiteGlobalContentEnableIndexing)
+    {
+        <meta name="robots" content="noindex, nofollow" />
+    }
 
     <title>@ViewData["Title"]</title>
 </head>

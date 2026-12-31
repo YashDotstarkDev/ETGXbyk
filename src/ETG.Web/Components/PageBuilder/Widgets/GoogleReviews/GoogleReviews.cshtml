@@ -37,7 +37,7 @@
         @if (!string.IsNullOrWhiteSpace(Model.Heading))
         {
             <h2 id="testimonials-title" class="section-title mb-0">
-                @Model.Heading
+                @Html.Raw(Model.Heading)
             </h2>
         }
 
@@ -129,14 +129,15 @@
 
               @if (!string.IsNullOrWhiteSpace(review.Text) && review.Text.Length > 120)
               {
-                  <a href="#"
+                  <button 
+                      style="background:none; border:none;"
                      class="text-pink text-decoration-none link-pink small read-more-btn"
                      aria-expanded="false"
                      aria-controls="@cardId"
                      data-target="#@cardId"
                      >     
                     Read more
-                  </a>
+                  </button>
               }
 
             </article>

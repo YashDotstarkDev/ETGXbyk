@@ -1,4 +1,4 @@
-﻿using CMS.Websites.Routing;
+using CMS.Websites.Routing;
 using ETG.Core.Models;
 using ETG.Web.Features.Unsubscribe.Operations;
 using ETG.Web.Infrastructure;
@@ -159,7 +159,8 @@ public sealed class UnsubscribePageController : Controller
                 HeroImageUrl = imageUrl,
                 HeroImageAltText =
                     page.PageHeroImageAltTag ?? string.Empty,
-                HeroCaption = page.PageHeroCaption
+                HeroCaption = page.PageHeroCaption,
+                HeroOverlayBrightness = string.IsNullOrWhiteSpace(page.HeroOverlayBrightness) ? "50" : page.HeroOverlayBrightness
             },
 
             Content = page.PageContent ?? string.Empty,

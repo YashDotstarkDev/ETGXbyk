@@ -59,39 +59,39 @@ namespace ETG.Core.Content
 		public IEnumerable<FAQ> SelectedFAQs { get; set; }
 
 
-		/// <summary>
-		/// SelectFeatureTile.
-		/// </summary>
-		//public IEnumerable<FeatureTile> SelectFeatureTile { get; set; }
+        /// <summary>
+        /// SelectFeatureTile.
+        /// </summary>
+        //public IEnumerable<FeatureTile> SelectFeatureTile { get; set; }
 
 
-		/// <summary>
-		/// SelectCTAIcon.
-		/// </summary>
-		//public IEnumerable<CTAIcon> SelectCTAIcon { get; set; }
+        /// <summary>
+        /// SelectCTAIcon.
+        /// </summary>
+        public IEnumerable<CTAIcon> SelectedCTAIcons { get; set; }
 
 
-		/// <summary>
-		/// SelectEnquiryContact.
-		/// </summary>
-		//public IEnumerable<EnquiryContact> SelectEnquiryContact { get; set; }
+        /// <summary>
+        /// SelectEnquiryContact.
+        /// </summary>
+        //public IEnumerable<EnquiryContact> SelectEnquiryContact { get; set; }
 
 
-		/// <summary>
-		/// SelectSiteSelectorPopup.
-		/// </summary>
-		//public IEnumerable<SiteSelectorPopup> SelectSiteSelectorPopup { get; set; }
+        /// <summary>
+        /// SelectSiteSelectorPopup.
+        /// </summary>
+        //public IEnumerable<SiteSelectorPopup> SelectSiteSelectorPopup { get; set; }
 
 
-		/// <summary>
-		/// SelectThemedPackage.
-		/// </summary>
-		//public IEnumerable<ThemedPackage> SelectThemedPackage { get; set; }
+        /// <summary>
+        /// SelectThemedPackage.
+        /// </summary>
+        //public IEnumerable<ThemedPackage> SelectThemedPackage { get; set; }
 
 
-		/// <summary>
-		/// SelectCTAImage.
-		/// </summary>
-		public IEnumerable<CTAImage> SelectedCTAImages { get; set; }
+        /// <summary>
+        /// SelectCTAImage.
+        /// </summary>
+        public IEnumerable<CTAImage> SelectedCTAImages { get; set; }
 	}
 }

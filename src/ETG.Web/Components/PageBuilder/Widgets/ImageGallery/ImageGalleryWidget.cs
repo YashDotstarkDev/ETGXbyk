@@ -56,10 +56,15 @@ public class ImageGalleryWidget(IContentRetriever contentRetriever) : ViewCompon
                 });
 
         var images = folders
-            .SelectMany(folder => folder.SelectedImages ?? [])
-            .SelectMany(image => image.ImageFilePath ?? [])
-            .OfType<MediaFile>()
-            .ToList();
+     .SelectMany(folder => folder.SelectedImages ?? [])
+     .SelectMany(image =>
+     {
+         var files = image.ImageFilePath ?? [];
+         return files
+             .OfType<MediaFile>()
+             .Select(file => (File: file, Alt: image.ImageAltText));
+     })
+     .ToList();
 
         return Validate(props, images)
             .Match(
@@ -69,7 +74,7 @@ public class ImageGalleryWidget(IContentRetriever contentRetriever) : ViewCompon
 
     private static Result<ImageGalleryWidgetViewModel, ComponentErrorViewModel> Validate(
         ImageGalleryProperties props,
-        IEnumerable<MediaFile> images)
+        IEnumerable<(MediaFile File, string Alt)> images)
     {
         if (props.ImagePaths?.Any() != true)
         {
@@ -78,9 +83,14 @@ public class ImageGalleryWidget(IContentRetriever contentRetriever) : ViewCompon
         }
 
         var imageViewModels = images
-            .Where(image => image.LegacyMediaFileAsset is not null)
-            .Select(ImageAssetViewModel.Create)
-            .ToList();
+     .Where(i => i.File.LegacyMediaFileAsset is not null)
+     .Select(i =>
+     {
+         var vm = ImageAssetViewModel.Create(i.File);
+         vm.AltText = i.Alt;
+         return vm;
+     })
+     .ToList();
 
         if (!imageViewModels.Any())
         {
@@ -88,7 +98,7 @@ public class ImageGalleryWidget(IContentRetriever contentRetriever) : ViewCompon
                 new ComponentErrorViewModel(NAME, ComponentType.Widget, "The selected content items or image files no longer exist."));
         }
 
-        return new ImageGalleryWidgetViewModel(imageViewModels);
+        return new ImageGalleryWidgetViewModel(imageViewModels, props);
     }
 }
 
@@ -107,6 +117,18 @@ public class ImageGalleryProperties : BaseWidgetProperties
         AllowContentItemCreation = true,
         Order = 1)]
     public IEnumerable<ContentItemReference> ImagePaths { get; set; } = [];
+
+    [TextInputComponent(
+        Label = "Image Brightness",
+        ExplanationText = "For adjustment of Images Brightness Enter A value between 0-100",
+        Order = 2)]
+    public string Brightness { get; set; } = "100";
+
+    [TextInputComponent(
+       Label = "Heading",
+       ExplanationText = "Add Heading for the widget",
+       Order = 3)]
+    public string Heading { get; set; } = string.Empty;
 }
 
 
@@ -114,8 +136,14 @@ public class ImageGalleryWidgetViewModel : BaseWidgetViewModel
 {
     protected override string WidgetName => ImageGalleryWidget.NAME;
     public IReadOnlyList<ImageAssetViewModel> Images { get; }
-    public ImageGalleryWidgetViewModel(IReadOnlyList<ImageAssetViewModel> images)
+    public string Brightness { get; }
+
+    public string Heading { get; }
+
+    public ImageGalleryWidgetViewModel(IReadOnlyList<ImageAssetViewModel> images, ImageGalleryProperties? props = null)
     {
         Images = images;
+        Brightness = props.Brightness;
+        Heading = props.Heading;
     }
 }

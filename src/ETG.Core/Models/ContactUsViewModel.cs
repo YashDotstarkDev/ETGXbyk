@@ -7,4 +7,5 @@
         public string CTAText { get; set; }
         public string CTAUrl { get; set; }
         public string CTABackgroundImage { get; set; }
+        public string CTAImageAltText { get; set; }
     }

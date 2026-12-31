@@ -20,9 +20,7 @@
 }
 @if (!string.IsNullOrWhiteSpace(viewModel.JsonSchema))
 {
-    <script type="application/ld+json">
-        @Html.Raw(viewModel.JsonSchema)
-    </script>
+    
 }
 <vc:bread-crumb />
 
@@ -102,3 +100,4 @@
     </section>
 }
 
+<vc:sticky-bar />

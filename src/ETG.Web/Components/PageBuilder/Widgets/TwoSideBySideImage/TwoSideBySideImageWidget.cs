@@ -126,14 +126,18 @@ public class TwoSideBySideImageWidgetProperties : BaseWidgetProperties
         AllowContentItemCreation = true,
         Order = 1)]
     public IEnumerable<ContentItemReference> Image1 { get; set; } = [];
+    [TextInputComponent(
+    Label = "Image 1 Alt Text",
+    Order = 2)]
+    public string Image1AltText { get; set; } = string.Empty;
 
-    [TextInputComponent(Label = "Caption 1", Order = 2)]
+    [TextInputComponent(Label = "Caption 1", Order = 3)]
     public string Caption1 { get; set; } = string.Empty;
 
-    [TextInputComponent(Label = "CTA Label 1", Order = 3)]
+    [TextInputComponent(Label = "CTA Label 1", Order = 4)]
     public string? CTALabel1 { get; set; }
 
-    [TextInputComponent(Label = "CTA URL 1", Order = 4)]
+    [TextInputComponent(Label = "CTA URL 1", Order = 5)]
     public string? CTAURL1 { get; set; }
 
     [ContentItemSelectorComponent(
@@ -141,16 +145,20 @@ public class TwoSideBySideImageWidgetProperties : BaseWidgetProperties
         Label = "Image 2",
         MaximumItems = 1,
         AllowContentItemCreation = true,
-        Order = 5)]
+        Order = 6)]
     public IEnumerable<ContentItemReference> Image2 { get; set; } = [];
+    [TextInputComponent(
+    Label = "Image 2 Alt Text",
+    Order = 7)]
+    public string Image2AltText { get; set; } = string.Empty;
 
-    [TextInputComponent(Label = "Caption 2", Order = 6)]
+    [TextInputComponent(Label = "Caption 2", Order = 8)]
     public string Caption2 { get; set; } = string.Empty;
 
-    [TextInputComponent(Label = "CTA Label 2", Order = 7)]
+    [TextInputComponent(Label = "CTA Label 2", Order = 9)]
     public string? CTALabel2 { get; set; }
 
-    [TextInputComponent(Label = "CTA URL 2", Order = 8)]
+    [TextInputComponent(Label = "CTA URL 2", Order = 10)]
     public string? CTAURL2 { get; set; }
 
     [ContentItemSelectorComponent(
@@ -158,20 +166,31 @@ public class TwoSideBySideImageWidgetProperties : BaseWidgetProperties
         Label = "Image 3",
         MaximumItems = 1,
         AllowContentItemCreation = true,
-        Order = 9)]
+        Order = 11)]
     public IEnumerable<ContentItemReference> Image3 { get; set; } = [];
+    [TextInputComponent(
+    Label = "Image 3 Alt Text",
+    ExplanationText = "Enter alternative text for Image 3.",
+    Order = 12)]
+    public string Image3AltText { get; set; } = string.Empty;
 
-    [TextInputComponent(Label = "Caption 3", Order = 10)]
+    [TextInputComponent(Label = "Caption 3", Order = 13)]
     public string Caption3 { get; set; } = string.Empty;
 
-    [TextInputComponent(Label = "CTA Label 3", Order = 11)]
+    [TextInputComponent(Label = "CTA Label 3", Order = 14)]
     public string? CTALabel3 { get; set; }
 
-    [TextInputComponent(Label = "CTA URL 3", Order = 12)]
+    [TextInputComponent(Label = "CTA URL 3", Order = 15)]
     public string? CTAURL3 { get; set; }
 
-    [CheckBoxComponent(Label = "Add Side Padding", Order = 13)]
+    [CheckBoxComponent(Label = "Add Side Padding", Order = 16)]
     public bool HasSidePadding { get; set; }
+
+    [TextInputComponent(
+        Label = "Image Brightness",
+        ExplanationText = "For adjustment of Images Brightness Enter A value between 0-100",
+        Order = 17)]
+    public string Brightness { get; set; } = "100";
 }
 
 public class TwoSideBySideImageWidgetViewModel : BaseWidgetViewModel
@@ -192,7 +211,10 @@ public class TwoSideBySideImageWidgetViewModel : BaseWidgetViewModel
     public string? CTAURL2 { get; }
     public string? CTALabel3 { get; }
     public string? CTAURL3 { get; }
-
+    public string Image1AltText { get; }
+    public string Image2AltText { get; }
+    public string Image3AltText { get; }
+    public string Brightness { get; }
     public TwoSideBySideImageWidgetViewModel(
         ImageAssetViewModel image1,
         ImageAssetViewModel? image2,
@@ -213,5 +235,9 @@ public class TwoSideBySideImageWidgetViewModel : BaseWidgetViewModel
         CTALabel3 = props.CTALabel3;
         CTAURL3 = props.CTAURL3;
         HasSidePadding = props.HasSidePadding;
+        Image1AltText = props.Image1AltText ?? string.Empty;
+        Image2AltText = props.Image2AltText ?? string.Empty;
+        Image3AltText = props.Image3AltText ?? string.Empty;
+        Brightness = string.IsNullOrWhiteSpace(props.Brightness) ? "100" : props.Brightness;
     }
 }

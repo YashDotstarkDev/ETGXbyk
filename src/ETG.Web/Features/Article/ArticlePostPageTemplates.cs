@@ -288,7 +288,9 @@ public class ArticlePostPageTemplateController(
                 {
                     tourListing = new TourListingViewModel
                     {
-                        Heading = "Related Packages",
+                        Heading = !string.IsNullOrWhiteSpace(articlePage.RelatedPackagesHeading)
+                            ? articlePage.RelatedPackagesHeading
+                            : "Related Packages",
                         SectionId = "article-tours",
                         Tours = finalTourViewModels,
                         HideViewAllButton = false,
@@ -304,6 +306,7 @@ public class ArticlePostPageTemplateController(
         {
             Title = articlePage.ArticleTitle ?? string.Empty,
             Summary = articlePage.ArticleSummary ?? string.Empty,
+            JsonSchema = articlePage.ArticleJsonSchema ?? string.Empty,
             HeroImageUrl = finalHeroImageUrl,
             HeroImageAltTag = articlePage.ArticleHeroImageAltTag ?? string.Empty,
             Hero = new HeroViewModel
@@ -311,7 +314,8 @@ public class ArticlePostPageTemplateController(
                 HeroImageUrl = finalHeroImageUrl,
                 HeroImageAltText = articlePage.ArticleHeroImageAltTag ?? string.Empty,
                 Heading = articlePage.ArticleTitle ?? string.Empty,
-                DisableOverlay = false
+                DisableOverlay = false,
+                HeroOverlayBrightness = string.IsNullOrWhiteSpace(articlePage.HeroOverlayBrightness) ? "50" : articlePage.HeroOverlayBrightness
             },
             AuthorName = resolvedAuthorName,
             AuthorPhotoUrl = null,
@@ -327,6 +331,10 @@ public class ArticlePostPageTemplateController(
 
             Categories = GetCategoryNames(articlePage.ArticleCategories),
             Destinations = articleDestinations,
+            RelatedBlogHeading = !string.IsNullOrWhiteSpace(articlePage.RelatedBlogHeading)
+                ? articlePage.RelatedBlogHeading
+                : "Related Blogs",
+            RelatedBlogDescription = articlePage.RelatedBlogDescription ?? string.Empty,
             RelatedArticles = relatedArticles,
             TourListing = tourListing
         };
@@ -524,6 +532,8 @@ public class ArticlePostPageViewModel
     public string CategoriesText => string.Join(", ", Categories);
     public string JsonSchema { get; set; } = string.Empty;
     public string ModifiedDateIso { get; set; } = string.Empty;
+    public string RelatedBlogHeading { get; set; } = string.Empty;
+    public string RelatedBlogDescription { get; set; } = string.Empty;
     public System.Collections.Generic.List<ArticleViewModel> RelatedArticles { get; set; } = new();
     public TourListingViewModel? TourListing { get; set; }
     public HeroViewModel? Hero { get; set; }

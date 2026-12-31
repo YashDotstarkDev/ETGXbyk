@@ -1272,6 +1272,16 @@ document.addEventListener("DOMContentLoaded", function () {
         mMenu.addEventListener('hidden.bs.offcanvas', function () {
             resetMobileNav();
         });
+
+        var desktopMq = window.matchMedia('(min-width: 768px)');
+        desktopMq.addEventListener('change', function (e) {
+            if (e.matches && typeof bootstrap !== 'undefined') {
+                var instance = bootstrap.Offcanvas.getInstance(mMenu);
+                if (instance) {
+                    instance.hide();
+                }
+            }
+        });
     }
 });
 
@@ -1434,9 +1444,7 @@ document.addEventListener("DOMContentLoaded", function () {
             "#itineraryAccordion .accordion-collapse"
         );
 
-        const allExpanded = [...accordions].every(function (accordion) {
-            return accordion.classList.contains("show");
-        });
+           const allExpanded = expandAll.textContent.trim().toUpperCase() === "COLLAPSE ALL";
 
         // Temporarily remove Bootstrap's single-open restriction
         accordions.forEach(function (accordion) {
@@ -1924,28 +1932,28 @@ if (document.readyState === 'loading') {
       });
     });
 
-document.addEventListener("DOMContentLoaded", () => {
+// document.addEventListener("DOMContentLoaded", () => {
 
-    const headings = document.querySelectorAll('h1, h2, h3, h4, h5, h6');
+//     const headings = document.querySelectorAll('h1, h2, h3, h4, h5, h6');
 
-    headings.forEach(heading => {
-        if (!heading || typeof heading.innerText !== 'string' || !heading.innerText.trim()) return;
-        if (heading.closest(".payment-lead-text, .no-titlecase")) return;
-        // Process node by node to protect future child elements
-        const capitalizeNodeText = (node) => {
-            node.childNodes.forEach(child => {
-                if (child.nodeType === Node.TEXT_NODE) {
-                    child.textContent = child.textContent
-                        .toLowerCase()
-                        .replace(/\b\w/g, char => char.toUpperCase());
-                } else if (child.nodeType === Node.ELEMENT_NODE) {
-                    capitalizeNodeText(child);
-                }
-            });
-        };
-        capitalizeNodeText(heading);
-    });
-});
+//     headings.forEach(heading => {
+//         if (!heading || typeof heading.innerText !== 'string' || !heading.innerText.trim()) return;
+//         if (heading.closest(".payment-lead-text, .no-titlecase")) return;
+//         Process node by node to protect future child elements
+//         const capitalizeNodeText = (node) => {
+//             node.childNodes.forEach(child => {
+//                 if (child.nodeType === Node.TEXT_NODE) {
+//                     child.textContent = child.textContent
+//                         .toLowerCase()
+//                         .replace(/(^|[\s"“‘(\[-])([a-z])/g, (_, prefix, char) => prefix + char.toUpperCase());
+//                 } else if (child.nodeType === Node.ELEMENT_NODE) {
+//                     capitalizeNodeText(child);
+//                 }
+//             });
+//         };
+//         capitalizeNodeText(heading);
+//     });
+// });
 
 /* ============================================================
    TOPBAR CURRENCY DROPDOWN

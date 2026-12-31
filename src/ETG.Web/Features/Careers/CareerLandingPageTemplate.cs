@@ -96,7 +96,8 @@ public class CareerLandingPageTemplateController(
                 HeroImageUrl = heroImage?.LegacyMediaFileAsset?.Url ?? "",
                 HeroImageAltText = result.Page.PageHeroImageAltTag ?? "",
                 Heading = heading,
-                HeroCaption = result.Page.PageHeroCaption ?? ""
+                HeroCaption = result.Page.PageHeroCaption ?? "",
+                HeroOverlayBrightness = string.IsNullOrWhiteSpace(result.Page.HeroOverlayBrightness) ? "50" : result.Page.HeroOverlayBrightness
             },
 
             CareerRoles = roles

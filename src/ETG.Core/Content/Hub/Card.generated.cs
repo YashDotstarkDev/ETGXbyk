@@ -40,6 +40,10 @@ namespace ETG.Core.Content
 		/// </summary>
 		public IEnumerable<MediaFile> CardImage { get; set; }
 
+		/// <summary>
+		    /// ImageAltText.
+		    /// </summary>
+		public string ImageAltText { get; set; }
 
 		/// <summary>
 		/// CardLinkTitle.

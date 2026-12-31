@@ -12,7 +12,8 @@
                  height="650"
                  class="lazyload w-100 img-fluid"
                  loading="lazy" 
-                 alt="@(string.IsNullOrEmpty(Model.Caption) ? (Model.Image.LegacyMediaFileTitle ?? "Full Width Image") : Model.Caption)" />
+                 alt="@(Model.ImageAltText)"
+                 style="filter:brightness(@(Model.Brightness)%);" />
         }
     </div>
     @if (!string.IsNullOrEmpty(Model.Caption))

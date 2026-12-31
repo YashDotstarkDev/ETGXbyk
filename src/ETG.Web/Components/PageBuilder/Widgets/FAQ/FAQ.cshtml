@@ -17,11 +17,11 @@
                     @if (Model.HasLabel && !string.IsNullOrWhiteSpace(Model.DisplayLabel))
                     {
                         <h2 id="faq-title-@Model.WidgetInstanceID" class="section-title no-titlecase">
-                            @Model.DisplayLabel
+                            @Html.Raw(Model.DisplayLabel)
                         </h2>
                     }
 
-                    @if (!Model.HideViewAll)
+                    @if(!Model.HideViewAll && !string.IsNullOrWhiteSpace(faqCtaText))
                     {
                         <a href="@faqCtaLink" class="view-all-btn">
                             @faqCtaText
@@ -67,37 +67,35 @@ var answer = item.AnswerHtml ?? "" ;
                     }
                 </div>
 
-                if (validFaqItems.Any())
+                if (validFaqItems.Any() && Model.HasLabel && !string.IsNullOrWhiteSpace(Model.DisplayLabel))
                 {
-                    <script type="application/ld+json">
+                    var plainHeading = System.Text.RegularExpressions.Regex.Replace(
+                        System.Net.WebUtility.HtmlDecode(
+                            System.Text.RegularExpressions.Regex.Replace(Model.DisplayLabel, "<.*?>", " ")),
+                        @"\s+",
+                        " ").Trim();
+
+                    var isAllowedFaqHeading =
+                        plainHeading.Contains("FAQ", System.StringComparison.OrdinalIgnoreCase) ||
+                        plainHeading.Contains("Frequently Asked Questions", System.StringComparison.OrdinalIgnoreCase) ||
+                        plainHeading.Contains("Travel Guide", System.StringComparison.OrdinalIgnoreCase);
+
+                    if (isAllowedFaqHeading)
                     {
-                        "@@context": "https://schema.org",
-                        "@@type": "FAQPage",
-                        "mainEntity": [
-                        @{
-                            var faqSchemaIndex = 0;
-                        }
-                        @foreach (var item in validFaqItems)
+                        foreach (var item in validFaqItems)
                         {
-                            if (faqSchemaIndex > 0)
+                            var plainQuestion = System.Text.RegularExpressions.Regex.Replace(
+                                System.Net.WebUtility.HtmlDecode(
+                                    System.Text.RegularExpressions.Regex.Replace(item.Question ?? string.Empty, "<.*?>", " ")),
+                                @"\s+",
+                                " ").Trim();
+
+                            if (plainQuestion.EndsWith("?", System.StringComparison.Ordinal))
                             {
-                                @:,
+                                ETG.Web.JsonLd.JsonLdGraphHelper.AddFaq(Context, item.Question, item.AnswerHtml);
                             }
-                            <text>
-                            {
-                                "@@type": "Question",
-                                "name": @Html.Raw(System.Text.Json.JsonSerializer.Serialize(item.Question ?? "")),
-                                "acceptedAnswer": {
-                                    "@@type": "Answer",
-                                    "text": @Html.Raw(System.Text.Json.JsonSerializer.Serialize(item.AnswerHtml ?? ""))
-                                }
-                            }
-                            </text>
-                            faqSchemaIndex++;
                         }
-                        ]
                     }
-                    </script>
                 }
             }
         </div>

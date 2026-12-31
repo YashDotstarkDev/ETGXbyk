@@ -181,7 +181,9 @@ public partial class AutoFeatureTour_2024Widget : ComponentBase
             return;
         }
 
-        model.PromotionName = promotion?.PromotionName ?? string.Empty;
+        model.PromotionName = !string.IsNullOrWhiteSpace(Properties.TagLabel)
+            ? Properties.TagLabel.Trim()
+            : promotion?.PromotionName ?? string.Empty;
         model.Tour = summary;
     }
 
@@ -216,6 +218,9 @@ public class AutoFeatureTour_2024WidgetProperties : IEmailWidgetProperties
 
     [TextInputComponent(Label = "Timer Url", Order = 5)]
     public string TimerUrl { get; set; } = string.Empty;
+
+    [TextInputComponent(Label = "Tag Label (Override)", Order = 6)]
+    public string TagLabel { get; set; } = string.Empty;
 }
 
 public class AutoFeatureTour_2024WidgetModel

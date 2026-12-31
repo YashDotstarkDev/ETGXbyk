@@ -108,7 +108,7 @@
                @* ?? "0290943322" *@
     <i class="bi bi-telephone" style="margin-right: 7px;"></i>@(Model.Layout?.ContactNumber )
 </a>
-            <a href="@(Model.Layout?.ContactPageUrl ?? "/enquire")" class="btn-enquire d-none d-md-block">@(Model.Layout?.NavCtaText ?? "Enquire Now")</a>
+            <a href="@(Model.EnquireUrl ?? Model.Layout?.ContactPageUrl ?? "/enquire")" class="btn-enquire d-none d-md-block">@(Model.Layout?.NavCtaText ?? "Enquire Now")</a>
             @* ?? "Enquire Now" *@
             <button class="btn d-md-none p-0" data-bs-toggle="offcanvas" data-bs-target="#mMenu">
                 <img loading="lazy" src="~/images/Hamburger.svg" alt="menu">
@@ -124,7 +124,7 @@
     </div>
     <div class="offcanvas-body p-0">
         <div class="p-3 px-5 mob-cta">
-            <a href="@(Model.Layout?.ContactPageUrl ?? "/enquire")" class="btn-enquire w-100 d-block text-center py-3">@(Model.Layout?.NavCtaText ?? "Enquire Now")</a>
+            <a href="@(Model.EnquireUrl ?? Model.Layout?.ContactPageUrl ?? "/enquire")" class="btn-enquire w-100 d-block text-center py-3">@(Model.Layout?.NavCtaText ?? "Enquire Now")</a>
         </div>
 
         @foreach (var item in Model.RootItems)

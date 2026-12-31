@@ -8,15 +8,15 @@
 @if (Model.IsImageWithContent)
 {
 
-    <section id="@Model.SectionIdName" class="section-pad pt-4">
+    <section id="@Model.SectionIdName" class="section-pad pt-4 zigzag-section">
 
         <div class="container">
             @if (!string.IsNullOrWhiteSpace(Model.Heading))
             {
                 <div class="row">
-                    <div class="col-12 text-center text-md-start">
+                    <div class="col-12 text-md-start">
                         <h2 class="section-title mb-5">
-                            @Model.Heading
+                            @Html.Raw(Model.Heading)
                         </h2>
                     </div>
                 </div>
@@ -35,7 +35,7 @@
                         @if (!string.IsNullOrWhiteSpace(Model.Callout1Heading))
                         {
                             <h3 class="dest-zigzag-title">
-                                @Model.Callout1Heading
+                                @Html.Raw(Model.Callout1Heading)
                             </h3>
                         }
 
@@ -61,9 +61,11 @@
                                             <span class="desc-short">@shortText</span>
                                             @if(!(shortText==desc)){
                                                 <span class="desc-full">@desc</span>
-                                            <a href="javascript:void(0)"
+                                            <span 
+                                                role="button" 
+                                                tabindex="0" 
                                                class="link-pink read-more-link"
-                                                data-target="@($"{uid}-callout1-description")">@Model.Callout1CtaButtonText</a>                            
+                                                data-target="@($"{uid}-callout1-description")">@Model.Callout1CtaButtonText</span>                            
                                             }
                                         </p>
                                     </div>
@@ -75,7 +77,7 @@
                              !string.IsNullOrWhiteSpace(Model.Callout1CtaButtonText))
                         {
                             <a href="@Model.Callout1Url" class="view-all-btn text-center text-md-center d-none d-md-inline-block">
-                                    @Model.Callout1Heading
+                                    @Html.Raw(Model.Callout1Heading)
                                 </a>
                         }
                     </div>
@@ -88,16 +90,17 @@
                         @if (!string.IsNullOrWhiteSpace(
                             Model.Callout1Image?.LegacyMediaFileAsset?.Url))
                         {
-                            <img loading="lazy" 
-                                 src="@Model.Callout1Image.Imgixify(640, 400)"
-                                 srcset="@Model.Callout1Image.ImgixSrcset(640, 400, null)"
-                                 sizes="(min-width:992px) 17vw, (min-width:768px) 33vw, 50vw"
-                                 width="640"
-                                 height="400"
-                                 alt="@(string.IsNullOrWhiteSpace(Model.Callout1Heading)
-                                                             ? (Model.Callout1Image.LegacyMediaFileTitle ?? "Callout Image")
-                                                             : Model.Callout1Heading)"
-                                 class="dest-zigzag-img img-fluid" />
+                            <picture>
+                                <source media="(max-width: 767px)" srcset="@Model.Callout1Image.ImgixMobileSrcset(640, 400, 440)" />
+                                <img loading="lazy" 
+                                     src="@Model.Callout1Image.Imgixify(640, 400)"
+                                     srcset="@Model.Callout1Image.ImgixSrcset(640, 400, null)"
+                                     width="640"
+                                     height="400"
+                                     alt="@(Model.Callout1ImageAltText)"
+                                     class="dest-zigzag-img img-fluid"
+                                     style="filter:brightness(@(Model.Brightness)%);" />
+                            </picture>
                         }
 
                         @if (!string.IsNullOrWhiteSpace(Model.Callout1Url) &&
@@ -105,7 +108,7 @@
                         {
 
                             <a href="@Model.Callout1Url" class="view-all-btn text-center d-md-none mt-3 d-inline-block ">
-                                    @Model.Callout1Heading
+                                    @Html.Raw(Model.Callout1Heading)
                                 </a>
                         }
                     </div>
@@ -125,7 +128,7 @@
                         @if (!string.IsNullOrWhiteSpace(Model.Callout2Heading))
                         {
                             <h3 class="dest-zigzag-title">
-                                @Model.Callout2Heading
+                                @Html.Raw(Model.Callout2Heading)
                             </h3>
                         }
 
@@ -152,9 +155,11 @@
                                             {
                                                 <span class="desc-full">@desc
                                                 </span>
-                                                <a href="javascript:void(0)"
-                                                class="link-pink read-more-link"
-                                                data-target="@($"{uid}-callout2-description")">@Model.Callout2CtaButtonText</a>                            
+                                                <span role="button" 
+                                                      tabindex="0" 
+                                                      class="link-pink read-more-link" 
+                                                      data-target="@($"{uid}-callout2-description")">@Model.Callout2CtaButtonText</span>
+                          
                                             }
                                         </p>
                                                 </div>
@@ -166,7 +171,7 @@
                              !string.IsNullOrWhiteSpace(Model.Callout2CtaButtonText))
                         {
                                 <a href="@Model.Callout2Url" class="view-all-btn text-center text-md-center d-none d-md-inline-block">
-                                    @Model.Callout2Heading
+                                    @Html.Raw(Model.Callout2Heading)
                                 </a>
                         }
                     </div>
@@ -179,23 +184,24 @@
                         @if (!string.IsNullOrWhiteSpace(
                             Model.Callout2Image?.LegacyMediaFileAsset?.Url))
                         {
-                            <img loading="lazy"
-                                 src="@Model.Callout2Image.Imgixify(640, 400)"
-                                 srcset="@Model.Callout2Image.ImgixSrcset(640, 400, null)"
-                                 sizes="(min-width:992px) 17vw, (min-width:768px) 33vw, 50vw"
-                                 width="640"
-                                 height="400"
-                                 alt="@(string.IsNullOrWhiteSpace(Model.Callout2Heading)
-                                                             ? (Model.Callout2Image.LegacyMediaFileTitle ?? "Callout Image")
-                                                             : Model.Callout2Heading)"
-                                 class="dest-zigzag-img img-fluid" />
+                            <picture>
+                                <source media="(max-width: 767px)" srcset="@Model.Callout2Image.ImgixMobileSrcset(640, 400, 440)" />
+                                <img loading="lazy"
+                                     src="@Model.Callout2Image.Imgixify(640, 400)"
+                                     srcset="@Model.Callout2Image.ImgixSrcset(640, 400, null)"
+                                     width="640"
+                                     height="400"
+                                     alt="@(Model.Callout2ImageAltText)"
+                                     class="dest-zigzag-img img-fluid"
+                                     style="filter:brightness(@(Model.Brightness)%);" />
+                            </picture>
                         }
 
                         @if (!string.IsNullOrWhiteSpace(Model.Callout2Url) &&
                              !string.IsNullOrWhiteSpace(Model.Callout2CtaButtonText))
                         {
                             <a href="@Model.Callout2Url" class="view-all-btn text-center d-md-none mt-3 d-inline-block">
-                                    @Model.Callout2Heading
+                                    @Html.Raw(Model.Callout2Heading)
                                 </a>
                         }
                     </div>
@@ -216,7 +222,7 @@
                         @if (!string.IsNullOrWhiteSpace(Model.Callout3Heading))
                         {
                             <h3 class="dest-zigzag-title">
-                                @Model.Callout3Heading
+                                @Html.Raw(Model.Callout3Heading)
                             </h3>
                         }
 
@@ -243,9 +249,11 @@
                                                         <span class="desc-short">@shortText</span>
                                                          @if(!(shortText==desc)){
                                                          <span class="desc-full">@desc</span>
-                                                        <a href="javascript:void(0)"
+                                                        <span
+                                                            role="button" 
+                                                            tabindex="0" 
                                                            class="link-pink read-more-link"
-                                                           data-target="@($"{uid}-callout3-description")">@Model.Callout3CtaButtonText</a>
+                                                           data-target="@($"{uid}-callout3-description")">@Model.Callout3CtaButtonText</span>
                                                          }
                                                     </p>
                                                 </div>
@@ -257,7 +265,7 @@
                              !string.IsNullOrWhiteSpace(Model.Callout3CtaButtonText))
                         {
                             <a href="@Model.Callout3Url" class="view-all-btn text-center text-md-center d-none d-md-inline-block">
-                                    @Model.Callout3Heading
+                                    @Html.Raw(Model.Callout3Heading)
                                 </a>
                         }
                     </div>
@@ -270,23 +278,24 @@
                         @if (!string.IsNullOrWhiteSpace(
                             Model.Callout3Image?.LegacyMediaFileAsset?.Url))
                         {
-                            <img loading="lazy"
-                                 src="@Model.Callout3Image.Imgixify(640, 400)"
-                                 srcset="@Model.Callout3Image.ImgixSrcset(640, 400, null)"
-                                 sizes="(min-width:992px) 17vw, (min-width:768px) 33vw, 50vw"
-                                 width="640"
-                                 height="400"
-                                 alt="@(string.IsNullOrWhiteSpace(Model.Callout3Heading)
-                                                             ? (Model.Callout3Image.LegacyMediaFileTitle ?? "Callout Image")
-                                                             : Model.Callout3Heading)"
-                                 class="dest-zigzag-img img-fluid" />
+                            <picture>
+                                <source media="(max-width: 767px)" srcset="@Model.Callout3Image.ImgixMobileSrcset(640, 400, 440)" />
+                                <img loading="lazy"
+                                     src="@Model.Callout3Image.Imgixify(640, 400)"
+                                     srcset="@Model.Callout3Image.ImgixSrcset(640, 400, null)"
+                                     width="640"
+                                     height="400"
+                                     alt="@(Model.Callout3ImageAltText)"
+                                     class="dest-zigzag-img img-fluid"
+                                     style="filter:brightness(@(Model.Brightness)%);" />
+                            </picture>
                         }
 
                         @if (!string.IsNullOrWhiteSpace(Model.Callout3Url) &&
                              !string.IsNullOrWhiteSpace(Model.Callout3CtaButtonText))
                         {
                             <a href="@Model.Callout3Url" class="view-all-btn text-center d-md-none mt-3 d-inline-block ">
-                                    @Model.Callout3Heading
+                                    @Html.Raw(Model.Callout3Heading)
                                 </a>
                         }
                     </div>
@@ -305,7 +314,7 @@
         {
         <div class="row">
             <div class="col-12 text-center text-md-start">
-                <h2 class="section-title mb-5"> @Model.Heading</h2>
+                <h2 class="section-title mb-5"> @Html.Raw(Model.Heading)</h2>
             </div>
         </div>
         }
@@ -318,10 +327,10 @@
                     @if (!string.IsNullOrEmpty(Model.Callout1Image?.LegacyMediaFileAsset?.Url))
                         {
                          <div class="text-center">
-                            <img loading="lazy"  src="@Model.Callout1Image.Imgixify(width: 120, height: 120, fit: "clip")" alt="@(string.IsNullOrEmpty(Model.Callout1Heading) ? (Model.Callout1Image.LegacyMediaFileTitle ?? "Callout Icon") : Model.Callout1Heading)" class="about-why-icon mb-4" width="60" style="display:inline-block;">
+                            <img loading="lazy" src="@Model.Callout1Image.Imgixify(width: 120, height: 120, fit: "clip")" srcset="@Model.Callout1Image.ImgixSrcset(60, 60, new[] { 1, 2, 3 }, fit: "clip")" alt="@(Model.Callout1ImageAltText)" class="about-why-icon mb-4" width="60" style="display:inline-block; filter:brightness(@(Model.Brightness)%);">
                          </div>
                         }
-                    <h3 class="about-why-title fw-bold text-uppercase " style="text-align: justify;">@Model.Callout1Heading</h3>
+                    <h3 class="about-why-title fw-bold text-uppercase " style="text-align: justify;">@Html.Raw(Model.Callout1Heading)</h3>
                     <p class="about-why-desc  text-muted">@Model.Callout1Description</p>
                     <div class="text-center mt-auto pt-3">
                         @if (!string.IsNullOrWhiteSpace(Model.Callout1CtaButtonText) && !string.IsNullOrWhiteSpace(Model.Callout1Url))
@@ -338,10 +347,10 @@
                     @if (!string.IsNullOrEmpty(Model.Callout2Image?.LegacyMediaFileAsset?.Url))
                     {
                     <div class="text-center">
-                        <img loading="lazy" src="@Model.Callout2Image.Imgixify(width: 120, height: 120, fit: "clip")" alt="@(string.IsNullOrEmpty(Model.Callout2Heading) ? (Model.Callout2Image.LegacyMediaFileTitle ?? "Callout Icon") : Model.Callout2Heading)" class="about-why-icon mb-4" width="60" style="display:inline-block;">
+                            <img loading="lazy" src="@Model.Callout2Image.Imgixify(width: 120, height: 120, fit: "clip")" srcset="@Model.Callout2Image.ImgixSrcset(60, 60, new[] { 1, 2, 3 }, fit: "clip")" alt="@(Model.Callout2ImageAltText)" class="about-why-icon mb-4" width="60" style="display:inline-block; filter:brightness(@(Model.Brightness)%);">
                     </div>
                     }
-                    <h3 class="about-why-title fw-bold text-uppercase">@Model.Callout2Heading</h3>
+                    <h3 class="about-why-title fw-bold text-uppercase">@Html.Raw(Model.Callout2Heading)</h3>
                     <p class="about-why-desc  text-muted">@Model.Callout2Description</p>
                     <div class="text-center mt-auto pt-3">
                         @if (!string.IsNullOrWhiteSpace(Model.Callout2CtaButtonText) && !string.IsNullOrWhiteSpace(Model.Callout2Url))
@@ -358,10 +367,10 @@
                     @if (!string.IsNullOrEmpty(Model.Callout3Image?.LegacyMediaFileAsset?.Url))
                     {
                         <div class="text-center">
-                            <img loading="lazy" src="@Model.Callout3Image.Imgixify(width: 120, height: 120, fit: "clip")" alt="@(string.IsNullOrEmpty(Model.Callout3Heading) ? (Model.Callout3Image.LegacyMediaFileTitle ?? "Callout Icon") : Model.Callout3Heading)" class="about-why-icon mb-4" width="60" style="display:inline-block;">
+                            <img loading="lazy" src="@Model.Callout3Image.Imgixify(width: 120, height: 120, fit: "clip")" srcset="@Model.Callout3Image.ImgixSrcset(60, 60, new[] { 1, 2, 3 }, fit: "clip")" alt="@(Model.Callout3ImageAltText)" class="about-why-icon mb-4" width="60" style="display:inline-block; filter:brightness(@(Model.Brightness)%);">
                         </div>
                     }
-                    <h3 class="about-why-title fw-bold text-uppercase">@Model.Callout3Heading</h3>
+                    <h3 class="about-why-title fw-bold text-uppercase">@Html.Raw(Model.Callout3Heading)</h3>
                     <p class="about-why-desc  text-muted">@Model.Callout3Description</p>
                     <div class="text-center mt-auto pt-3">
                         @if (!string.IsNullOrWhiteSpace(Model.Callout3CtaButtonText) && !string.IsNullOrWhiteSpace(Model.Callout3Url))

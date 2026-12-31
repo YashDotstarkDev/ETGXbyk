@@ -10,6 +10,7 @@ public class ImageAssetViewModel
     public string LegacyMediaFileTitle { get; }
     public string LegacyMediaFileDescription { get; }
     public ContentItemAsset LegacyMediaFileAsset { get; }
+    public string? AltText { get; set; }
 
     public static ImageAssetViewModel Create(MediaFile content) => new(content);
 

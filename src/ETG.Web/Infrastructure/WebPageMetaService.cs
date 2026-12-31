@@ -54,7 +54,15 @@ public class WebPageMetaService(
     {
         meta = new WebPageMeta(metaFields)
         {
-            ShareImage = ToAbsoluteUrl(shareImageUrl),
+            ShareImage = ToAbsoluteUrl(
+                FindImageUrl(
+                    metaFields.GetType()
+                        .GetProperties(BindingFlags.Public | BindingFlags.Instance),
+                    metaFields,
+                    nameof(IMetaDataSchema.MetaDataSchema__OGImage))
+                is { Length: > 0 } ogImageUrl
+                    ? ogImageUrl
+                    : shareImageUrl),
             OgType = ogType,
             OgTitle = ogTitle
         };
@@ -68,6 +76,16 @@ public class WebPageMetaService(
                 property.CanRead &&
                 property.GetIndexParameters().Length == 0)
             .ToArray();
+
+        var ogImageUrl = FindImageUrl(
+            properties,
+            page,
+            nameof(IMetaDataSchema.MetaDataSchema__OGImage));
+
+        if (!string.IsNullOrWhiteSpace(ogImageUrl))
+        {
+            return ogImageUrl;
+        }
 
         // Prefer a dedicated social sharing image.
         var shareImageUrl = FindImageUrl(properties, page, "ShareImage");

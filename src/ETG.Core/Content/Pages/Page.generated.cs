@@ -105,5 +105,16 @@ namespace ETG.Core.Content
         /// MetaDataSchema__ExcludeFromSitemap.
         /// </summary>
         public bool MetaDataSchema__ExcludeFromSitemap { get; set; }
+
+        /// <summary>
+        /// MetaDataSchema__OGImage.
+        /// </summary>
+        public IEnumerable<IContentItemFieldsSource> MetaDataSchema__OGImage { get; set; }
+
+
+        /// <summary>
+        /// HeroOverlayBrightness.
+        /// </summary>
+        public string HeroOverlayBrightness { get; set; }
     }
 }

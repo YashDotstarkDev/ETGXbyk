@@ -24,6 +24,7 @@ using Sidio.Sitemap.Core.Services;
 using Slugify;
 using CMS.EmailEngine;
 using ETG.Web.Features.TourPackage;
+using ETG.Core.Operations.UrlRedirects;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -58,6 +59,7 @@ public static class ServiceCollectionAppExtensions
         .AddScoped<IWebsiteLayoutAccessor, WebsiteLayoutAccessor>()        
         .AddScoped<ITourSlugLookup, TourSlugLookup>()
         .AddTransient<IStartupFilter, LegacyTourRedirectStartupFilter>()
+        .AddTransient<IStartupFilter, CustomUrlRedirectStartupFilter>()
         .AddMemoryCache()
         .AddTransient<UnpublishedTourRedirectMiddleware>()
         .AddTransient<IStartupFilter, UnpublishedTourRedirectStartupFilter>()
@@ -92,7 +94,7 @@ public static class ServiceCollectionAppExtensions
     }
 
     private static IServiceCollection AddOperations(this IServiceCollection services, IConfiguration config) =>
-    services
+        services
             .AddSingleton<ICacheDependencyKeysBuilder, CacheDependencyKeysBuilder>()
             .Configure<DefaultQueryCacheSettings>(settings =>
             {
@@ -104,6 +106,7 @@ public static class ServiceCollectionAppExtensions
             })
             .AddMediatR(cfg => cfg
                 .RegisterServicesFromAssembly(typeof(ServiceCollectionAppExtensions).Assembly)
+                .RegisterServicesFromAssembly(typeof(GetActiveUrlRedirectsQuery).Assembly) // <-- ADD THIS LINE
                 .AddOpenBehavior(typeof(CommandHandlerLogDecorator<,>))
                 .AddOpenBehavior(typeof(QueryCachingPipelineBehavior<,>)))
             .AddTransient<WebPageCommandTools>()
@@ -114,8 +117,14 @@ public static class ServiceCollectionAppExtensions
             .AddTransient<DataItemQueryTools>()
             .AddTransient<IQueryCacheKeysCreator<PageNotFoundQuery, PageNotFoundViewModel>, PageNotFoundQueryHandler>()
             .AddTransient<IQueryCacheSettingsCustomizer<PageNotFoundQuery, PageNotFoundViewModel>, PageNotFoundQueryHandler>()
+            .AddTransient<
+                IQueryCacheKeysCreator<GetActiveUrlRedirectsQuery, IReadOnlyDictionary<string, UrlRedirectRule>>,
+                GetActiveUrlRedirectsQueryHandler>()
+            .AddTransient<
+                IQueryCacheSettingsCustomizer<GetActiveUrlRedirectsQuery, IReadOnlyDictionary<string, UrlRedirectRule>>,
+                GetActiveUrlRedirectsQueryHandler>()
             .AddScoped<BookingPriceImportService>()
-        .AddUnsubscribe(config);
+            .AddUnsubscribe(config);
 
     private static IServiceCollection AddRendering(this IServiceCollection services) =>
         services
@@ -146,7 +155,8 @@ public static class ServiceCollectionAppExtensions
         return services
             .AddScoped<CaptchaValidator>()
             .AddScoped<IContainerExpiryService, ContainerExpiryService>()
-            .Configure<ReCaptchaSettings>(config.GetSection("ReCaptcha"));
+            .Configure<ReCaptchaSettings>(config.GetSection("ReCaptcha"))
+            .Configure<AdminRedirectOptions>(config.GetSection(AdminRedirectOptions.SectionName));
     }
 
     private static IServiceCollection AddUnsubscribe(

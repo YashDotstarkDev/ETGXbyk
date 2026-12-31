@@ -24,9 +24,16 @@
         MarginSizes.Large => "py-5",
         MarginSizes.None or _ => "py-1"
     };
+    double brightnessVal = double.TryParse(Model.Brightness, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var parsedBrightness)
+        ? Math.Clamp(parsedBrightness, 0, 100)
+        : 100;
+    double overlayAlpha = Math.Round(1.0 - (brightnessVal / 100.0), 2);
+    string bgImageStyle = overlayAlpha > 0
+        ? $"background-image: linear-gradient(rgba(0,0,0,{overlayAlpha.ToString(System.Globalization.CultureInfo.InvariantCulture)}), rgba(0,0,0,{overlayAlpha.ToString(System.Globalization.CultureInfo.InvariantCulture)})), url('{Model.Image.Imgixify(1920, 600)}'); background-size: cover; background-position: center;"
+        : $"background-image: url('{Model.Image.Imgixify(1920, 600)}'); background-size: cover; background-position: center;";
 }
 
-<div class="hero-banner position-relative @overlayClass" xpc-preview-outline="@Model.ComponentName" style="background-image: url('@Model.Image.Imgixify(1920, 600)'); background-size: cover; background-position: center;">
+<div class="hero-banner position-relative @overlayClass" xpc-preview-outline="@Model.ComponentName" style="@bgImageStyle">
     <div class="container">
         <div class="row">
             <div class="col-12 @alignmentClass @paddingClass">

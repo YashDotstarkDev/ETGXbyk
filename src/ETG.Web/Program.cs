@@ -1,11 +1,14 @@
 using ETG.Web.Features.Enquire;
 using ETG.Web.Infrastructure;
 using Kentico.Membership;
+using MediatR;
 using Kentico.Web.Mvc;
 using Kentico.Xperience.Zapier;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.Rewrite;
 using System.IO.Compression;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 using XperienceCommunity.Redirects;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,12 +23,12 @@ builder.Services
     .AddAuthentication();
 
 // Multi-Factor Authentication (2FA / TOTP) & Security Options for Xperience administration
-//builder.Services.Configure<AdminIdentityOptions>(options =>
-//{
-//    options.AuthenticationOptions.MultiFactorAuthenticationOptions.Enabled = true;
-//    options.AuthenticationOptions.MultiFactorAuthenticationOptions.ApplicationName = "Entire Travel Group";
-//    options.EmailOptions.LinkExpiration = TimeSpan.FromHours(24);
-//});
+builder.Services.Configure<AdminIdentityOptions>(options =>
+{
+    options.AuthenticationOptions.MultiFactorAuthenticationOptions.Enabled = true;
+    options.AuthenticationOptions.MultiFactorAuthenticationOptions.ApplicationName = "Entire Travel Group";
+    options.EmailOptions.LinkExpiration = TimeSpan.FromHours(24);
+});
 
 builder.Services.AddKenticoZapier();
 
@@ -57,23 +60,54 @@ builder.Services.AddResponseCompression(o =>
 builder.Services.AddContactsImport();
 builder.Services.AddXperienceCommunityRedirects();
 
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.ContentType = "application/json";
+        await context.HttpContext.Response.WriteAsJsonAsync(new
+        {
+            success = false,
+            message = "Too many requests. Please try again in a minute."
+        }, cancellationToken);
+    };
+
+    options.AddPolicy("FormSubmission", httpContext =>
+    {
+        var clientIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: clientIp,
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            });
+    });
+});
+
 var app = builder.Build();
 
 app
     .InitKentico()
     .UseForwardedHeaders()
+    .UseRewriter(new RewriteOptions()
+        .Add(new AdminDomainRedirectRule()))
     .IfDevelopment(env, b => b.UseDeveloperExceptionPage())
     .IfNotDevelopment(env, b => b.UseExceptionHandler("/error/500"))
     .UseResponseCompression()
     .UseStaticFiles()
+    .UseKentico()
+    .UseMiddleware<QueryStringRedirectMiddleware>()
+    .UseMiddleware<CommunityRedirectMiddleware>()
     .UseRewriter(new RewriteOptions()
         .Add(new RedirectToLowercaseRule())
         .Add(new RemoveTrailingSlashRule()))
     .UseCors()
     .UseCookiePolicy()
     .UseAuthentication()
-    .UseKentico()
-    .UseMiddleware<QueryStringRedirectMiddleware>()
     .UseXperienceCommunityRedirects()
     //.UseMiddleware<EnquireUrlRewriteMiddleware>()
     .UseRateLimiter()
@@ -86,8 +120,16 @@ app
     .UseContactsImport()
     .Use(async (context, next) =>
         {
-            context.Response.Headers["X-Robots-Tag"] =
-                "noindex, nofollow, noarchive";
+            var settings = await context.RequestServices
+                .GetRequiredService<IMediator>()
+                .Send(new WebsiteSettingsQuery(), context.RequestAborted);
+
+            if (!settings.GlobalContent.WebsiteGlobalContentEnableIndexing)
+            {
+                context.Response.Headers["X-Robots-Tag"] =
+                    "noindex, nofollow, noarchive";
+            }
+
             await next();
         });
 

@@ -2,202 +2,24 @@
 @using ETG.Web.Features.DestinationPostPage
 @model DestinationPostPageViewModel
 
-@functions {
-    private static string EscapeJsonStringLineBreaks(string value)
-    {
-        var result = new System.Text.StringBuilder();
-        var insideString = false;
-        var escaped = false;
-
-        foreach (var character in value)
-        {
-            if (!insideString)
-            {
-                result.Append(character);
-
-                if (character == '"')
-                {
-                    insideString = true;
-                }
-
-                continue;
-            }
-
-            if (character == '\r' || character == '\n')
-            {
-                if (escaped)
-                {
-                    result.Append(character == '\r' ? "r" : "n");
-                }
-                else
-                {
-                    result.Append(character == '\r' ? "\\r" : "\\n");
-                }
-
-                escaped = false;
-                continue;
-            }
-
-            result.Append(character);
-
-            if (escaped)
-            {
-                escaped = false;
-            }
-            else if (character == '\\')
-            {
-                escaped = true;
-            }
-            else if (character == '"')
-            {
-                insideString = false;
-            }
-        }
-
-        return result.ToString();
-    }
-
-    private static System.Collections.Generic.List<string> ParseSchemaValues(
-        string block)
-    {
-        var values = new System.Collections.Generic.List<string>();
-
-        if (string.IsNullOrWhiteSpace(block))
-        {
-            return values;
-        }
-
-        var input = EscapeJsonStringLineBreaks(block);
-        var position = 0;
-
-        try
-        {
-            while (position < input.Length)
-            {
-                while (position < input.Length &&
-                       char.IsWhiteSpace(input[position]))
-                {
-                    position++;
-                }
-
-                if (position >= input.Length)
-                {
-                    break;
-                }
-
-                // Each schema must be a JSON object or array.
-                if (input[position] != '{' && input[position] != '[')
-                {
-                    values.Clear();
-                    return values;
-                }
-
-                var start = position;
-                var depth = 0;
-                var insideString = false;
-                var escaped = false;
-
-                for (; position < input.Length; position++)
-                {
-                    var character = input[position];
-
-                    if (insideString)
-                    {
-                        if (escaped)
-                        {
-                            escaped = false;
-                        }
-                        else if (character == '\\')
-                        {
-                            escaped = true;
-                        }
-                        else if (character == '"')
-                        {
-                            insideString = false;
-                        }
-
-                        continue;
-                    }
-
-                    if (character == '"')
-                    {
-                        insideString = true;
-                    }
-                    else if (character == '{' || character == '[')
-                    {
-                        depth++;
-                    }
-                    else if (character == '}' || character == ']')
-                    {
-                        depth--;
-
-                        if (depth == 0)
-                        {
-                            position++;
-                            break;
-                        }
-                    }
-                }
-
-                if (depth != 0 || insideString)
-                {
-                    values.Clear();
-                    return values;
-                }
-
-                var value = input.Substring(start, position - start);
-
-                using var document =
-                    System.Text.Json.JsonDocument.Parse(value);
-
-                values.Add(
-                    System.Text.Json.JsonSerializer.Serialize(
-                        document.RootElement,
-                        new System.Text.Json.JsonSerializerOptions
-                        {
-                            WriteIndented = true
-                        }));
-            }
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            // Invalid JSON: render nothing for this block.
-            values.Clear();
-        }
-
-        return values;
-    }
-}
-
 @{
     var pageModel = Model;
     var sticky = pageModel.DestinationStickyModel;
+    var destImgUrl = pageModel.DestinationHeroImage?.Imgixify() ?? pageModel.Hero?.HeroImageUrl?.Imgixify();
+    var destHasTours = Model.Tour?.Tours?.Any() == true;
+    var destPackagesId = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path.Value}#packages";
 
-    var schema = Model.DestinationJsonSchema ?? string.Empty;
-    var pattern = @"<script\b[^>]*>([\s\S]*?)</script\s*>";
-    var options =
-        System.Text.RegularExpressions.RegexOptions.IgnoreCase;
+    var destPath = (Context.Request.Path.Value ?? string.Empty).TrimEnd('/');
+    var destPageType = string.Equals(destPath, "/africa", StringComparison.OrdinalIgnoreCase)
+        ? "CollectionPage"
+        : null;
 
-    var blocks = System.Text.RegularExpressions.Regex
-        .Matches(schema, pattern, options)
-        .Cast<System.Text.RegularExpressions.Match>()
-        .Select(match => match.Groups[1].Value)
-        .Append(System.Text.RegularExpressions.Regex.Replace(
-            schema, pattern, "", options));
-}
-
-@section Scripts
-{
-    @foreach (var block in blocks.Where(
-        value => !string.IsNullOrWhiteSpace(value)))
-    {
-        foreach (var json in ParseSchemaValues(block))
-        {
-            @Html.Raw("\n<script type=\"application/ld+json\">\n")
-            @Html.Raw(json)
-            @Html.Raw("\n</script>\n")
-        }
-    }
+    ETG.Web.JsonLd.JsonLdGraphHelper.SetPageMeta(
+        Context,
+        primaryImageUrl: destImgUrl,
+        mainEntityId: destHasTours ? destPackagesId : null,
+        pageType: destPageType,
+        aboutName: pageModel.DestinationName);
 }
 
 @section Styles
@@ -223,7 +45,7 @@
 <editable-area area-identifier="Content" />
 
 @* Summary and detail from the currently routed destination. *@
-
+@* 
 @if (!string.IsNullOrWhiteSpace(pageModel.DestinationSummary)
     || !string.IsNullOrWhiteSpace(pageModel.DestinationDetail))
 {
@@ -237,12 +59,12 @@
         <div class="container">
             <div class="row">
                 <div class="col-lg-10">
-                    @* <div class="title-div">
+                    <div class="title-div">
                         <h2 id="tahiti-info-title"
                             class="section-title">
                             @infoHeading
                         </h2>
-                    </div> *@
+                    </div>
 
                     @if (!string.IsNullOrWhiteSpace(
                         pageModel.DestinationSummary))
@@ -265,7 +87,7 @@
             </div>
         </div>
     </section>
-}
+} *@
 
 @if (!string.IsNullOrWhiteSpace(pageModel.DestinationMapSVG) &&
      pageModel.MainDestinationMapItems is { Count: > 0 } mainMapItems)
@@ -306,6 +128,14 @@ else if (pageModel.RegionMapItems is { Count: > 0 } regionMapItems)
 
 @if (Model.Tour?.Tours?.Any() == true)
 {
+    var destBaseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    foreach (var t in Model.Tour.Tours)
+    {
+        ETG.Web.JsonLd.JsonLdGraphHelper.AddPackageItem(
+            Context,
+            t.Name,
+            $"{destBaseUrl}/{(t.Path ?? "").TrimStart('~', '/')}");
+    }
     <div class="spacer"></div>
 
     <partial name="Partial/Tour/_TourListing"
@@ -421,11 +251,11 @@ else if (pageModel.RegionMapItems is { Count: > 0 } regionMapItems)
                    <h2 class="section-title mb-2">
     @if (!string.IsNullOrWhiteSpace(pageModel.DestinationRelatedArticlesHeader))
     {
-        @pageModel.DestinationRelatedArticlesHeader
+        @Html.Raw(pageModel.DestinationRelatedArticlesHeader)
     }
     else
     {
-        <text>Read what we've written on @pageModel.DestinationHeading</text>
+        <text>Read what we've written on @Html.Raw(pageModel.DestinationHeading)</text>
     }
 </h2>
 

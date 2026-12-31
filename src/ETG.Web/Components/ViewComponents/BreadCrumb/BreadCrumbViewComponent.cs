@@ -1,3 +1,4 @@
+using CMS.ContentEngine;
 using CMS.Websites;
 using ETG.Core.Content;
 using Kentico.Content.Web.Mvc;
@@ -12,7 +13,9 @@ namespace ETG.Web.Components.ViewComponents.BreadCrumb;
 
 public class BreadCrumbViewComponent(
     IContentRetriever contentRetriever,
-    IWebPageUrlRetriever urlRetriever) : ViewComponent
+    IWebPageUrlRetriever urlRetriever,
+     IWebPageDataContextRetriever pageDataContextRetriever,
+    IContentQueryExecutor contentQueryExecutor) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
@@ -45,15 +48,182 @@ public class BreadCrumbViewComponent(
         {
             var isArticlePost = ViewContext.ViewData.Model is ETG.Web.Features.Article.ArticlePostPageViewModel;
 
-            // Only override the last segment label on Article Post pages; other pages keep URL-slug labels.
+            var destinationPage =
+                ViewContext.ViewData.Model as ETG.Web.Features.DestinationPostPage.DestinationPostPageViewModel;
+
+            // Destination pages use DestinationName; article behavior stays unchanged.
             viewModel = GetBreadCrumbQuery.Get(
                 currentPath: currentPath,
-                currentPageTitle: isArticlePost ? currentPageTitle : null);
+                currentPageTitle: destinationPage is not null
+                    ? destinationPage.DestinationName
+                    : isArticlePost ? currentPageTitle : null);
         }
+
+        await RemoveUnpublishedParentsAsync(viewModel);
 
         return View(
             "~/Components/ViewComponents/BreadCrumb/BreadCrumb.cshtml",
             viewModel);
+    }
+
+    private async Task RemoveUnpublishedParentsAsync(
+    BreadCrumbViewModel viewModel)
+    {
+        var parentItems = viewModel.Items
+            .Where(item =>
+                !item.IsCurrentPage
+                && !string.IsNullOrWhiteSpace(item.Url)
+                && item.Url.StartsWith("/", StringComparison.Ordinal)
+                && !item.Url.StartsWith("//", StringComparison.Ordinal))
+            .ToArray();
+
+        if (parentItems.Length == 0
+            || !pageDataContextRetriever.TryRetrieve(out var pageContext))
+        {
+            return;
+        }
+
+        var page = pageContext.WebPage;
+
+        var parentPaths = parentItems
+            .Select(item => NormalizeBreadcrumbPath(item.Url))
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        if (parentPaths.Length == 0)
+        {
+            return;
+        }
+
+        // Include both forms when matching the stored URL path.
+        var lookupPaths = parentPaths
+            .SelectMany(path => new[] { path, "/" + path })
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        // Find matching CMS pages regardless of their publication status.
+        // Preview data is used only to identify the page, never to render
+        // its unpublished content.
+        var existingPagesQuery = new ContentItemQueryBuilder()
+            .ForContentTypes(parameters => parameters
+                .ForWebsite(page.WebsiteChannelName))
+            .InLanguage(page.LanguageName, useLanguageFallbacks: false)
+            .Parameters(parameters => parameters
+                .Where(where => where.WhereIn(
+                    nameof(WebPageFields.WebPageUrlPath),
+                    lookupPaths)));
+
+        var existingPages = (await contentQueryExecutor
+            .GetResult(
+                existingPagesQuery,
+                row => new BreadcrumbPageReference
+                {
+                    PageId = row.GetValue<int>(
+                        nameof(WebPageFields.WebPageItemID)),
+                    Path = NormalizeBreadcrumbPath(
+                        row.GetValue<string>(
+                            nameof(WebPageFields.WebPageUrlPath)))
+                },
+                new ContentQueryExecutionOptions
+                {
+                    ForPreview = true,
+                    IncludeSecuredItems = true
+                }))
+            .ToArray();
+
+        if (existingPages.Length == 0)
+        {
+            return;
+        }
+
+        var pageIds = existingPages
+            .Select(item => item.PageId)
+            .Distinct()
+            .ToArray();
+
+        // Check the same pages using published-only retrieval.
+        // Match by ID so an unpublished URL edit does not make a
+        // still-published page appear unpublished.
+        var publishedPagesQuery = new ContentItemQueryBuilder()
+            .ForContentTypes(parameters => parameters
+                .ForWebsite(pageIds))
+            .InLanguage(page.LanguageName, useLanguageFallbacks: false);
+
+        var publishedPageIds = new HashSet<int>(
+            await contentQueryExecutor.GetResult(
+                publishedPagesQuery,
+                row => row.GetValue<int>(
+                    nameof(WebPageFields.WebPageItemID)),
+                new ContentQueryExecutionOptions
+                {
+                    ForPreview = false,
+                    IncludeSecuredItems = true
+                }));
+
+        var existingPaths = new HashSet<string>(
+            existingPages.Select(item => item.Path),
+            StringComparer.OrdinalIgnoreCase);
+
+        var publishedPaths = new HashSet<string>(
+            existingPages
+                .Where(item => publishedPageIds.Contains(item.PageId))
+                .Select(item => item.Path),
+            StringComparer.OrdinalIgnoreCase);
+
+        // Remove only links positively identified as unpublished CMS pages.
+        // Always preserve the current-page breadcrumb.
+        viewModel.Items.RemoveAll(item =>
+        {
+            if (item.IsCurrentPage
+                || string.IsNullOrWhiteSpace(item.Url)
+                || !item.Url.StartsWith("/", StringComparison.Ordinal)
+                || item.Url.StartsWith("//", StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            var path = NormalizeBreadcrumbPath(item.Url);
+
+            return existingPaths.Contains(path)
+                && !publishedPaths.Contains(path);
+        });
+    }
+
+    private string NormalizeBreadcrumbPath(string url)
+    {
+        var path = url;
+
+        var suffixIndex = path.IndexOfAny(new[] { '?', '#' });
+
+        if (suffixIndex >= 0)
+        {
+            path = path[..suffixIndex];
+        }
+
+        if (path.StartsWith("~/", StringComparison.Ordinal))
+        {
+            path = path[1..];
+        }
+
+        var pathBase = HttpContext.Request.PathBase.Value;
+
+        if (!string.IsNullOrWhiteSpace(pathBase)
+            && path.StartsWith(
+                pathBase + "/",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            path = path[pathBase.Length..];
+        }
+
+        return path.Trim('/');
+    }
+
+    private sealed class BreadcrumbPageReference
+    {
+        public int PageId { get; init; }
+
+        public string Path { get; init; } = "";
     }
 
     private async Task<BreadCrumbViewModel.BreadCrumbItem?>
@@ -129,15 +299,22 @@ public class BreadCrumbViewComponent(
         if (tour.TourIsCruise
             && !string.IsNullOrWhiteSpace(tour.TourCruiseType))
         {
-            // Optional real landing URL supplied by existing routing.
-            // Do not manufacture a URL from the cruise-type text.
-            var cruiseUrl =
-                ViewContext.ViewData["TourCruiseBreadcrumbUrl"]
-                    ?.ToString();
 
-            return CreateParent(
-                tour.TourCruiseType.Trim(),
-                string.IsNullOrWhiteSpace(cruiseUrl) ? "" : cruiseUrl);
+            var cruiseBreadcrumb = tour.TourCruiseType.Trim() switch
+            {
+                "1" => ("Self Drive Cruising", "/cruise-journeys/self-drive-cruising"),
+                "2" => ("Barge Cruising", "/cruise-journeys/barge-cruising"),
+                "3" => ("River Cruising", "/cruise-journeys/river-cruising"),
+                "4" => ("Ocean Cruising", "/cruise-journeys/ocean-cruising"),
+                _ => ((string Label, string Url)?)null
+            };
+
+            if (cruiseBreadcrumb.HasValue)
+            {
+                return CreateParent(
+                    cruiseBreadcrumb.Value.Label,
+                    cruiseBreadcrumb.Value.Url);
+            }
         }
 
         return null;

@@ -134,6 +134,12 @@ public class HeroWidgetProperties : BaseWidgetProperties
     )]
     public string Padding { get; set; } = nameof(MarginSizes.Medium);
     public MarginSizes PaddingParsed => EnumDropDownOptionsProvider<MarginSizes>.Parse(Padding, MarginSizes.Medium);
+
+    [TextInputComponent(
+        Label = "Image Brightness",
+        ExplanationText = "For adjustment of Images Brightness Enter A value between 0-100",
+        Order = 9)]
+    public string Brightness { get; set; } = "100";
 }
 
 public enum HeroTextAlignments { Left, Center, Right }
@@ -162,6 +168,7 @@ public class HeroWidgetViewModel : BaseWidgetViewModel
     public HeroTextAlignments TextAlignment { get; }
     public HeroOverlayOptions Overlay { get; }
     public MarginSizes Padding { get; }
+    public string Brightness { get; }
 
     public HeroWidgetViewModel(ImageAssetViewModel image, HeroWidgetProperties props)
     {
@@ -173,5 +180,6 @@ public class HeroWidgetViewModel : BaseWidgetViewModel
         TextAlignment = props.TextAlignmentParsed;
         Overlay = props.OverlayParsed;
         Padding = props.PaddingParsed;
+        Brightness = string.IsNullOrWhiteSpace(props.Brightness) ? "100" : props.Brightness;
     }
 }

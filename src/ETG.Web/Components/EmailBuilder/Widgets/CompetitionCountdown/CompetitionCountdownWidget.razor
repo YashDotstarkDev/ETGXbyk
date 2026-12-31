@@ -1,20 +1,22 @@
-﻿@namespace ETG.Web.Components.EmailBuilder.Widgets.CompetitionCountdown
+@namespace ETG.Web.Components.EmailBuilder.Widgets.CompetitionCountdown
 @using Microsoft.AspNetCore.Components
 
 @* Suppress Razor HTML validation for email templates *@
 @* Email HTML has different rules than web HTML *@
 
-
 <!-- ===== Competition Countdown Section START HERE ===== -->
 <tr>
 
     <td align="center" valign="top">
-        <table align="center" width="800" border="0" cellspacing="0" cellpadding="0" style="width:800;" class="em_wrapper">
+        <table align="center" width="800" border="0" cellspacing="0" cellpadding="0" style="width:100%; max-width:600px;" class="em_wrapper countdown-widget">
             <tbody>
 
                 <tr>
                     <td align="center" valign="top" class="em_aside24">
                         <table width="100%" border="0" cellspacing="0" cellpadding="0" align="center">
+                            <tr>
+                                <td height="40" style="height: 40px; line-height: 0px; font-size: 0px;">&nbsp;</td>
+                            </tr>
                             @if (!string.IsNullOrWhiteSpace(Model.Heading))
                             {
                                 <tr>
@@ -23,9 +25,13 @@
                             }
                             <tr>
                                 <td align="center" valign="top">
-                                    <img src="@Model.TimerUrl"
-                                         style="max-width:800px;"
-                                         width="@(string.IsNullOrWhiteSpace(Model.Width) ? "380" : Model.Width)" />
+                                    @{
+                                        var timerWidth = string.IsNullOrWhiteSpace(Model.Width) ? "380" : Model.Width.Trim();
+                                    }
+                                    <img class="countdown-img"
+                                         src="@Model.TimerUrl"
+                                         style="display:block; width:100%; max-width:@(timerWidth)px; height:auto; margin:0 auto;"
+                                         width="@timerWidth" />
                                 </td>
 
                             </tr>

@@ -93,7 +93,8 @@ public sealed class DefaultPageTemplateController(
                 ? page.DefaultHeading
                 : (page.DefaultName ?? string.Empty),
             HeroImageUrl = heroImageUrl,
-            HeroImageAltText = page.DefaultHeading ?? page.DefaultName ?? string.Empty
+            HeroImageAltText = page.ImageAltText ?? string.Empty,
+            HeroOverlayBrightness = string.IsNullOrWhiteSpace(page.HeroOverlayBrightness) ? "50" : page.HeroOverlayBrightness
         };
 
         // 4. Fetch Google Reviews if checkbox is enabled

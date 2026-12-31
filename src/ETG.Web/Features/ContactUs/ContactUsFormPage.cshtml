@@ -12,6 +12,12 @@ var form = Model.Form ?? new ContactUsFormViewModel();
 var heading = !string.IsNullOrWhiteSpace(page.PageHeading)
               ? page.PageHeading
               : "Enquire Now";
+
+var contactPath = (Context.Request.Path.Value ?? string.Empty).TrimEnd('/');
+if (string.Equals(contactPath, "/contact-us", StringComparison.OrdinalIgnoreCase))
+{
+    ETG.Web.JsonLd.JsonLdGraphHelper.SetPageMeta(Context, pageType: "ContactPage");
+}
 }
 
 <vc:bread-crumb />
@@ -122,8 +128,11 @@ var heading = !string.IsNullOrWhiteSpace(page.PageHeading)
                                    type="tel"
                                    class="form-control contact-input"
                                    id="phone"
-                                   pattern="[0-9\s\+\-]*"
+                                   pattern="^\+?[0-9 ()-]+$"
                                    autocomplete="tel" />
+                            <div class="invalid-feedback">
+                                Please enter a valid Phone number.
+                            </div>
                         </div>
 
                     </div>
@@ -176,6 +185,9 @@ var heading = !string.IsNullOrWhiteSpace(page.PageHeading)
                                   class="form-control contact-input"
                                   id="comments"
                                   rows="5"></textarea>
+                        <div class="invalid-feedback">
+                            Please enter a valid message.
+                        </div>
                     </div>
 
                     <div class="mb-4 form-check mt-3">
@@ -208,7 +220,7 @@ var heading = !string.IsNullOrWhiteSpace(page.PageHeading)
 </div>
 
 <editable-area area-identifier="editableBottom" />
-
+<vc:sticky-bar />
 
 <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -229,8 +241,12 @@ var heading = !string.IsNullOrWhiteSpace(page.PageHeading)
         const submitButton =
             form.querySelector(".contact-submit-btn") || form.querySelector(".contactus-submit-btn") || form.querySelector('button[type="submit"]');
 
+        const nameRegex = /^\p{L}[\p{L}\p{M}]*(?:[ '\u2019-][\p{L}\p{M}]+)*$/u;
+        const emailRegex = /^[A-Za-z0-9._+-]+@@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+        const dangerousQueryRegex = /(\b(SELECT\s+\*|SELECT\s+.+\s+FROM|INSERT\s+INTO|UPDATE\s+.+\s+SET|DELETE\s+FROM|DROP\s+(TABLE|DATABASE)|ALTER\s+TABLE|TRUNCATE\s+TABLE|UNION(\s+ALL)?\s+SELECT|EXEC(UTE)?\s+)\b|(\bOR\b\s+['"]?\d+['"]?\s*=\s*['"]?\d+)|<\/?script\b|javascript:|on\w+\s*=)/i;
+
         function isValidEmail(value) {
-            return /^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/.test(value);
+            return value.length <= 254 && emailRegex.test(value);
         }
 
         function showFieldError(field, message) {
@@ -276,9 +292,34 @@ var heading = !string.IsNullOrWhiteSpace(page.PageHeading)
 
         const phone = document.getElementById("phone");
         const methodPhone = document.getElementById("methodPhone");
+        const comments = document.getElementById("comments");
 
         function isValidPhone(value) {
-            return /^[0-9\s\+\-\(\)]{6,20}$/.test(value);
+            if (!value || value.length > 40 || !/^\+?[0-9 ()-]+$/.test(value)) {
+                return false;
+            }
+            const digits = value.replace(/\D/g, "");
+            if (digits.length < 8 || digits.length > 15) {
+                return false;
+            }
+            if (digits.length > 1 && digits.split("").every(d => d === digits[0])) {
+                return false;
+            }
+            let insideParen = false;
+            let hasDigitInside = false;
+            for (const ch of value) {
+                if (ch === "(") {
+                    if (insideParen) return false;
+                    insideParen = true;
+                    hasDigitInside = false;
+                } else if (ch === ")") {
+                    if (!insideParen || !hasDigitInside) return false;
+                    insideParen = false;
+                } else if (insideParen && ch >= "0" && ch <= "9") {
+                    hasDigitInside = true;
+                }
+            }
+            return !insideParen;
         }
 
         function validateForm() {
@@ -288,13 +329,14 @@ var heading = !string.IsNullOrWhiteSpace(page.PageHeading)
             clearFieldError(lastName);
             clearFieldError(email);
             if (phone) clearFieldError(phone);
+            if (comments) clearFieldError(comments);
 
             const fnValue = firstName.value.trim();
             if (!fnValue) {
                 showFieldError(firstName, "Please enter a valid first name");
                 isValid = false;
-            } else if (/\d/.test(fnValue)) {
-                showFieldError(firstName, "First name cannot contain numbers.");
+            } else if (!nameRegex.test(fnValue)) {
+                showFieldError(firstName, "First name can contain only letters, spaces, apostrophes and hyphens.");
                 isValid = false;
             } else if (/http/i.test(fnValue)) {
                 showFieldError(firstName, "Please enter a valid first name");
@@ -305,8 +347,8 @@ var heading = !string.IsNullOrWhiteSpace(page.PageHeading)
             if (!lnValue) {
                 showFieldError(lastName, "Please enter a valid last name");
                 isValid = false;
-            } else if (/\d/.test(lnValue)) {
-                showFieldError(lastName, "Last name cannot contain numbers.");
+            } else if (!nameRegex.test(lnValue)) {
+                showFieldError(lastName, "Last name can contain only letters, spaces, apostrophes and hyphens.");
                 isValid = false;
             } else if (/http/i.test(lnValue)) {
                 showFieldError(lastName, "Please enter a valid last name");
@@ -325,7 +367,7 @@ var heading = !string.IsNullOrWhiteSpace(page.PageHeading)
                     showFieldError(phone, "Please enter a valid numeric phone number.");
                     isValid = false;
                 } else if (!isValidPhone(phoneValue)) {
-                    showFieldError(phone, "Please enter a valid numeric phone number.");
+                    showFieldError(phone, "Please enter a valid phone number.");
                     isValid = false;
                 }
                 if (emailValue && !isValidEmail(emailValue)) {
@@ -341,13 +383,25 @@ var heading = !string.IsNullOrWhiteSpace(page.PageHeading)
                     isValid = false;
                 }
                 if (phoneValue && !isValidPhone(phoneValue)) {
-                    showFieldError(phone, "Please enter a valid numeric phone number.");
+                    showFieldError(phone, "Please enter a valid phone number.");
                     isValid = false;
                 }
             }
 
+            const commentsValue = comments ? comments.value.trim() : "";
+            if (commentsValue && dangerousQueryRegex.test(commentsValue)) {
+                showFieldError(comments, "Please enter a valid message without script or query syntax.");
+                isValid = false;
+            }
+
             return isValid;
         }
+
+        comments?.addEventListener("input", function () {
+            if (!dangerousQueryRegex.test(this.value.trim())) {
+                clearFieldError(this);
+            }
+        });
 
         phone?.addEventListener("input", function () {
             if (isValidPhone(this.value.trim())) {

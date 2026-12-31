@@ -9,7 +9,7 @@
         string slug = View.SlugHelper.GenerateSlug($"swiper-{Model.DisplayLabel}");
         <div class="mb-3">
             <h3 id="@slug" class="mb-0">
-                @Model.DisplayLabel
+                @Html.Raw(Model.DisplayLabel)
                 <a title="Navigate to this heading" aria-label="Navigate to this heading" class="heading-link" href="#@(slug)"></a>
             </h3>
             @if (Model.IsFromGroup && !string.IsNullOrWhiteSpace(Model.GroupDescription))
@@ -27,19 +27,25 @@
                 var slideId = $"swiper-{Model.WidgetInstanceID}-slide-{i}";
                 var desktopUrl = slide.DesktopUrl?.Imgixify(1920, 800) ?? "";
                 var mobileUrl = slide.MobileUrl?.Imgixify(768, 600) ?? "";
+                double brightnessVal = double.TryParse(Model.Brightness, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var parsedBrightness)
+                    ? Math.Clamp(parsedBrightness, 0, 100)
+                    : 100;
+                double overlayAlpha = Math.Round(1.0 - (brightnessVal / 100.0), 2);
+                string alphaStr = overlayAlpha.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                string bgPrefix = overlayAlpha > 0 ? $"linear-gradient(rgba(0,0,0,{alphaStr}), rgba(0,0,0,{alphaStr})), " : string.Empty;
 
                 @if (!string.IsNullOrWhiteSpace(mobileUrl))
                 {
                     <style>
-                        @Html.Raw($"@media (max-width: 767.98px) {{ #{slideId} {{ background-image: url('{mobileUrl}') !important; }} }}")
+                        @Html.Raw($"@media (max-width: 767.98px) {{ #{slideId} {{ background-image: {bgPrefix}url('{mobileUrl}') !important; }} }}")
                     </style>
                 }
 
-                <div id="@slideId" class="swiper-slide @(slide.CustomCSSClass ?? "")" style="@(string.IsNullOrWhiteSpace(desktopUrl) ? string.Empty : $"background-image: url('{desktopUrl}'); background-size: cover; background-position: center;")">
+                <div id="@slideId" class="swiper-slide @(slide.CustomCSSClass ?? "")" style="@(string.IsNullOrWhiteSpace(desktopUrl) ? string.Empty : $"background-image: {bgPrefix}url('{desktopUrl}'); background-size: cover; background-position: center;")">
                     @if (!string.IsNullOrWhiteSpace(mobileUrl))
                     {
                         <div class="d-md-none swiper-slide-mobile-image">
-                            <img loading="lazy"  src="@mobileUrl" alt="@(slide.MobileUrl?.LegacyMediaFileTitle ?? "")" class="img-fluid w-100" />
+                            <img loading="lazy"  src="@mobileUrl" alt="@(slide.MobileUrl?.LegacyMediaFileTitle ?? "")" class="img-fluid w-100" style="filter:brightness(@(Model.Brightness)%);" />
                         </div>
                     }
 

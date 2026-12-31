@@ -8,6 +8,51 @@
 
 @if (!string.IsNullOrWhiteSpace(Model.YoutubeID))
 {
+    var videoId = Model.YoutubeID.Trim();
+    var videoBaseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    var videoPageUrl = $"{videoBaseUrl}{Context.Request.Path.Value}";
+    var ytMeta = await ETG.Web.JsonLd.JsonLdGraphHelper.GetYouTubeMetadataAsync(Context, videoId);
+    var videoTitle = !string.IsNullOrWhiteSpace(ytMeta.Title)
+        ? ytMeta.Title
+        : (!string.IsNullOrWhiteSpace(Model.Caption) ? Model.Caption.Trim() : "YouTube video");
+    var rawVideoDesc = !string.IsNullOrWhiteSpace(ytMeta.Description)
+        ? ytMeta.Description
+        : (!string.IsNullOrWhiteSpace(Model.Caption) ? Model.Caption : null);
+    var videoDesc = !string.IsNullOrWhiteSpace(rawVideoDesc)
+        ? System.Text.RegularExpressions.Regex.Replace(rawVideoDesc, @"\s+", " ").Trim()
+        : null;
+
+    var videoThumb = !string.IsNullOrWhiteSpace(ytMeta.ThumbnailUrl)
+        ? ytMeta.ThumbnailUrl
+        : $"https://i.ytimg.com/vi/{videoId}/hqdefault.jpg";
+
+    var videoNode = new Dictionary<string, object?>
+    {
+        ["@type"] = "VideoObject",
+        ["@id"] = $"{videoPageUrl}#video",
+        ["name"] = videoTitle,
+        ["thumbnailUrl"] = videoThumb
+    };
+
+    if (!string.IsNullOrWhiteSpace(ytMeta.UploadDate))
+    {
+        videoNode["uploadDate"] = ytMeta.UploadDate;
+    }
+
+    videoNode["embedUrl"] = Model.EmbedUrl;
+
+    if (!string.IsNullOrWhiteSpace(ytMeta.Duration))
+    {
+        videoNode["duration"] = ytMeta.Duration;
+    }
+
+    if (!string.IsNullOrWhiteSpace(videoDesc))
+    {
+        videoNode["description"] = videoDesc;
+    }
+
+    ETG.Web.JsonLd.JsonLdGraphHelper.AddNode(Context, videoNode);
+
     <section class="about-video bg-lightgray section-pad">
         <div class="container text-center">
             <div id="@widgetId"

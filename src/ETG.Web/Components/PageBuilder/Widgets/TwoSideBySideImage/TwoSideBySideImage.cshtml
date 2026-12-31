@@ -5,14 +5,14 @@
     !string.IsNullOrWhiteSpace(Model.Caption3))
 {
     <section class="section-pad bg-white group-why-travel">
-        <div class="container @(Model.HasSidePadding ? "px-4" : "px-0")">
+        <div class="container @(Model.HasSidePadding ? "px-4" : "px-2")">
             @if (!string.IsNullOrWhiteSpace(Model.Heading))
             {
                 <div class="row mb-5">
                     <div class="col-12">
                         <h2 class="fw-bold section-title"
-                            style="font-size: 2.2rem; color: #1a1a1a; position: relative; display: inline-block;">
-                            @Model.Heading
+                            style="font-size: 2rem; color: #1a1a1a; position: relative; display: inline-block;">
+                            @Html.Raw(Model.Heading)
                         </h2>
                     </div>
                 </div>
@@ -26,9 +26,9 @@
                     <div class="col-12 col-md-4 d-flex flex-column">
                         <div class="mb-2 text-center">
                             <img src="@image1Url"
-                                 alt="@Model.Caption1"
+                                 alt="@Model.Image1AltText"
                                  class="img-fluid"
-                                 style="max-height: 140px;"
+                                 style="max-height: 140px; filter:brightness(@(Model.Brightness)%);"
                                  loading="lazy" />
                         </div>
                         <p class="group-why-travel-para">@Model.Caption1</p>
@@ -50,9 +50,9 @@
                     <div class="col-12 col-md-4 d-flex flex-column">
                         <div class="mb-2 text-center">
                             <img src="@image2Url"
-                                 alt="@Model.Caption2"
+                                 alt="@Model.Image2AltText"
                                  class="img-fluid"
-                                 style="max-height: 140px;"
+                                 style="max-height: 140px; filter:brightness(@(Model.Brightness)%);"
                                  loading="lazy" />
                         </div>
                         <p class="group-why-travel-para">@Model.Caption2</p>
@@ -74,9 +74,9 @@
                     <div class="col-12 col-md-4 d-flex flex-column">
                         <div class="mb-2 text-center">
                             <img src="@image3Url"
-                                 alt="@Model.Caption3"
+                                 alt="@Model.Image3AltText"
                                  class="img-fluid"
-                                 style="max-height: 140px;"
+                                 style="max-height: 140px; filter:brightness(@(Model.Brightness)%);"
                                  loading="lazy" />
                         </div>
                         <p class="group-why-travel-para">@Model.Caption3</p>

@@ -5,6 +5,10 @@
 
 @{
     var viewModel = Model;
+    ETG.Web.JsonLd.JsonLdGraphHelper.SetPageMeta(
+        Context,
+        primaryImageUrl: !string.IsNullOrWhiteSpace(viewModel?.Hero?.HeroImageUrl) ? viewModel.Hero.HeroImageUrl.Imgixify() : null,
+        pageType: "CollectionPage");
 }
 
     <vc:bread-crumb />
@@ -69,3 +73,7 @@
              model="sticky" />
 }
 
+else
+{
+    <vc:sticky-bar />
+}

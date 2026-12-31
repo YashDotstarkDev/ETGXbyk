@@ -6,111 +6,163 @@
     var hasHeading = !string.IsNullOrWhiteSpace(Model.Heading);
     var hasIntro = !string.IsNullOrWhiteSpace(Model.Intro);
     var hasCopy = !string.IsNullOrWhiteSpace(Model.Copy);
-    var hasPrimary = !string.IsNullOrWhiteSpace(Model.PrimaryCTALabel) && !string.IsNullOrWhiteSpace(Model.PrimaryCTAUrl);
-    var hasSecondary = !string.IsNullOrWhiteSpace(Model.SecondaryCTALabel) && !string.IsNullOrWhiteSpace(Model.SecondaryCTAUrl);
+    var hasPrimary = !string.IsNullOrWhiteSpace(Model.PrimaryCTALabel)
+        && !string.IsNullOrWhiteSpace(Model.PrimaryCTAUrl);
+    var hasSecondary = !string.IsNullOrWhiteSpace(Model.SecondaryCTALabel)
+        && !string.IsNullOrWhiteSpace(Model.SecondaryCTAUrl);
     var hasCta = hasPrimary || hasSecondary;
     var hasText = hasHeading || hasIntro || hasCopy || hasCta;
 }
+
 @if (hasImage || hasText)
 {
-<tr>
-  <td align="center" valign="top"><table align="center" width="800" border="0" cellspacing="0" cellpadding="0" style="width: 800px;" class="em_wrapper">
-      <tbody>
-        <tr>
-          <td align="center" valign="top" style="padding: 0px 100px;" class="em_aside24"><table width="100%" border="0" cellspacing="0" cellpadding="0" align="center">
-              <tbody>
-                @if (hasImage)
-                {
-                <tr>
-                  <td align="center" valign="top" class="em_full_img"><img src="@Model.Image" width="600" alt="@Model.Heading" border="0" style="display: block; max-width: 600px; font-family: Arial,sans-serif; font-size: 15px; line-height: 17px; color: #000000; border-radius: 8px;"/></td>
-                </tr>
-                }
-                @if (hasImage && hasText)
-                {
-                <tr>
-                  <td height="40" style="height: 40px; line-height: 0px; font-size: 0px;">&nbsp;</td>
-                </tr>
-                }
-                @if (hasText)
-                {
-                <tr>
-                  <td align="center" valign="top" style="padding: 0px 30px;" class="em_pad0"><table width="100%" border="0" cellspacing="0" cellpadding="0">
-                      <tbody>
-                        @if (hasHeading)
-                        {
-                        <tr>
-                            <td align="left" valign="top" class="em_defaultlink" style="font-family:Plus Jakarta Sans, sans-serif; font-size:2rem; line-height: 35px; font-weight: 800; color: #333333; text-transform: uppercase; letter-spacing: 0.5px; padding-bottom: 20px;">@Model.Heading</td>
-                        </tr>
-                        }
-                        @if (hasIntro)
-                        {
-                        <tr>
-                          <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 20px; line-height: 26px; color: #333333; padding-bottom: 20px;">@((MarkupString)Model.Intro)</td>
-                        </tr>
-                        }
-                        @if (hasCopy)
-                        {
-                        <tr>
-                          <td align="left" valign="top" class="em_defaultlink" style="font-family: Arial,sans-serif; font-size: 15px; line-height: 24px; color: #333333; padding-bottom: 20px;">@((MarkupString)Model.Copy)</td>
-                        </tr>
-                        }
-                        @if (hasCta)
-                        {
-                        <tr>
-                          <td align="left" valign="top">
-                            <table align="left" border="0" cellspacing="0" cellpadding="0">
-                              <tbody>
-                                <tr>
-                                  @if (hasPrimary)
-                                  {
-                                  <td align="center" valign="top">
-                                    <table align="center" bgcolor="#CA568E" border="0" cellspacing="0" cellpadding="0" style="background-color:#CA568E; border-radius:12px;">
-                                      <tr>
-                                        <td class="em_defaultlink" align="center" valign="middle" height="48" style="font-size: 14px; font-family: Arial, sans-serif; font-weight:bold; color: #ffffff; height:48px; text-transform: uppercase; padding: 0 20px;"><a href="@Model.PrimaryCTAUrl" target="_blank" style="text-decoration:none; color:#ffffff; line-height:48px; display:block;">@Model.PrimaryCTALabel</a></td>
-                                      </tr>
-                                    </table>
-                                  </td>
-                                  }
-                                  @if (hasPrimary && hasSecondary)
-                                  {
-                                  <td width="9" style="width: 9px; line-height: 0px; font-size: 0px;">&nbsp;</td>
-                                  }
-                                  @if (hasSecondary)
-                                  {
-                                  <td align="center" valign="top">
-                                  <table align="center" border="0" cellspacing="0" cellpadding="0" style="border-collapse: separate;">
-                                      <tr>
-                                        <td align="center" valign="top" style="border: 2px solid #CA568E; border-radius: 12px;">
-                                          <table border="0" cellspacing="0" cellpadding="0">
-                                            <tbody>
-                                              <tr>
-                                                <td class="em_defult em_dm_txt_white" align="center" valign="middle" height="44" style="font-size: 14px; font-family: Arial, sans-serif; font-weight:bold; color: #CA568E; height:44px; text-transform: uppercase; padding: 0 20px;"><a href="@Model.SecondaryCTAUrl" target="_blank" style="text-decoration:none; color:#CA568E; line-height:44px; display:block;">@Model.SecondaryCTALabel</a></td>
-                                              </tr>
-                                            </tbody>
-                                          </table>
-                                        </td>
-                                      </tr>
-                                    </table>
-                                  </td>
-                                  }
-                                </tr>
-                              </tbody>
-                            </table>
-                          </td>
-                        </tr>
-                        }
-                      </tbody>
-                    </table></td>
-                </tr>
-                }
+    <tr>
+        <td align="center" valign="top">
+            <table align="center" width="800" border="0" cellspacing="0" cellpadding="0"
+                   class="em_wrapper welcome-shell" style="width: 600px;">
+                <tbody>
+                    <tr>
+                        <td align="center" valign="top" class="em_aside24 welcome-gutter"
+                            >
+                            <table width="100%" border="0" cellspacing="0" cellpadding="0" align="center">
+                                <tbody>
+                                    @if (hasImage)
+                                    {
+                                        <tr>
+                                            <td align="center" valign="top" class="em_full_img">
+                                                <img class="welcome-image" src="@Model.Image" width="600"
+                                                     alt="@Model.Heading" border="0"
+                                                     style="display: block; max-width: 600px; font-family: Arial,sans-serif; font-size: 15px; line-height: 17px; color: #000000; border-radius: 8px;" />
+                                            </td>
+                                        </tr>
+                                    }
 
-                <tr>
-                  <td height="@(hasText ? 80 : 60)" style="height: @(hasText ? 40 : 25)px; line-height: 0px; font-size: 0px;">&nbsp;</td>
-                </tr>
-              </tbody>
-            </table></td>
-        </tr>
-      </tbody>
-    </table></td>
-</tr>
+                                    @if (hasImage && hasText)
+                                    {
+                                        <tr>
+                                            <td class="welcome-image-gap" height="40"
+                                                style="height: 40px; line-height: 0px; font-size: 0px;">
+                                                &nbsp;
+                                            </td>
+                                        </tr>
+                                    }
+
+                                    @if (hasText)
+                                    {
+                                        <tr>
+                                            <td align="center" valign="top" class="em_pad0 welcome-text"
+                                                >
+                                                <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                                                    <tbody>
+                                                        @if (hasHeading)
+                                                        {
+                                                            <tr>
+                                                                <td align="left" valign="top" class="em_defaultlink welcome-heading"
+                                                                    style="font-family: Plus Jakarta Sans, sans-serif; font-size: 2rem; line-height: 35px; font-weight: 800; color: #333333; text-transform: uppercase; letter-spacing: 0.5px; padding-bottom: 20px;">
+                                                                    @Model.Heading
+                                                                </td>
+                                                            </tr>
+                                                        }
+
+                                                        @if (hasIntro)
+                                                        {
+                                                            <tr>
+                                                                <td align="left" valign="top" class="em_defaultlink welcome-intro"
+                                                                    style="font-family: Arial,sans-serif; font-size: 20px; line-height: 26px;text-align:justify; color: #333333; padding-bottom: 20px;">
+                                                                    @((MarkupString)Model.Intro)
+                                                                </td>
+                                                            </tr>
+                                                        }
+
+                                                        @if (hasCopy)
+                                                        {
+                                                            <tr>
+                                                                <td align="left" valign="top" class="em_defaultlink"
+                                                                    style="font-family: Arial,sans-serif; font-size: 15px; line-height: 24px; text-align:justify; color: #333333; padding-bottom: 20px;">
+                                                                    @((MarkupString)Model.Copy)
+                                                                </td>
+                                                            </tr>
+                                                        }
+
+                                                        @if (hasCta)
+                                                        {
+                                                            <tr>
+                                                                <td align="left" valign="top">
+                                                                    <table class="welcome-ctas" align="left" border="0" cellspacing="0" cellpadding="0">
+                                                                        <tbody>
+                                                                            <tr>
+                                                                                @if (hasPrimary)
+                                                                                {
+                                                                                    <td class="welcome-cta" align="center" valign="top">
+                                                                                        <table align="center" bgcolor="#CA568E" border="0" cellspacing="0" cellpadding="0"
+                                                                                               style="background-color: #CA568E; border-radius: 12px;">
+                                                                                            <tr>
+                                                                                                <td class="em_defaultlink" align="center" valign="middle" height="48"
+                                                                                                    style="font-size: 14px; font-family: Arial,sans-serif; font-weight: bold; color: #ffffff; height: 48px; text-transform: uppercase; padding: 0 20px;">
+                                                                                                    <a href="@Model.PrimaryCTAUrl" target="_blank"
+                                                                                                       style="text-decoration: none; color: #ffffff; line-height: 48px; display: block;">@Model.PrimaryCTALabel</a>
+                                                                                                </td>
+                                                                                            </tr>
+                                                                                        </table>
+                                                                                    </td>
+                                                                                }
+
+                                                                                @if (hasPrimary && hasSecondary)
+                                                                                {
+                                                                                    <td class="welcome-cta-gap" width="9"
+                                                                                        style="width: 9px; line-height: 0px; font-size: 0px;">
+                                                                                        &nbsp;
+                                                                                    </td>
+                                                                                }
+
+                                                                                @if (hasSecondary)
+                                                                                {
+                                                                                    <td class="welcome-cta" align="center" valign="top">
+                                                                                        <table align="center" border="0" cellspacing="0" cellpadding="0"
+                                                                                               style="border-collapse: separate;">
+                                                                                            <tr>
+                                                                                                <td align="center" valign="top"
+                                                                                                    style="border: 2px solid #CA568E; border-radius: 12px;">
+                                                                                                    <table border="0" cellspacing="0" cellpadding="0">
+                                                                                                        <tbody>
+                                                                                                            <tr>
+                                                                                                                <td class="em_defult em_dm_txt_white" align="center" valign="middle" height="44"
+                                                                                                                    style="font-size: 14px; font-family: Arial,sans-serif; font-weight: bold; color: #CA568E; height: 44px; text-transform: uppercase; padding: 0 20px;">
+                                                                                                                    <a href="@Model.SecondaryCTAUrl" target="_blank"
+                                                                                                                       style="text-decoration: none; color: #CA568E; line-height: 44px; display: block;">@Model.SecondaryCTALabel</a>
+                                                                                                                </td>
+                                                                                                            </tr>
+                                                                                                        </tbody>
+                                                                                                    </table>
+                                                                                                </td>
+                                                                                            </tr>
+                                                                                        </table>
+                                                                                    </td>
+                                                                                }
+                                                                            </tr>
+                                                                        </tbody>
+                                                                    </table>
+                                                                </td>
+                                                            </tr>
+                                                        }
+                                                    </tbody>
+                                                </table>
+                                            </td>
+                                        </tr>
+                                    }
+
+                                    <tr>
+                                        <td height="@(hasText ? 80 : 60)"
+                                            style="height: @(hasText ? 40 : 25)px; line-height: 0px; font-size: 0px;">
+                                            &nbsp;
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </td>
+    </tr>
 }

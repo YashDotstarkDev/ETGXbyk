@@ -241,6 +241,12 @@ public class RelatedBlogsWidgetProperties : BaseWidgetProperties
 
     public RelatedBlogsMargin BottomMarginParsed =>
         EnumDropDownOptionsProvider<RelatedBlogsMargin>.Parse(BottomMargin, RelatedBlogsMargin.None);
+
+    [TextInputComponent(
+        Label = "Image Brightness",
+        ExplanationText = "For adjustment of Images Brightness Enter A value between 0-100",
+        Order = 14)]
+    public string Brightness { get; set; } = "100";
 }
 
 // ── Enums ─────────────────────────────────────────────────────────────────────
@@ -324,6 +330,7 @@ public class RelatedBlogsWidgetViewModel : BaseWidgetViewModel
     public RelatedBlogsCardStyle CardStyle { get; }
     public RelatedBlogsMargin TopMargin { get; }
     public RelatedBlogsMargin BottomMargin { get; }
+    public string Brightness { get; }
 
     /// <summary>Bootstrap column class derived from the Columns setting.</summary>
     public string ColClass => Columns switch
@@ -350,5 +357,6 @@ public class RelatedBlogsWidgetViewModel : BaseWidgetViewModel
         CardStyle    = props.CardStyleParsed;
         TopMargin    = props.TopMarginParsed;
         BottomMargin = props.BottomMarginParsed;
+        Brightness   = string.IsNullOrWhiteSpace(props.Brightness) ? "100" : props.Brightness;
     }
 }

@@ -25,6 +25,7 @@ using Kentico.Content.Web.Mvc.Routing;
 using Kentico.PageBuilder.Web.Mvc.PageTemplates;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -93,7 +94,7 @@ public class PaymentPageController : Controller
         _logger = logger;
     }
 
-    [HttpGet("/clients-payments")]
+    [HttpGet("/client-payments")]
     public async Task<IActionResult> Index()
     {
         PaymentPage? paymentPage = null;
@@ -153,6 +154,7 @@ public class PaymentPageController : Controller
 
     [HttpPost("/api/payment/create")]
     [HttpPost("/api/booking/createpayment")]
+    [EnableRateLimiting("FormSubmission")]
     public async Task<IActionResult> CreatePayment([FromBody] CreatePaymentRequest request)
     {
         if (request == null)

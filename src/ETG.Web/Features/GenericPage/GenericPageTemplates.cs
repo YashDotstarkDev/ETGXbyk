@@ -130,7 +130,9 @@ public sealed class GenericPageTemplateController(
             GalleryImages = galleryImages,
 
             Heading = page.ContainerHeading ?? string.Empty,
-            HeadingText = page.ContainerHeadingText,
+            HeadingText = !string.IsNullOrWhiteSpace(page.CampaignTitle)
+                ? page.CampaignTitle
+                : null,
             HeroCtaBtnText = page.HeroCtaBtnText,
             HeroCtaBtnUrl = page.HeroCtaBtnUrl,
 
@@ -142,7 +144,9 @@ public sealed class GenericPageTemplateController(
             HeroImageAccreditation = page.ContainerHeroAccreditation,
             HeroContactUsPath = heroContactUsPath,
             HeroPhone = page.ContainerHeroPhone,
-            UseNewHero = page.UseNewHero
+            UseNewHero = page.UseNewHero,
+            HideShareButton = page.ContainerHideShareButton,
+            HeroOverlayBrightness = string.IsNullOrWhiteSpace(page.HeroOverlayBrightness) ? "50" : page.HeroOverlayBrightness
 
             // No matching Container fields were supplied for:
             // HeroForegroundImageUrl, DisableOverlay, HeroIconSvg.
@@ -160,11 +164,35 @@ public sealed class GenericPageTemplateController(
         var contactUs = new ContactUsViewModel
         {
             CTAUrl = $"{Request.PathBase}/enquire",
+            CTAImageAltText = page.ContainerHeroImageAltTag ?? string.Empty,
             CTABackgroundImage =
                 heroImage?.LegacyMediaFileAsset?.Url ?? string.Empty
         };
 
         var reviews = await reviewsService.GetReviewsAsync();
+
+        var requestPath = (Request.Path.Value ?? string.Empty).TrimEnd('/');
+        var isPressReleaseDetail = requestPath.StartsWith("/press-releases/", StringComparison.OrdinalIgnoreCase);
+        ViewData["IsPressReleaseDetail"] = isPressReleaseDetail;
+
+        if (isPressReleaseDetail)
+        {
+            var rawHeadline = !string.IsNullOrWhiteSpace(page.ContainerHeading)
+                ? page.ContainerHeading
+                : !string.IsNullOrWhiteSpace(page.MetaDataSchema__PageTitle)
+                    ? page.MetaDataSchema__PageTitle
+                    : !string.IsNullOrWhiteSpace(page.ContainerName)
+                        ? page.ContainerName
+                        : page.DocumentName;
+            var cleanHeadline = System.Text.RegularExpressions.Regex.Replace(
+                System.Net.WebUtility.HtmlDecode(
+                    System.Text.RegularExpressions.Regex.Replace(rawHeadline ?? string.Empty, "<.*?>", " ")),
+                @"\s+",
+                " ").Trim();
+            ViewData["PressReleaseHeadline"] = cleanHeadline;
+        }
+
+        ViewData["ContainerHeadingText"] = page.ContainerHeadingText ?? string.Empty;
 
         ViewData["CampaignStickyBar"] = new CampaignStickyBarViewModel
         {

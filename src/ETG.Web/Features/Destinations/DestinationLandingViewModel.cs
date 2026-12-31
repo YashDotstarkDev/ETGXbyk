@@ -173,7 +173,9 @@ public class DestinationLandingPageViewModel
                 HeroImageUrl = heroImage?.LegacyMediaFileAsset?.Url ?? galleryImages.FirstOrDefault()?.ImageUrl ?? string.Empty,
                 HeroImageAltText = container.ContainerHeroImageAltTag ?? galleryImages.FirstOrDefault()?.AltText ?? string.Empty,
                 Heading = container.ContainerHeading ?? string.Empty,
-                HeadingText = container.ContainerHeadingText,
+                HeadingText = !string.IsNullOrWhiteSpace(container.CampaignTitle)
+                    ? container.CampaignTitle
+                    : null,
                 HeroCtaBtnText = container.HeroCtaBtnText,
                 HeroCtaBtnUrl = container.HeroCtaBtnUrl,
                 HeroAccreditation = container.ContainerHeroAccreditation,
@@ -181,6 +183,7 @@ public class DestinationLandingPageViewModel
                 HeroContactUsPath = contactUrl,
                 HeroPhone = container.ContainerHeroPhone,
                 UseNewHero = container.UseNewHero,
+                HeroOverlayBrightness = string.IsNullOrWhiteSpace(container.HeroOverlayBrightness) ? "50" : container.HeroOverlayBrightness,
                 GalleryImages = galleryImages
             },
             HideShareButton = container.ContainerHideShareButton,

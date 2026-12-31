@@ -1,5 +1,12 @@
 @using ETG.Web.Components.ViewComponents.PageCustomMeta
 @model PageCustomMetaViewModel
+@{
+    ETG.Web.JsonLd.JsonLdGraphHelper.SetPageMeta(
+        Context,
+        Model.Title,
+        Model.Description,
+        !string.IsNullOrWhiteSpace(Model.ShareImage) ? Model.ShareImage.Imgixify() : null);
+}
 
 <title>@Model.Title</title>
     <meta charset="utf-8" />
@@ -12,9 +19,11 @@
     <meta name="title" property="og:title" content="@(!string.IsNullOrWhiteSpace(Model.OgTitle) ? Model.OgTitle : Model.Title)" />
     <meta name="description" property="og:description" content="@Model.Description" />  
     <meta property="og:type" content="@Model.OgType" />
-    @* we have to remove it later *@
+    @if (!Model.EnableIndexing)
+    {
     <meta name="robots" content="noindex, nofollow">
     <meta name="googlebot" content="noindex, nofollow">
+    }
     <meta property="og:url" content="@Model.CanonicalUrl" />
     <meta property="og:site_name" content="@Model.site_name" />
     <meta name="apple-mobile-web-app-title" content="@Model.Title">
@@ -29,13 +38,13 @@
     <link rel="mask-icon" href="/icons/safari-pinned-tab.svg" color="#ca568e" />
     @if (!string.IsNullOrWhiteSpace(Model.ShareImage))
     {
-        var shareImageUrl = Model.ShareImage.Imgixify(1500, 780);
-        @if (!string.IsNullOrWhiteSpace(Model.Title))
-        {
-            <meta property="og:image" content="@shareImageUrl" />
-            <meta property="og:image:height" content="780" />
-            <meta property="og:image:width" content="1500" />
-        }
+    var shareImageUrl = Model.ShareImage.Imgixify(1500, 780);
+    @if (!string.IsNullOrWhiteSpace(Model.Title))
+    {
+    <meta property="og:image" content="@shareImageUrl" />
+    <meta property="og:image:height" content="780" />
+    <meta property="og:image:width" content="1500" />
+      }
     }
        
     @if (!string.IsNullOrWhiteSpace(Model.GoogleVerificationCode))

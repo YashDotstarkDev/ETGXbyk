@@ -18,11 +18,13 @@ using ETG.Web.Services.Storage;
 using ETG.Web.Services.Tour;
 using ETG.Web.Services.Utm;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using System.ComponentModel.DataAnnotations;
 namespace ETG.Web.Controllers;
 
 [Route("form")]
+[EnableRateLimiting("FormSubmission")]
 public class FormController : Controller
 {
     private readonly IContentQueryExecutor _executor;
@@ -89,11 +91,32 @@ public class FormController : Controller
             });
         }
 
+        // Validate reCAPTCHA
+        var (isCaptchaValid, captchaError, captchaErrorCode) = await ValidateRecaptcha("subscribe_now_submit");
+        if (!isCaptchaValid)
+        {
+            logger.LogWarning(
+                "Subscribe Now failed reCAPTCHA validation: {Error} (Code: {Code})",
+                captchaError,
+                captchaErrorCode);
+
+            return BadRequest(new
+            {
+                success = false,
+                message = captchaError,
+                errorCode = captchaErrorCode
+            });
+        }
+
         if (!ModelState.IsValid)
         {
             var error = ModelState[nameof(model.EmailAddress)]?.Errors
                              .FirstOrDefault()?.ErrorMessage
                          ?? ModelState[nameof(model.IsTravelAgent)]?.Errors
+                             .FirstOrDefault()?.ErrorMessage
+                         ?? ModelState[nameof(model.FirstName)]?.Errors
+                             .FirstOrDefault()?.ErrorMessage
+                         ?? ModelState[nameof(model.LastName)]?.Errors
                              .FirstOrDefault()?.ErrorMessage
                          ?? "Please check your details.";
 
@@ -195,6 +218,20 @@ public class FormController : Controller
             return await ReturnEnquireView(model);
         }
 
+        if (!ModelState.IsValid)
+        {
+            model.Form.ErrorMessage = ModelState.Values
+                .SelectMany(value => value.Errors)
+                .Select(error =>
+                    string.IsNullOrWhiteSpace(error.ErrorMessage)
+                        ? "Invalid value."
+                        : error.ErrorMessage)
+                .FirstOrDefault()
+                ?? "Please correct the validation errors.";
+
+            return await ReturnEnquireView(model);
+        }
+
         if (string.IsNullOrWhiteSpace(model.Form.FirstName))
         {
             model.Form.ErrorMessage = "Please enter your first name.";
@@ -232,30 +269,91 @@ public class FormController : Controller
             return await ReturnEnquireView(model);
         }
 
-        var isEmailPreferred = string.Equals(model.Form.PreferredContactMethod, "Email", StringComparison.OrdinalIgnoreCase);
-        var isPhonePreferred = string.Equals(model.Form.PreferredContactMethod, "Phone", StringComparison.OrdinalIgnoreCase);
+        var isEmailPreferred = string.Equals(
+            model.Form.PreferredContactMethod,
+            "Email",
+            StringComparison.OrdinalIgnoreCase);
 
-        if (isEmailPreferred)
+        var isPhonePreferred = string.Equals(
+            model.Form.PreferredContactMethod,
+            "Phone",
+            StringComparison.OrdinalIgnoreCase);
+
+        if (!isEmailPreferred && !isPhonePreferred)
         {
-            if (string.IsNullOrWhiteSpace(model.Form.Email) || !new EmailAddressAttribute().IsValid(model.Form.Email))
+            model.Form.ErrorMessage = "Please select Email or Phone.";
+            return await ReturnEnquireView(model);
+        }
+
+        // Email is required only when Email is preferred.
+        if (isEmailPreferred &&
+            string.IsNullOrWhiteSpace(model.Form.Email))
+        {
+            model.Form.ErrorMessage = "Please enter your email address.";
+            return await ReturnEnquireView(model);
+        }
+
+        // Validate email whenever one is supplied.
+        if (!string.IsNullOrEmpty(model.Form.Email))
+        {
+            var email = model.Form.Email;
+
+            if (email.Length > 254 ||
+                email.Any(c => char.IsWhiteSpace(c) || char.IsControl(c)) ||
+                !new EmailAddressAttribute().IsValid(email))
             {
                 model.Form.ErrorMessage = "Please enter a valid email address.";
                 return await ReturnEnquireView(model);
             }
-        }
-        else if (isPhonePreferred)
-        {
-            if (string.IsNullOrWhiteSpace(model.Form.Phone))
+
+            var atIndex = email.LastIndexOf('@');
+
+            if (atIndex <= 0 ||
+                atIndex > 64 ||
+                atIndex >= email.Length - 1)
             {
-                model.Form.ErrorMessage = "Please enter your phone number.";
+                model.Form.ErrorMessage = "Please enter a valid email address.";
+                return await ReturnEnquireView(model);
+            }
+
+            var domain = email[(atIndex + 1)..];
+
+            if (!domain.Contains('.') ||
+                domain.EndsWith(".", StringComparison.Ordinal) ||
+                Uri.CheckHostName(domain) != UriHostNameType.Dns)
+            {
+                model.Form.ErrorMessage =
+                    "Please enter an email address with a valid domain, such as name@example.com.";
                 return await ReturnEnquireView(model);
             }
         }
-        else
+
+        // Phone is required only when Phone is preferred.
+        if (isPhonePreferred &&
+            string.IsNullOrWhiteSpace(model.Form.Phone))
         {
-            if (string.IsNullOrWhiteSpace(model.Form.Email) || !new EmailAddressAttribute().IsValid(model.Form.Email))
+            model.Form.ErrorMessage = "Please enter your phone number.";
+            return await ReturnEnquireView(model);
+        }
+
+        // Validate phone whenever one is supplied.
+        if (!string.IsNullOrEmpty(model.Form.Phone))
+        {
+            // Maximum 15 digits, with an optional leading +.
+            if (!System.Text.RegularExpressions.Regex.IsMatch(
+                    model.Form.Phone,
+                    @"\A\+?[0-9]{1,15}\z"))
             {
-                model.Form.ErrorMessage = "Please enter a valid email address.";
+                model.Form.ErrorMessage =
+                    "Enter up to 15 digits, including the country code, with an optional leading +.";
+                return await ReturnEnquireView(model);
+            }
+
+            if (model.Form.Phone.StartsWith("+", StringComparison.Ordinal) &&
+                model.Form.Phone[1] == '0')
+            {
+                model.Form.ErrorMessage =
+                    "An international country code cannot start with zero.";
                 return await ReturnEnquireView(model);
             }
         }
@@ -351,15 +449,18 @@ public class FormController : Controller
             ["DepartureDate"] = enquireItem.DepartureDate?.ToString(),
             ["ReturnDate"] = enquireItem.ReturnDate?.ToString(),
             ["SubscribeToNewsletter"] =
-enquireItem.SubscribeToNewsletter.ToString(),
+    enquireItem.SubscribeToNewsletter.ToString(),
             ["Message"] = enquireItem.Message
         };
         try
         {
-            await _formEmailService.SendCustomerConfirmationAsync(
-    FormEmailNames.Enquire,
-    enquireItem.Email,
-    formData);
+            if (!string.IsNullOrWhiteSpace(enquireItem.Email))
+            {
+                await _formEmailService.SendCustomerConfirmationAsync(
+                    FormEmailNames.Enquire,
+                    enquireItem.Email,
+                    formData);
+            }
         }
         catch (Exception ex)
         {
@@ -387,6 +488,7 @@ enquireItem.SubscribeToNewsletter.ToString(),
                 Tour.CONTENT_TYPE_NAME,
                 config => config
                     .ForWebsite("ETG")
+                    .WithLinkedItems(2)
                     .Where(where =>
                         where.WhereEquals(
                             nameof(Tour.TourCode),
@@ -404,6 +506,7 @@ enquireItem.SubscribeToNewsletter.ToString(),
             return NotFound();
         }
         model.Tour = tour;
+        ViewData["BreadCrumbTour"] = tour;
         return View("~/Features/TourPackage/TourEnquire.cshtml", model);
     }
     private static int ParseQuotedPrice(string? value)
@@ -442,6 +545,16 @@ enquireItem.SubscribeToNewsletter.ToString(),
             });
         }
 
+        // Run the existing custom validation method explicitly.
+        if (!model.Form.Validate())
+        {
+            return Json(new
+            {
+                success = false,
+                message = model.Form.ErrorMessage
+            });
+        }
+
         var errors = new Dictionary<string, string>();
 
         if (string.IsNullOrWhiteSpace(model.Form.FirstName))
@@ -454,13 +567,21 @@ enquireItem.SubscribeToNewsletter.ToString(),
             errors["lastName"] = "Please enter a valid last name";
         }
 
-        if (string.IsNullOrWhiteSpace(model.Form.Email))
+        if (model.Form.PreferredContactType == "Email" &&
+            string.IsNullOrWhiteSpace(model.Form.Email))
+        {
+            errors["email"] = "Please enter your email address.";
+        }
+        else if (!string.IsNullOrEmpty(model.Form.Email) &&
+                 !new EmailAddressAttribute().IsValid(model.Form.Email.Trim()))
         {
             errors["email"] = "Email must be a valid e-mail";
         }
-        else if (!new EmailAddressAttribute().IsValid(model.Form.Email))
+
+        if (model.Form.PreferredContactType == "Phone" &&
+            string.IsNullOrWhiteSpace(model.Form.Phone))
         {
-            errors["email"] = "Email must be a valid e-mail";
+            errors["phone"] = "Please enter your phone number.";
         }
 
         if (!string.IsNullOrWhiteSpace(model.Form.FirstName) &&
@@ -489,7 +610,12 @@ enquireItem.SubscribeToNewsletter.ToString(),
         var (isCaptchaValid, captchaError, captchaErrorCode) = await ValidateRecaptcha("generic_enquire_submit");
         if (!isCaptchaValid)
         {
-            return Json(new { success = false, message = captchaError, errorCode = captchaErrorCode });
+            return Json(new
+            {
+                success = false,
+                message = captchaError,
+                errorCode = captchaErrorCode
+            });
         }
 
         if (string.Equals(model.Form.FirstName.Trim(), model.Form.LastName.Trim(), StringComparison.OrdinalIgnoreCase))
@@ -616,11 +742,12 @@ enquireItem.SubscribeToNewsletter.ToString(),
 
     [HttpPost("~/form/contact")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ContactEnquire(ContactUsPageViewModel model)
+    public async Task<IActionResult> ContactEnquire([Bind(Prefix = "Form")] ContactUsFormViewModel form)
     {
-        if (model?.Form == null)
+        if (form == null)
         {
-            logger.LogWarning("Contact Us enquiry submission received with an invalid model.");
+            logger.LogWarning(
+                "Contact Us enquiry submission received with an invalid model.");
 
             return BadRequest(new
             {
@@ -629,50 +756,97 @@ enquireItem.SubscribeToNewsletter.ToString(),
             });
         }
 
-        var form = model.Form;
+        if (!ModelState.IsValid)
+        {
+            return Json(new
+            {
+                success = false,
+                message = "Please correct the validation errors.",
+                errors = ModelState
+                    .Where(entry => entry.Value != null &&
+                                    entry.Value.Errors.Count > 0)
+                    .ToDictionary(
+                        entry => entry.Key,
+                        entry => entry.Value!.Errors
+                            .Select(error =>
+                                string.IsNullOrWhiteSpace(error.ErrorMessage)
+                                    ? "Invalid value."
+                                    : error.ErrorMessage)
+                            .ToArray())
+            });
+        }
 
         try
         {
             var (isCaptchaValid, captchaError, captchaErrorCode) = await ValidateRecaptcha("contact_us_submit");
+
             if (!isCaptchaValid)
             {
-                logger.LogWarning("Contact Us enquiry failed reCAPTCHA validation: {Error} (Code: {Code})", captchaError, captchaErrorCode);
-                return Json(new { success = false, message = captchaError, errorCode = captchaErrorCode });
+                logger.LogWarning(
+                    "Contact Us enquiry failed reCAPTCHA validation: {Error} (Code: {Code})",
+                    captchaError,
+                    captchaErrorCode);
+
+                return Json(new
+                {
+                    success = false,
+                    message = captchaError,
+                    errorCode = captchaErrorCode
+                });
             }
 
             var errors = new Dictionary<string, string>();
 
-            if (string.IsNullOrWhiteSpace(model.Form.FirstName))
+            if (string.IsNullOrWhiteSpace(form.FirstName))
             {
                 errors["firstName"] = "Please enter a valid first name";
             }
 
-            if (string.IsNullOrWhiteSpace(model.Form.LastName))
+            if (string.IsNullOrWhiteSpace(form.LastName))
             {
                 errors["lastName"] = "Please enter a valid last name";
             }
 
-            if (string.IsNullOrWhiteSpace(model.Form.Email))
+            if (form.PreferredContactType == "Email" &&
+           string.IsNullOrWhiteSpace(form.Email))
             {
-                errors["email"] = "Email must be a valid e-mail";
+                errors["email"] = "Please enter your email address.";
             }
-            else if (!new EmailAddressAttribute().IsValid(model.Form.Email))
+            else if (!string.IsNullOrWhiteSpace(form.Email) &&
+                     !new EmailAddressAttribute().IsValid(form.Email))
             {
-                errors["email"] = "Email must be a valid e-mail";
-            }
-
-            if (!string.IsNullOrWhiteSpace(model.Form.FirstName) &&
-                model.Form.FirstName.Any(char.IsDigit))
-            {
-                errors["firstName"] =
-                    "First name cannot contain numbers.";
+                errors["email"] = "Please enter a valid email address.";
             }
 
-            if (!string.IsNullOrWhiteSpace(model.Form.LastName) &&
-                model.Form.LastName.Any(char.IsDigit))
+            //if (string.IsNullOrWhiteSpace(form.Email))
+            //{
+            //    errors["email"] = "Email must be a valid e-mail";
+            //}
+            //else if (!new EmailAddressAttribute().IsValid(form.Email))
+            //{
+            //    errors["email"] = "Email must be a valid e-mail";
+            //}
+
+            if (!string.IsNullOrWhiteSpace(form.FirstName) &&
+                form.FirstName.Any(char.IsDigit))
             {
-                errors["lastName"] =
-                    "Last name cannot contain numbers.";
+                errors["firstName"] = "First name cannot contain numbers.";
+            }
+
+            if (!string.IsNullOrWhiteSpace(form.LastName) &&
+                form.LastName.Any(char.IsDigit))
+            {
+                errors["lastName"] = "Last name cannot contain numbers.";
+            }
+
+            if (errors.Count > 0)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Please correct the validation errors.",
+                    errors
+                });
             }
 
             if (form.FirstName.Contains(
@@ -706,54 +880,32 @@ enquireItem.SubscribeToNewsletter.ToString(),
 
             var enquireItem = new EnquireItem
             {
-                Firstname =
-                    form.FirstName.Trim(),
-
-                Lastname =
-                    form.LastName.Trim(),
-
-                Email =
-                    form.Email?.Trim() ?? string.Empty,
-
-                Phone =
-                    form.Phone?.Trim() ?? string.Empty,
-
-                PreferredContactMethod =
-                    form.PreferredContactType,
-
-                Message =
-                    form.Message?.Trim() ?? string.Empty,
-
-                SubscribeToNewsletter =
-                    form.SubscribeToNewsletter,
-
+                Firstname = form.FirstName.Trim(),
+                Lastname = form.LastName.Trim(),
+                Email = form.Email?.Trim() ?? string.Empty,
+                Phone = form.Phone?.Trim() ?? string.Empty,
+                PreferredContactMethod = form.PreferredContactType,
+                Message = form.Message?.Trim() ?? string.Empty,
+                SubscribeToNewsletter = form.SubscribeToNewsletter,
                 StoreView = "Contact Us",
-
                 Status = "New"
             };
 
             var utm = _utmService.GetUtmCookie();
+
             if (utm != null)
             {
-                enquireItem.UTMSource =
-                    utm.utm_source ?? string.Empty;
-
-                enquireItem.UTMMedium =
-                    utm.utm_medium ?? string.Empty;
-
-                enquireItem.UTMCampaign =
-                    utm.utm_campaign ?? string.Empty;
-
-                enquireItem.UTMContent =
-                    utm.utm_content ?? string.Empty;
-
-                enquireItem.UTMTerm =
-                    utm.utm_term ?? string.Empty;
+                enquireItem.UTMSource = utm.utm_source ?? string.Empty;
+                enquireItem.UTMMedium = utm.utm_medium ?? string.Empty;
+                enquireItem.UTMCampaign = utm.utm_campaign ?? string.Empty;
+                enquireItem.UTMContent = utm.utm_content ?? string.Empty;
+                enquireItem.UTMTerm = utm.utm_term ?? string.Empty;
             }
 
             BizFormItemProvider.SetItem(enquireItem);
 
             CMS.ContactManagement.ContactInfo? enquiryContact = null;
+
             try
             {
                 enquiryContact = await _contactTagService.TagEnquireContactAsync(
@@ -766,11 +918,17 @@ enquireItem.SubscribeToNewsletter.ToString(),
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Contact Us enquiry contact tagging failed. ItemID: {ItemID}", enquireItem.ItemID);
+                logger.LogError(
+                    ex,
+                    "Contact Us enquiry contact tagging failed. ItemID: {ItemID}",
+                    enquireItem.ItemID);
             }
 
             await _enquiryAutomationService.FireEnquirySubmittedAsync(
-                enquiryContact, enquireItem, EnquirySources.ContactUs, HttpContext.RequestAborted);
+                enquiryContact,
+                enquireItem,
+                EnquirySources.ContactUs,
+                HttpContext.RequestAborted);
 
             if (enquireItem.ItemID <= 0)
             {
@@ -787,6 +945,7 @@ enquireItem.SubscribeToNewsletter.ToString(),
             logger.LogInformation(
                 "Contact Us enquiry saved successfully. Enquire Item ID: {ItemID}",
                 enquireItem.ItemID);
+
             var formData = new Dictionary<string, string?>
             {
                 ["Firstname"] = enquireItem.Firstname,
@@ -806,15 +965,16 @@ enquireItem.SubscribeToNewsletter.ToString(),
                 ["DepartureDate"] = enquireItem.DepartureDate?.ToString(),
                 ["ReturnDate"] = enquireItem.ReturnDate?.ToString(),
                 ["SubscribeToNewsletter"] =
-        enquireItem.SubscribeToNewsletter.ToString(),
+                    enquireItem.SubscribeToNewsletter.ToString(),
                 ["Message"] = enquireItem.Message
             };
+
             try
             {
                 await _formEmailService.SendCustomerConfirmationAsync(
-        FormEmailNames.Enquire,
-        enquireItem.Email,
-        formData);
+                    FormEmailNames.Enquire,
+                    enquireItem.Email,
+                    formData);
             }
             catch (Exception ex)
             {
@@ -823,10 +983,16 @@ enquireItem.SubscribeToNewsletter.ToString(),
                     "Enquire confirmation email failed. ItemID: {ItemID}",
                     enquireItem.ItemID);
             }
+
             if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
             {
-                return Json(new { success = true, redirectUrl = "/contact-us/thank-you" });
+                return Json(new
+                {
+                    success = true,
+                    redirectUrl = "/contact-us/thank-you"
+                });
             }
+
             return Redirect("/contact-us/thank-you");
         }
         catch (Exception ex)
@@ -859,10 +1025,36 @@ enquireItem.SubscribeToNewsletter.ToString(),
 
         try
         {
+            if (!string.IsNullOrWhiteSpace(form.Friend))
+            {
+                logger.LogWarning("Honeypot validation failed for Career Application.");
+                return Json(new { success = false, message = "Please enter valid values." });
+            }
+
             var (isCaptchaValid, captchaError, captchaErrorCode) = await ValidateRecaptcha("career_apply_submit");
             if (!isCaptchaValid)
             {
                 return Json(new { success = false, message = captchaError, errorCode = captchaErrorCode });
+            }
+
+            if (!ModelState.IsValid)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Please correct the validation errors.",
+                    errors = ModelState
+                        .Where(entry => entry.Value != null &&
+                                        entry.Value.Errors.Count > 0)
+                        .ToDictionary(
+                            entry => entry.Key,
+                            entry => entry.Value!.Errors
+                                .Select(error =>
+                                    string.IsNullOrWhiteSpace(error.ErrorMessage)
+                                        ? "Invalid value."
+                                        : error.ErrorMessage)
+                                .First())
+                });
             }
 
             var errors = new Dictionary<string, string>();

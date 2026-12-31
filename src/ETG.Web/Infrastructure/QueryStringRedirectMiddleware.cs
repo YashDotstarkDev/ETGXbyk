@@ -149,7 +149,7 @@ public sealed class QueryStringRedirectMiddleware(RequestDelegate next)
     private static string NormalizeQuery(string query) =>
         query.Replace("%20", "+", StringComparison.OrdinalIgnoreCase);
 
-    private static async Task<string?> ResolveTargetPathAsync(
+    internal static async Task<string?> ResolveTargetPathAsync(
         Guid targetWebPageItemGuid,
         IWebPageUrlRetriever urlRetriever,
         IPreferredLanguageRetriever preferredLanguageRetriever,

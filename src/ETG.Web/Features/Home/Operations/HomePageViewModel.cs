@@ -43,6 +43,7 @@ public sealed class HomePageViewModel
     public string SearchAppId { get; init; } = string.Empty;
     public string SearchApiKey { get; init; } = string.Empty;
     public string SearchIndexName { get; init; } = string.Empty;
+    public IReadOnlyList<HomeProofPointViewModel> ProofPoints { get; init; } = [];
 }
 
 public sealed class HomeExperienceViewModel
@@ -51,4 +52,11 @@ public sealed class HomeExperienceViewModel
     public string Name { get; init; } = string.Empty;
     public string Url { get; init; } = string.Empty;
     public string SvgIcon { get; init; } = string.Empty;
+}
+
+public sealed class HomeProofPointViewModel
+{
+    public string Label { get; init; } = string.Empty;
+    public string SvgIcon { get; init; } = string.Empty;
+    public string IconClass { get; init; } = string.Empty;
 }

@@ -42,18 +42,22 @@
     <div class="container">
         <div class="@rowClasses">
             <div class="@imageColClass">
-                <img src="@Model.Image.Imgixify(600, 400)"
-                     srcset="@Model.Image.ImgixSrcset(600, 400, null)"
-                     width="600"
-                     height="400"
-                     alt="@Model.Image.LegacyMediaFileTitle"
-                     class="img-fluid"
-                     loading="lazy" />
+                <picture>
+                    <source media="(max-width: 767px)" srcset="@Model.Image.ImgixMobileSrcset(600, 400, 440)" />
+                    <img src="@Model.Image.Imgixify(600, 400)"
+                         srcset="@Model.Image.ImgixSrcset(600, 400, null)"
+                         width="600"
+                         height="400"
+                         alt="@Model.Image.LegacyMediaFileTitle"
+                         class="img-fluid"
+                         loading="lazy"
+                         style="filter:brightness(@(Model.Brightness)%);" />
+                </picture>
             </div>
             <div class="@contentColClass">
                 @if (!string.IsNullOrWhiteSpace(Model.Heading))
                 {
-                    <h3>@Model.Heading</h3>
+                    <h3>@Html.Raw(Model.Heading)</h3>
                 }
 
                 @if (!string.IsNullOrWhiteSpace(Model.Content))

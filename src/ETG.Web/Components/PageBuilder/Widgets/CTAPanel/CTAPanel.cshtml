@@ -69,8 +69,9 @@
                  sizes="100vw"
                  width="1296"
                  height="420"
-                 alt="@(Model.Image.LegacyMediaFileTitle ?? "CTA Background")"
-                 class="cta-bg" />
+                 alt="@(Model.ImageAltText)"
+                 class="cta-bg"
+                 style="filter:brightness(@(Model.Brightness)%);" />
         }
 
         <div class="cta-overlay"></div>
@@ -160,10 +161,9 @@ else
                  sizes="100vw"
                  width="1296"
                  height="420"
-                 alt="@(string.IsNullOrEmpty(headingPlainText)
-                     ? (Model.Image.LegacyMediaFileTitle ?? "CTA Background")
-                     : headingPlainText)"
-                 class="cta-bg" />
+                 alt="@(Model.ImageAltText)"
+                 class="cta-bg"
+                 style="filter:brightness(@(Model.Brightness)%);" />
         }
 
         <div class="cta-overlay"></div>

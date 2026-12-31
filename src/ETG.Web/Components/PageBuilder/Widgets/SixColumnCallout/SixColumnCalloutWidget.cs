@@ -1,4 +1,4 @@
-﻿using CMS.ContentEngine;
+using CMS.ContentEngine;
 using CSharpFunctionalExtensions;
 using ETG.Core.Components;
 using ETG.Core.Content;
@@ -261,6 +261,18 @@ public class SixColumnCalloutWidgetProperties : BaseWidgetProperties
         get;
         set;
     } = [];
+
+    [TextInputComponent(
+    Label = "Image Alt Text",
+    ExplanationText = "Enter alternative text for the Brand Highlight Logo.",
+    Order = 19)]
+    public string ImageAltText { get; set; } = "";
+
+    [TextInputComponent(
+        Label = "Image Brightness",
+        ExplanationText = "For adjustment of Images Brightness Enter A value between 0-100",
+        Order = 20)]
+    public string Brightness { get; set; } = "100";
 }
 
 public class SixColumnCalloutWidgetViewModel
@@ -293,12 +305,15 @@ public class SixColumnCalloutWidgetViewModel
     // Resolved single logo for the Razor view.
     public ImageAssetViewModel? BrandHighlightLogo { get; }
 
+    public string ImageAltText { get; }
+    public string Brightness { get; }
+
     public SixColumnCalloutWidgetViewModel(
         SixColumnCalloutWidgetProperties props,
         ImageAssetViewModel? brandHighlightLogo = null)
     {
         DisplayType = props.DisplayType;
-        Heading = Heading =props.Heading;
+        Heading = Heading = props.Heading;
 
         Label1 = props.Label1;
         SVGCode1 = props.SVGCode1;
@@ -318,12 +333,15 @@ public class SixColumnCalloutWidgetViewModel
         Label6 = props.Label6;
         SVGCode6 = props.SVGCode6;
 
-        CTALabel =  props.CTALabel;
-        CTAUrl =  props.CTAUrl;
+        CTALabel = props.CTALabel;
+        CTAUrl = props.CTAUrl;
         SectionId = props.SectionId;
 
         BrandHighlightLogo = props.DisplayType == "Brand Highlights"
             ? brandHighlightLogo
             : null;
+
+        ImageAltText = props.ImageAltText ?? string.Empty;
+        Brightness = string.IsNullOrWhiteSpace(props.Brightness) ? "100" : props.Brightness;
     }
 }
